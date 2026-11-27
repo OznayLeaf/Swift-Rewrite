@@ -1,0 +1,860 @@
+{
+  "generatedAt": "2026-11-27T21:04:45.669Z",
+  "platform": "node",
+  "runtime": "node v24.18.0",
+  "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
+  "timeoutMs": 8000,
+  "titles": [
+    {
+      "id": "movie:550",
+      "media": {
+        "type": "movie",
+        "tmdbId": "550",
+        "releaseYear": "1999",
+        "imdbId": "tt0137523",
+        "title": "Fight Club"
+      },
+      "probes": [
+        {
+          "id": "02moviedownloader",
+          "name": "02MovieDownloader",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "anyembed",
+          "name": "AnyEmbed",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "CineSu",
+          "name": "CineSu",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 838,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
+          "diagnostics": [
+            "PROVIDER_ERROR: CineSu: Stream URL is not accessible"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fmovies4u",
+          "name": "Fmovies4U",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fsharetv",
+          "name": "FshareTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 531,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: fetch failed",
+          "diagnostics": [
+            "PROVIDER_ERROR: fetch failed"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Icefy",
+          "name": "Icefy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 354,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
+          "diagnostics": [
+            "PROVIDER_ERROR: Icefy: API request failed with status 500"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Peachify",
+          "name": "Peachify",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 122,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
+          "diagnostics": [
+            "PROVIDER_ERROR: Peachify: all peachify servers returned no sources"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "popr",
+          "name": "Popr",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 1046,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "streammafia",
+          "name": "MafiaEmbed",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8006,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "tulnex",
+          "name": "Tulnex",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 267,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidapi",
+          "name": "VidApi",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 463,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidApi: HTTP error: 404"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Videasy",
+          "name": "Videasy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8014,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidnest",
+          "name": "VidNest",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8012,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidrock",
+          "name": "VidRock",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8008,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidsrc",
+          "name": "VidSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 684,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps."
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidzee",
+          "name": "VidZee",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 735,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidZee: Failed to fetch decryption key"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 982,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch playlist"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        }
+      ]
+    },
+    {
+      "id": "movie:27205",
+      "media": {
+        "type": "movie",
+        "tmdbId": "27205",
+        "releaseYear": "2010",
+        "imdbId": "tt1375666",
+        "title": "Inception"
+      },
+      "probes": [
+        {
+          "id": "02moviedownloader",
+          "name": "02MovieDownloader",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "anyembed",
+          "name": "AnyEmbed",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "CineSu",
+          "name": "CineSu",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 450,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
+          "diagnostics": [
+            "PROVIDER_ERROR: CineSu: Stream URL is not accessible"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fmovies4u",
+          "name": "Fmovies4U",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fsharetv",
+          "name": "FshareTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 402,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: fetch failed",
+          "diagnostics": [
+            "PROVIDER_ERROR: fetch failed"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Icefy",
+          "name": "Icefy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 325,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
+          "diagnostics": [
+            "PROVIDER_ERROR: Icefy: API request failed with status 500"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Peachify",
+          "name": "Peachify",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 21,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
+          "diagnostics": [
+            "PROVIDER_ERROR: Peachify: all peachify servers returned no sources"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "popr",
+          "name": "Popr",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 810,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "streammafia",
+          "name": "MafiaEmbed",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8003,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "tulnex",
+          "name": "Tulnex",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 19,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidapi",
+          "name": "VidApi",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 220,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidApi: HTTP error: 404"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Videasy",
+          "name": "Videasy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8011,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidnest",
+          "name": "VidNest",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8009,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidrock",
+          "name": "VidRock",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8005,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidsrc",
+          "name": "VidSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 346,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps."
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidzee",
+          "name": "VidZee",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 195,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidZee: Failed to fetch decryption key"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 584,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch playlist"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        }
+      ]
+    },
+    {
+      "id": "tv:1399:s1e1",
+      "media": {
+        "type": "tv",
+        "tmdbId": "1399",
+        "s": 1,
+        "e": 1,
+        "releaseYear": "2011",
+        "imdbId": "tt0944947",
+        "title": "Game of Thrones"
+      },
+      "probes": [
+        {
+          "id": "02moviedownloader",
+          "name": "02MovieDownloader",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "anyembed",
+          "name": "AnyEmbed",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "CineSu",
+          "name": "CineSu",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 443,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
+          "diagnostics": [
+            "PROVIDER_ERROR: CineSu: Stream URL is not accessible"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fmovies4u",
+          "name": "Fmovies4U",
+          "enabled": false,
+          "supported": true,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "fsharetv",
+          "name": "FshareTV",
+          "enabled": true,
+          "supported": false,
+          "ok": false,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Icefy",
+          "name": "Icefy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 323,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 404",
+          "diagnostics": [
+            "PROVIDER_ERROR: Icefy: API request failed with status 404"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Peachify",
+          "name": "Peachify",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 20,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
+          "diagnostics": [
+            "PROVIDER_ERROR: Peachify: all peachify servers returned no sources"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "popr",
+          "name": "Popr",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 806,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "streammafia",
+          "name": "MafiaEmbed",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8011,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "tulnex",
+          "name": "Tulnex",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 18,
+          "errorClass": null,
+          "error": "no sources",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidapi",
+          "name": "VidApi",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 214,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidApi: HTTP error: 404"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "Videasy",
+          "name": "Videasy",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8005,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidnest",
+          "name": "VidNest",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8019,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidrock",
+          "name": "VidRock",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 268,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidRock: Failed to fetch page",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidRock: Failed to fetch page"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidsrc",
+          "name": "VidSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 363,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps."
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vidzee",
+          "name": "VidZee",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 217,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidZee: Failed to fetch decryption key"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 551,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch playlist"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        }
+      ]
+    }
+  ]
+}

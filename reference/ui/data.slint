@@ -1,0 +1,65 @@
+// UI-facing view models. Rust fills these; they are not TMDb response shapes.
+
+export struct Poster {
+    id: int,
+    // 0 = movie, 1 = TV (MediaKind::code in Rust).
+    kind: int,
+    title: string,
+    // "2024 · 8.1" or, for a Continue Watching card, "S1E2 · 12 min left".
+    meta: string,
+    // "8.1"; empty hides the star line.
+    rating: string,
+    // "Movie" / "Show" — the chip under a grid card.
+    tag: string,
+    // A finished film, or a show with a finished episode: the yellow eye.
+    watched: bool,
+    poster: image,
+}
+
+export struct CatalogRow {
+    heading: string,
+    items: [Poster],
+}
+
+export struct SeasonChip {
+    number: int,
+    label: string,
+}
+
+export struct EpisodeRow {
+    number: int,
+    title: string,
+    meta: string,
+    still: image,
+    watched: bool,
+}
+
+// Everything the detail screen shows at once, so one property update redraws
+// the whole header instead of eight separate ones.
+export struct DetailData {
+    id: int,
+    kind: int,
+    title: string,
+    // "2008 · 8.6 · 59 min"
+    meta: string,
+    // "31 Jul 2026", or empty when TMDb has no date on file.
+    released: string,
+    // "TV-MA", "R", … empty when TMDb has no rating on file.
+    certification: string,
+    overview: string,
+    genres: string,
+    backdrop: image,
+    // "8.6"; empty when TMDb has no vote.
+    rating: string,
+}
+
+export struct HeroData {
+    id: int,
+    kind: int,
+    title: string,
+    meta: string,
+    overview: string,
+    backdrop: image,
+    // The same artwork, blurred and tiny, painted behind the whole app.
+    blur: image,
+}

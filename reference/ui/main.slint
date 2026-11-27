@@ -1,0 +1,433 @@
+import { Theme } from "theme.slint";
+import { CatalogRow, DetailData, EpisodeRow, HeroData, Poster, SeasonChip } from "data.slint";
+import { TabBar } from "components/tab_bar.slint";
+import { HomePage } from "pages/home.slint";
+import { DiscoverPage } from "pages/discover.slint";
+import { SettingsPage } from "pages/settings.slint";
+import { DetailPage } from "detail.slint";
+import { PlayerPage } from "player.slint";
+
+export { Theme }
+
+export component MainWindow inherits Window {
+    title: "Swift";
+    // Clear while the player is up: the video surface sits underneath and shows
+    // through, so the controls and sheets are drawn over the picture (D59).
+    background: root.player-open ? transparent : Theme.bg;
+    preferred-width: 412px;
+    preferred-height: 892px;
+
+    // The Settings switch drives every animation in the app.
+    in-out property <bool> animations: true;
+
+    init => {
+        Theme.animations = root.animations;
+    }
+
+    changed animations => {
+        Theme.animations = root.animations;
+    }
+
+    in-out property <int> current-tab: 0;
+
+    // The blurred artwork behind every page: the featured slide on Home, the
+    // title's own backdrop while its detail page is open.
+    in-out property <image> backdrop;
+    // The previous backdrop, painted on top while it dissolves away. The new
+    // artwork is already fully opaque underneath, so a slide change shifts its
+    // colours into the next slide's palette instead of cutting (D51).
+    in-out property <image> backdrop-prev;
+    property <float> backdrop-old: 0;
+    // 0 while the old layer is put back in place, then the dissolve duration:
+    // setting opacity with an animated duration would otherwise animate the
+    // reset too, which is what flashed the old image for a frame.
+    property <duration> backdrop-old-time: 0ms;
+
+    // ---------------------------------------------------------------- home ---
+    in-out property <[HeroData]> home-hero;
+    in-out property <int> home-hero-index: 0;
+    in-out property <CatalogRow> home-continue;
+    in-out property <[CatalogRow]> home-rows;
+    in-out property <bool> home-loading: true;
+    in-out property <string> home-error: "";
+
+    callback home-hero-watch;
+    callback home-hero-open;
+    callback home-continue-open(int);
+    callback home-open(string, int);
+    callback home-search;
+    callback home-retry;
+    callback hero-changed(int);
+
+    // ------------------------------------------------------------ discover ---
+    in-out property <string> search-query: "";
+    in-out property <[[Poster]]> discover-rows;
+    in-out property <bool> discover-loading: true;
+    in-out property <bool> discover-has-more: false;
+    in-out property <string> discover-error: "";
+    in-out property <bool> discover-filter-open: false;
+    in-out property <int> discover-filter-count: 0;
+    in-out property <int> discover-kind: 0;
+    in-out property <int> discover-genre: 0;
+    in-out property <int> discover-year: 0;
+    in-out property <int> discover-rating: 0;
+    in-out property <int> discover-sort: 0;
+    in-out property <[string]> kind-labels;
+    in-out property <[string]> genre-labels;
+    in-out property <[string]> year-labels;
+    in-out property <[string]> rating-labels;
+    in-out property <[string]> sort-labels;
+    // Set by the Home search shortcut: Discover opens with the field focused
+    // and the keyboard up, so typing starts straight away.
+    in-out property <bool> search-focus: false;
+
+    callback discover-query-edited(string);
+    // Enter: trim the query, hide the keyboard and search immediately.
+    callback discover-submitted;
+    callback discover-more;
+    callback discover-open-filter;
+    callback discover-close-filter;
+    callback discover-set-filter(int, int);
+    callback discover-apply;
+    callback discover-reset;
+    callback discover-open(int, int);
+    callback discover-retry;
+
+    // ------------------------------------------------------------ settings ---
+    in-out property <bool> block-mature: false;
+    in-out property <bool> autoplay: true;
+    in-out property <bool> animations-on: true;
+    in-out property <int> audio-choice: 0;
+    in-out property <int> caption-choice: 0;
+    in-out property <[string]> audio-labels;
+    in-out property <[string]> caption-labels;
+    in-out property <string> quality-value: "Auto";
+    in-out property <string> min-rating-value: "7.0+";
+    in-out property <bool> include-anime: false;
+    in-out property <string> market-value: "US, then UK";
+    in-out property <string> ranking-value: "Balanced";
+    in-out property <string> variety-value: "Up to 2 per genre";
+    in-out property <[string]> tune-labels;
+    in-out property <int> tune-choice: 0;
+    in-out property <string> tune-title: "";
+    in-out property <string> tune-hint: "";
+    in-out property <int> settings-picker: 0;
+    in-out property <string> engine-status: "Starting";
+    in-out property <string> engine-detail: "";
+
+    callback settings-mature(bool);
+    callback settings-autoplay(bool);
+    callback settings-animations(bool);
+    callback settings-open-picker(int);
+    callback settings-close-picker;
+    callback settings-pick(int);
+    callback settings-anime(bool);
+    callback settings-reset-recommendations;
+
+    // -------------------------------------------------------------- detail ---
+    in-out property <bool> detail-open: false;
+    // True for the frame between Back and the page being taken down, so the
+    // page animates out instead of disappearing.
+    in-out property <bool> detail-closing: false;
+    in-out property <DetailData> detail;
+    in-out property <bool> detail-loading: false;
+    in-out property <string> detail-error: "";
+    in-out property <bool> detail-saved: false;
+    in-out property <[SeasonChip]> detail-seasons;
+    in-out property <int> detail-season: 1;
+    in-out property <[EpisodeRow]> detail-episodes;
+    in-out property <string> detail-toast: "";
+    // 1 for a show, so its detail page opens on the episode list.
+    in-out property <int> detail-start-tab: 0;
+
+    callback detail-close;
+    callback detail-watch;
+    callback detail-toggle-saved;
+    callback detail-select-season(int);
+    callback detail-episode-click(int);
+
+    // -------------------------------------------------------------- player ---
+    in-out property <bool> player-open: false;
+    in-out property <string> player-title: "";
+    in-out property <bool> player-loading: true;
+    in-out property <string> player-error: "";
+    in-out property <bool> player-playing: false;
+    in-out property <bool> player-buffering: false;
+    in-out property <bool> player-controls: true;
+    in-out property <float> player-progress: 0;
+    in-out property <string> player-time-label: "";
+    in-out property <bool> player-locked: false;
+    // 0 = fit, 1 = crop, 2 = stretch. Kotlin sizes the video surface from it.
+    in-out property <int> player-aspect: 0;
+    in-out property <bool> player-has-next: false;
+    in-out property <string> player-caption: "";
+    // 0 = no menu, 1 = subtitles, 2 = quality, 3 = audio.
+    in-out property <int> player-menu: 0;
+    in-out property <[string]> player-subtitle-labels;
+    in-out property <string> player-subtitle-label: "Subtitles";
+    in-out property <int> player-subtitle: 0;
+    in-out property <[string]> player-quality-labels;
+    in-out property <int> player-quality: 0;
+    in-out property <[string]> player-audio-labels;
+    in-out property <int> player-audio: 0;
+
+    callback player-close;
+    callback player-toggle-play;
+    callback player-seek(float);
+    callback player-skip(int);
+    callback player-toggle-lock;
+    callback player-cycle-aspect;
+    callback player-toggle-controls;
+    callback player-open-menu(int);
+    callback player-pick-subtitle(int);
+    callback player-pick-quality(int);
+    callback player-pick-audio(int);
+    callback player-next;
+
+    // The backdrop layer: the blurred artwork, then a scrim strong enough that
+    // text stays readable over a bright frame.
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        // Nothing here while the player is up: the page is clear so the video
+        // surface underneath shows through, and a blurred backdrop must not
+        // wash over it.
+        visible: !root.player-open;
+        background: Theme.bg;
+
+        // The new artwork is the base layer, always opaque.
+        Image {
+            source: root.backdrop;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        // The outgoing artwork sits over it and dissolves away, so the colours
+        // of the two slides blend rather than swap.
+        Image {
+            source: root.backdrop-prev;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+            opacity: root.backdrop-old;
+            animate opacity {
+                duration: root.backdrop-old-time;
+                easing: ease-in-out;
+            }
+        }
+
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #0A0A0CAB 0%, #0A0A0CEE 58%, #0A0A0CFA 100%);
+        }
+    }
+
+    // Any new backdrop restarts the dissolve: the old layer is brought fully
+    // back in one frame (no animation), then faded away over the next tick.
+    changed backdrop => {
+        root.backdrop-old-time = 0ms;
+        root.backdrop-old = 1;
+        fade-timer.running = true;
+    }
+
+    fade-timer := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            fade-timer.running = false;
+            root.backdrop-old-time = Theme.animations ? 700ms : 0ms;
+            root.backdrop-old = 0;
+        }
+    }
+
+    VerticalLayout {
+        visible: !root.player-open;
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            if root.current-tab == 0: HomePage {
+                hero: root.home-hero;
+                hero-index <=> root.home-hero-index;
+                continue-row: root.home-continue;
+                rows: root.home-rows;
+                loading: root.home-loading;
+                error: root.home-error;
+
+                hero-watch => { root.home-hero-watch(); }
+                hero-open => { root.home-hero-open(); }
+                continue-open(index) => { root.home-continue-open(index); }
+                open(heading, card) => { root.home-open(heading, card); }
+                search => {
+                    root.search-focus = true;
+                    root.current-tab = 1;
+                    root.home-search();
+                }
+                retry => { root.home-retry(); }
+                hero-changed(index) => { root.hero-changed(index); }
+            }
+
+            if root.current-tab == 1: DiscoverPage {
+                query <=> root.search-query;
+                rows: root.discover-rows;
+                loading: root.discover-loading;
+                has-more: root.discover-has-more;
+                error: root.discover-error;
+                filter-open: root.discover-filter-open;
+                filter-count: root.discover-filter-count;
+                kind <=> root.discover-kind;
+                genre <=> root.discover-genre;
+                year <=> root.discover-year;
+                rating <=> root.discover-rating;
+                sort <=> root.discover-sort;
+                kind-labels: root.kind-labels;
+                genre-labels: root.genre-labels;
+                year-labels: root.year-labels;
+                rating-labels: root.rating-labels;
+                sort-labels: root.sort-labels;
+                focus-search <=> root.search-focus;
+
+                query-edited(text) => { root.discover-query-edited(text); }
+                search-submitted => { root.discover-submitted(); }
+                more => { root.discover-more(); }
+                open-filter => { root.discover-open-filter(); }
+                close-filter => { root.discover-close-filter(); }
+                set-filter(which, value) => { root.discover-set-filter(which, value); }
+                apply-filter => { root.discover-apply(); }
+                reset-filter => { root.discover-reset(); }
+                open(row, col) => { root.discover-open(row, col); }
+                retry => { root.discover-retry(); }
+            }
+
+            if root.current-tab == 2: SettingsPage {
+                block-mature: root.block-mature;
+                animations-on: root.animations;
+                autoplay: root.autoplay;
+                audio: root.audio-choice;
+                caption: root.caption-choice;
+                audio-labels: root.audio-labels;
+                caption-labels: root.caption-labels;
+                quality-value: root.quality-value;
+                min-rating-value: root.min-rating-value;
+                include-anime: root.include-anime;
+                market-value: root.market-value;
+                ranking-value: root.ranking-value;
+                variety-value: root.variety-value;
+                tune-labels: root.tune-labels;
+                tune-choice: root.tune-choice;
+                tune-title: root.tune-title;
+                tune-hint: root.tune-hint;
+                picker: root.settings-picker;
+                engine-status: root.engine-status;
+                engine-detail: root.engine-detail;
+
+                set-mature(value) => { root.settings-mature(value); }
+                set-autoplay(value) => { root.settings-autoplay(value); }
+                set-animations(value) => { root.settings-animations(value); }
+                open-picker(which) => { root.settings-open-picker(which); }
+                close-picker => { root.settings-close-picker(); }
+                pick(index) => { root.settings-pick(index); }
+                set-anime(value) => { root.settings-anime(value); }
+                reset-recommendations => { root.settings-reset-recommendations(); }
+            }
+        }
+
+    }
+
+    // Content that scrolls under the floating pill fades into the canvas here
+    // instead of being sliced by it. No TouchArea, so it only paints.
+    if !(root.detail-open || root.player-open) : Rectangle {
+        x: 0;
+        y: root.height - self.height;
+        width: 100%;
+        height: 132px + Theme.safe-bottom;
+        background: @linear-gradient(180deg, #0A0A0C00 0%, #0A0A0CD9 58%, #0A0A0CF7 100%);
+    }
+
+    // Floating glass pill: it hovers over the content instead of owning a solid
+    // strip at the bottom of the window. Hidden while a full-screen page covers
+    // the tabs, since those pages are transparent and would show it through.
+    if !(root.detail-open || root.player-open) : TabBar {
+        x: Theme.safe-left + Theme.space-4;
+        width: root.width - Theme.safe-left - Theme.safe-right - Theme.space-4 * 2;
+        height: 62px;
+        // Just above the Android navigation buttons, which the window insets
+        // do not always report.
+        y: root.height - Theme.safe-bottom - self.height - 20px;
+        current: root.current-tab;
+        selected(tab) => { root.current-tab = tab; }
+    }
+
+    // The detail page is opaque, so it is not drawn while a player is up: the
+    // player page is clear and the video surface sits underneath the window.
+    // It stays `detail-open`, so closing the player lands back on it.
+    if root.detail-open && !root.player-open : DetailPage {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+
+        detail: root.detail;
+        loading: root.detail-loading;
+        error: root.detail-error;
+        saved: root.detail-saved;
+        seasons: root.detail-seasons;
+        season: root.detail-season;
+        episodes: root.detail-episodes;
+        toast: root.detail-toast;
+        start-tab: root.detail-start-tab;
+        closing: root.detail-closing;
+
+        close => { root.detail-close(); }
+        watch => { root.detail-watch(); }
+        toggle-saved => { root.detail-toggle-saved(); }
+        select-season(index) => { root.detail-select-season(index); }
+        episode-click(index) => { root.detail-episode-click(index); }
+    }
+
+    if root.player-open : PlayerPage {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+
+        loading: root.player-loading;
+        title: root.player-title;
+        error: root.player-error;
+        playing: root.player-playing;
+        buffering: root.player-buffering;
+        controls: root.player-controls;
+        progress: root.player-progress;
+        time-label: root.player-time-label;
+        locked: root.player-locked;
+        aspect: root.player-aspect;
+        has-next: root.player-has-next;
+        caption: root.player-caption;
+        menu: root.player-menu;
+        subtitle-labels: root.player-subtitle-labels;
+        subtitle-label: root.player-subtitle-label;
+        subtitle: root.player-subtitle;
+        quality-labels: root.player-quality-labels;
+        quality: root.player-quality;
+        audio-labels: root.player-audio-labels;
+        audio: root.player-audio;
+
+        close => { root.player-close(); }
+        toggle-play => { root.player-toggle-play(); }
+        seek(fraction) => { root.player-seek(fraction); }
+        skip(delta) => { root.player-skip(delta); }
+        toggle-controls => { root.player-toggle-controls(); }
+        toggle-lock => { root.player-toggle-lock(); }
+        cycle-aspect => { root.player-cycle-aspect(); }
+        open-menu(which) => { root.player-open-menu(which); }
+        pick-subtitle(index) => { root.player-pick-subtitle(index); }
+        pick-quality(index) => { root.player-pick-quality(index); }
+        pick-audio(index) => { root.player-pick-audio(index); }
+        next-episode => { root.player-next(); }
+    }
+}

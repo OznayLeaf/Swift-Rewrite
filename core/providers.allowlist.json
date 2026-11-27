@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-11-27T21:10:09.721Z",
+  "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
+  "measuredFrom": [
+    "matrix.node.json",
+    "matrix.web.json"
+  ],
+  "android": [],
+  "web": [],
+  "status": {
+    "02moviedownloader": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "CineSu": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "Icefy": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "Peachify": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "Videasy": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "timeout"
+      ]
+    },
+    "anyembed": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "fmovies4u": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "fsharetv": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "popr": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "streammafia": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "timeout"
+      ]
+    },
+    "tulnex": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": []
+    },
+    "vidapi": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "vidnest": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "timeout"
+      ]
+    },
+    "vidrock": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "vidsrc": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "vidzee": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "vixsrc": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "webErrors": [
+        "cors"
+      ]
+    }
+  }
+}

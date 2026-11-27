@@ -1,0 +1,153 @@
+import { Theme } from "../theme.slint";
+
+// Line icons on a 24×24 viewbox, drawn as paths so nothing depends on an emoji
+// or symbol font being present on the device.
+export component LineIcon inherits Path {
+    in property <string> glyph;
+    in-out property <color> tint: Theme.text-secondary;
+    in property <length> size: 24px;
+    in property <length> weight: 1.7px;
+
+    viewbox-width: 24;
+    viewbox-height: 24;
+    width: size;
+    height: size;
+    fill: transparent;
+    stroke: tint;
+    stroke-width: weight;
+    commands: glyph;
+}
+
+// Solid star, used next to a rating.
+export component Star inherits Path {
+    in property <color> tint: Theme.star;
+    in property <length> size: 12px;
+
+    viewbox-width: 24;
+    viewbox-height: 24;
+    width: size;
+    height: size;
+    fill: tint;
+    commands: "M12 2.5 L14.9 9 L22 9.8 L16.7 14.5 L18.2 21.5 L12 18 L5.8 21.5 L7.3 14.5 L2 9.8 L9.1 9 Z";
+}
+
+// An icon and a label, centred together inside a pill.
+//
+// Slint places layout children from the left edge, so an icon in a
+// HorizontalLayout ended up at the far left of its pill with the label floating
+// beside it. Here the group is measured from the label's own width and both
+// halves are positioned from that width, which keeps them on one centre line.
+export component PillLabel inherits Rectangle {
+    in property <string> label;
+    // Icon path in its own coordinate space: a 14×16 triangle, a 24×24 glyph.
+    in property <string> commands;
+    in property <float> viewbox-width: 24;
+    in property <float> viewbox-height: 24;
+    in property <length> icon-size: 17px;
+    in property <bool> filled: false;
+    in property <length> icon-weight: 1.8px;
+    in property <color> tint: #000000;
+    in property <length> gap: 8px;
+    // Optical nudge: a triangle's mass sits left of its box, so it only reads
+    // centred when pushed right by a pixel.
+    in property <length> nudge: 0px;
+    in property <length> text-size: 16px;
+    in property <int> text-weight: Theme.weight-semibold;
+
+    background: transparent;
+    height: 100%;
+
+    property <length> icon-height: root.icon-size * root.viewbox-height / root.viewbox-width;
+
+    text := Text {
+        x: (root.width - root.group) / 2 + root.icon-size + root.gap;
+        text: root.label;
+        color: root.tint;
+        font-size: root.text-size;
+        font-weight: root.text-weight;
+        vertical-alignment: center;
+        width: self.preferred-width;
+        height: 100%;
+    }
+
+    property <length> group: root.icon-size + root.gap + text.preferred-width;
+
+    Rectangle {
+        x: (root.width - root.group) / 2 + root.nudge;
+        y: (root.height - root.icon-height) / 2;
+        width: root.icon-size;
+        height: root.icon-height;
+        background: transparent;
+
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: root.viewbox-width;
+            viewbox-height: root.viewbox-height;
+            fill: root.filled ? root.tint : transparent;
+            stroke: root.filled ? transparent : root.tint;
+            stroke-width: root.icon-weight;
+            commands: root.commands;
+        }
+    }
+
+}
+
+// The watched marker: a yellow eye in a dark disc, pinned to the top-right of
+// artwork that has been finished.
+export component EyeBadge inherits Rectangle {
+    in property <length> size: 26px;
+
+    width: size;
+    height: size;
+    border-radius: size / 2;
+    background: #0A0A0CC9;
+    border-width: 1px;
+    border-color: #FFFFFF1F;
+
+    Path {
+        width: parent.width * 0.62;
+        height: parent.height * 0.62;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: Theme.star;
+        commands: "M12 5 C16.4 5 20.3 8 22 12 C20.3 16 16.4 19 12 19 C7.6 19 3.7 16 2 12 C3.7 8 7.6 5 12 5 Z M12 8.6 a3.4 3.4 0 1 0 0 6.8 a3.4 3.4 0 1 0 0 -6.8 Z";
+    }
+}
+
+// A throbber for waiting states: three dots that light up in sequence. Built
+// from plain rectangles and a coarse timer, so it costs nothing per frame and
+// depends on no font, image or rotation support.
+export component Spinner inherits Rectangle {
+    in property <color> tint: #FFFFFF;
+    in property <length> size: 8px;
+
+    width: size * 3 + 14px;
+    height: size;
+    background: transparent;
+
+    property <int> step: 0;
+
+    Timer {
+        interval: 120ms;
+        running: true;
+        triggered => { root.step = Math.mod(root.step + 1, 3); }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+
+        for dot[index] in 3 : Rectangle {
+            width: root.size;
+            height: root.size;
+            border-radius: root.size / 2;
+            background: root.tint;
+            opacity: Math.mod(root.step + index, 3) == 0 ? 1.0 : 0.22;
+
+            animate opacity { duration: 180ms; easing: ease-in-out; }
+        }
+    }
+}

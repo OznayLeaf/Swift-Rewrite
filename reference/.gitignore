@@ -1,0 +1,47 @@
+# Rust
+/target
+/engine-host/target
+**/*.rs.bk
+
+# Local tooling (downloaded Gradle distribution)
+/.tools
+
+# Engine: vendored CinePro + downloaded Node runtime are fetched by the build
+/engine/.vendor
+/engine/nodejs-mobile
+/engine/node_modules
+/engine/dist
+/engine/android-out
+
+# Generated engine bundle shipped in the APK
+/android/app/src/main/assets/engine/
+
+# Android / Gradle
+/android/.gradle
+/android/build
+/android/app/build
+/android/local.properties
+/android/.idea
+/android/captures
+
+# Rust cdylib output produced by cargo-ndk
+/android/app/src/main/jniLibs/**/*.so
+
+# OS noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Generated provider barrel (engine/build.mjs)
+/engine/.build
+
+# Release signing key (never commit)
+/android/swift-release.jks
+/android/keystore.properties
+
+# Local test artifacts / screenshots / probe logs
+hero-blur.png
+engine/vurl.txt
+engine/build-report.json
+Releases/
+*.apk

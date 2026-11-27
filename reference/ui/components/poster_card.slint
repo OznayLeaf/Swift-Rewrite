@@ -1,0 +1,181 @@
+import { Theme } from "../theme.slint";
+import { Poster } from "../data.slint";
+import { EyeBadge, Star } from "icons.slint";
+
+// Artwork tiles are laid out at their final size before the image arrives, so
+// rows and grids never jump. Each card fades and lifts into place once, which
+// is what makes a freshly loaded page feel like it settles instead of blinking.
+component Reveal inherits Rectangle {
+    in-out property <float> reveal: 0;
+    animate reveal { duration: Theme.motion-slow; easing: ease-out; }
+
+    // One shot: re-setting the animated property every tick would restart the
+    // fade, so every card kept the whole window repainting at 60 fps.
+    private property <bool> revealing: true;
+    Timer {
+        interval: 16ms;
+        running: root.revealing;
+        triggered => {
+            root.revealing = false;
+            root.reveal = 1;
+        }
+    }
+}
+
+// One card in a horizontal shelf: 2:3 artwork, title, rating.
+export component ShelfCard inherits Reveal {
+    in property <Poster> data;
+    callback clicked;
+
+    width: 132px;
+    height: 246px;
+    background: transparent;
+    opacity: root.reveal;
+
+    VerticalLayout {
+        spacing: 8px;
+
+        Rectangle {
+            height: 196px;
+            border-radius: Theme.radius-card;
+            background: Theme.surface;
+            clip: true;
+
+            Image {
+                source: root.data.poster;
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
+
+            if root.data.watched : EyeBadge {
+                size: 26px;
+                x: parent.width - self.width - 8px;
+                y: 8px;
+            }
+        }
+
+        Text {
+            text: root.data.title;
+            color: Theme.text-primary;
+            font-size: Theme.font-caption;
+            font-weight: Theme.weight-semibold;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            spacing: 4px;
+            height: 14px;
+
+            if root.data.rating != "" : Star { size: 11px; }
+
+            Text {
+                text: root.data.rating != "" ? root.data.rating : root.data.meta;
+                color: Theme.text-secondary;
+                font-size: Theme.font-micro;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    states [
+        pressed when touch.pressed : { opacity: root.reveal * 0.7; }
+    ]
+}
+
+// A card in the Discover grid: artwork, title, star rating and a Movie/Show
+// chip. Width comes from the grid so the two columns stay even.
+export component GridCard inherits Reveal {
+    in property <Poster> data;
+    in property <length> card-width: 160px;
+    callback clicked;
+
+    width: root.card-width;
+    // Artwork (2:3) + title + the rating/chip line.
+    height: root.card-width * 1.5 + 58px;
+    background: transparent;
+    opacity: root.reveal;
+
+    VerticalLayout {
+        spacing: 8px;
+
+        Rectangle {
+            height: root.card-width * 1.5;
+            border-radius: Theme.radius-card;
+            background: Theme.surface;
+            clip: true;
+
+            Image {
+                source: root.data.poster;
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
+
+            if root.data.watched : EyeBadge {
+                size: 28px;
+                x: parent.width - self.width - 8px;
+                y: 8px;
+            }
+        }
+
+        Text {
+            text: root.data.title;
+            color: Theme.text-primary;
+            font-size: 14px;
+            font-weight: Theme.weight-semibold;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            spacing: 5px;
+            height: 18px;
+
+            if root.data.rating != "" : Star { size: 12px; }
+
+            if root.data.rating != "" : Text {
+                text: root.data.rating;
+                color: Theme.text-secondary;
+                font-size: Theme.font-micro;
+                vertical-alignment: center;
+            }
+
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+
+            if root.data.tag != "" : Rectangle {
+                height: 18px;
+                width: 52px;
+                border-radius: 6px;
+                background: Theme.surface;
+
+                Text {
+                    text: root.data.tag;
+                    color: Theme.text-secondary;
+                    font-size: 10px;
+                    font-weight: Theme.weight-semibold;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: 100%;
+                    height: 100%;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    states [
+        pressed when touch.pressed : { opacity: root.reveal * 0.7; }
+    ]
+}

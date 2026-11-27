@@ -1,0 +1,284 @@
+{
+  "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
+  "framework": "1.1.26",
+  "providers": [
+    {
+      "id": "02moviedownloader",
+      "name": "MovieDownloader",
+      "baseUrl": "https://02moviedownloader.site",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "sec-fetch-dest",
+        "sec-fetch-mode",
+        "sec-fetch-site",
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-256-cbc"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "anyembed",
+      "name": "AnyEmbed",
+      "baseUrl": "https://api.anyembed.xyz",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "cinesu",
+      "name": "CineSuProvider",
+      "baseUrl": "https://cine.su",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "fmovies4u",
+      "name": "Fmovies4U",
+      "baseUrl": "https://fmovies4u.com",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "fshare",
+      "name": "FsharetvProvider",
+      "baseUrl": "https://fsharetv.cc",
+      "supportsMovie": true,
+      "supportsTv": false,
+      "headers": [
+        "user-agent",
+        "x-requested-with"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "icefy",
+      "name": "IcefyProvider",
+      "baseUrl": "https://streams.icefy.top",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "peachify",
+      "name": "PeachifyProvider",
+      "baseUrl": "https://peachify.top",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-gcm"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "popr",
+      "name": "PoprProvider",
+      "baseUrl": "https://popr.ink",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "streammafia",
+      "name": "StreamMafiaProvider",
+      "baseUrl": "https://player.nhdapi.com",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-256-gcm"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "tulnex",
+      "name": "TulnexProvider",
+      "baseUrl": "https://api.tulnex.com",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-cbc",
+        "aes-gcm",
+        "hmac",
+        "pbkdf2",
+        "sha-256",
+        "sha-512"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vidapi",
+      "name": "VidApiProvider",
+      "baseUrl": "https://vaplayer.ru",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "videasy",
+      "name": "VideasyProvider",
+      "baseUrl": "https://api.videasy.net",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vidnest",
+      "name": "VidNestProvider",
+      "baseUrl": "https://vidnest.fun",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vidrock",
+      "name": "VidRockProvider",
+      "baseUrl": "https://vidrock.net/",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-cbc"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vidsrc",
+      "name": "VidSrcProvider",
+      "baseUrl": "https://vsembed.ru/",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vidzee",
+      "name": "VidZeeProvider",
+      "baseUrl": "https://core.vidzee.wtf",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [
+        "aes-cbc",
+        "aes-gcm",
+        "sha-256"
+      ],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "vixsrc",
+      "name": "VixSrcProvider",
+      "baseUrl": "https://vixsrc.to",
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [
+        "user-agent"
+      ],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    }
+  ]
+}

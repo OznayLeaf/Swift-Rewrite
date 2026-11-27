@@ -1,0 +1,778 @@
+import { Theme } from "theme.slint";
+import { LineIcon, Spinner } from "components/icons.slint";
+import { PickerRow } from "components/picker_row.slint";
+
+// A caption line: white words over a thin black edge, with no plate behind
+// them. A text `stroke` replaces the glyph fill on this renderer (the words
+// came out as black outlines), so the edge is four offset copies of the same
+// line painted underneath the white one.
+component CaptionLine inherits Rectangle {
+    in property <string> label;
+
+    background: transparent;
+    clip: true;
+
+    for index in [0, 1, 2, 3] : Text {
+        x: Math.mod(index, 2) == 0 ? -1px : 1px;
+        y: index < 2 ? -1px : 1px;
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        color: #000000;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.label;
+        color: #FFFFFF;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+}
+
+// A round transport button, matching the circles on the detail screen.
+component RoundButton inherits Rectangle {
+    in property <string> commands;
+    in property <bool> accent: false;
+    in property <bool> active: false;
+    in property <length> box: 44px;
+    in property <length> glyph: 20px;
+    callback clicked;
+
+    width: box;
+    height: box;
+    border-radius: box / 2;
+    // Transparent black, three quarters solid: the picture behind it stays
+    // legible while the button still reads as a button (D64, D65).
+    background: accent ? #FFFFFF : (active ? Theme.accent : #000000BF);
+    border-width: accent ? 0px : 1px;
+    border-color: #FFFFFF33;
+    drop-shadow-color: #00000080;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 2px;
+
+    Path {
+        width: root.glyph;
+        height: root.glyph;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        fill: transparent;
+        stroke: accent ? #000000 : #FFFFFF;
+        stroke-width: 2px;
+        commands: root.commands;
+    }
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A solid white circle for the transport itself: play and pause as shapes, so
+// the button never falls back to a glyph or an emoji font.
+component PlayButton inherits Rectangle {
+    in property <bool> playing: false;
+    in property <length> box: 56px;
+    callback clicked;
+
+    width: box;
+    height: box;
+    border-radius: box / 2;
+    background: play-touch.pressed ? #D9D9DE : #FFFFFF;
+    drop-shadow-color: #00000099;
+    drop-shadow-blur: 14px;
+    drop-shadow-offset-y: 3px;
+
+    if root.playing : Path {
+        width: 14px;
+        height: 16px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        commands: "M 0 0 L 5 0 L 5 16 L 0 16 Z M 9 0 L 14 0 L 14 16 L 9 16 Z";
+        fill: #000000;
+    }
+
+    if !root.playing : Path {
+        width: 15px;
+        height: 17px;
+        // Nudged right: a triangle's mass sits left of its box.
+        x: (parent.width - self.width) / 2 + 2px;
+        y: (parent.height - self.height) / 2;
+        commands: "M 0 0 L 15 8.5 L 0 17 Z";
+        fill: #000000;
+    }
+
+    play-touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Full-screen player (architecture.md §10).
+//
+// ExoPlayer's SurfaceView is composited above this window, so the page never
+// draws inside the video rectangle: it reserves a bar at each end and lets the
+// video own everything between them (D27). With the controls hidden the surface
+// takes the whole window; a tap on the picture brings them back.
+export component PlayerPage inherits Rectangle {
+    in property <bool> loading: true;
+    in property <string> title: "";
+    in property <string> error: "";
+    in property <bool> playing: false;
+    in property <bool> buffering: false;
+    in-out property <bool> controls: true;
+    in property <float> progress: 0;
+    in property <string> time-label: "";
+    in property <bool> locked: false;
+    // Picture size: 0 = fit (contain), 1 = crop (cover), 2 = stretch.
+    in property <int> aspect: 0;
+    in property <bool> has-next: false;
+    in property <string> caption: "";
+    // Dragging the playhead: the bar follows the finger locally, and exactly
+    // one seek is sent when it is let go. Asking the player for a seek on every
+    // pointer move made the drag stutter (each one restarted the media seek and
+    // the progress ticks kept pulling the thumb back).
+    property <bool> scrubbing: false;
+    property <float> scrub-position: 0;
+    property <float> shown-progress: root.scrubbing ? root.scrub-position : root.progress;
+    // 0 = no menu, 1 = subtitles, 2 = quality, 3 = audio.
+    in property <int> menu: 0;
+    in property <[string]> subtitle-labels;
+    in property <string> subtitle-label: "Subtitles";
+    in property <int> subtitle: 0;
+    in property <[string]> quality-labels;
+    in property <int> quality: 0;
+    in property <[string]> audio-labels;
+    in property <int> audio: 0;
+    property <string> audio-label: root.audio < root.audio-labels.length ? root.audio-labels[root.audio] : "Audio";
+
+    callback close;
+    callback toggle-play;
+    callback seek(float);
+    callback skip(int);
+    callback toggle-controls;
+    callback toggle-lock;
+    callback cycle-aspect;
+    callback open-menu(int);
+    callback pick-subtitle(int);
+    callback pick-quality(int);
+    callback pick-audio(int);
+    callback next-episode;
+
+    // Clear: the video surface shows through the page and the bars paint over
+    // it, so menus and captions are never hidden behind the picture (D59).
+    background: transparent;
+
+    // Widescreen is the normal way to watch, so the bars slim down there: a
+    // portrait-height bar would eat half of a 1080p landscape screen. Kotlin
+    // reserves the same two heights around the video (PlayerBridge.kt).
+    property <bool> compact: root.width > root.height;
+    // Exactly as tall as the round button, so the title beside it sits on the
+    // same centre line instead of two pixels below it.
+    property <length> top-bar: 40px;
+    property <length> bottom-bar: root.compact ? 96px : 162px;
+
+    // Taps on the picture show or hide the controls. Input reaches the Slint
+    // window even over the video surface, because the native window owns the
+    // input queue. Later siblings win over this one.
+    TouchArea {
+        clicked => { root.toggle-controls(); }
+    }
+
+    // Captions sit on the picture itself: no plate behind them, just white text
+    // with a thin black edge so it stays readable over a bright frame. Declared
+    // before the bars and sheets, so it is above the video and below every
+    // control.
+    if root.caption != "" : CaptionLine {
+        y: root.height - self.height - (root.controls ? root.bottom-bar + Theme.safe-bottom : 0px);
+        x: Theme.safe-left + Theme.space-4;
+        width: root.width - Theme.safe-left - Theme.safe-right - Theme.space-4 * 2;
+        height: 40px;
+        label: root.caption;
+    }
+
+    // Top bar: back and the title, in the app's own near-black.
+    if root.controls : Rectangle {
+        y: 0;
+        width: 100%;
+        height: root.top-bar + Theme.safe-top;
+        // No plate behind the controls, just a scrim that fades out, so the
+        // title stays readable without a black band (D63, D64).
+        background: @linear-gradient(180deg, #000000B8 0%, #00000000 100%);
+
+        HorizontalLayout {
+            y: Theme.safe-top;
+            x: Theme.safe-left + Theme.space-4;
+            width: root.width - Theme.safe-left - Theme.safe-right - Theme.space-4 * 2;
+            height: root.top-bar;
+            spacing: Theme.space-3;
+
+            // The same glass button as the transport: transparent black,
+            // hairline, shadow and a white glyph.
+            RoundButton {
+                box: 40px;
+                glyph: 17px;
+                commands: "M15 4 L7 12 L15 20";
+                clicked => { root.close(); }
+            }
+
+            Text {
+                text: root.title;
+                color: #FFFFFF;
+                font-size: 14px;
+                font-weight: Theme.weight-semibold;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            if root.buffering : Text {
+                text: "Buffering";
+                color: #FFFFFFCC;
+                font-size: Theme.font-micro;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // Bottom bar: transport, timer, seek bar, and the menus.
+    if root.controls : Rectangle {
+        y: root.height - self.height;
+        width: 100%;
+        height: root.bottom-bar + Theme.safe-bottom;
+        background: @linear-gradient(0deg, #000000B8 0%, #00000000 100%);
+
+        // The transport cluster is centred on the window, so the play button
+        // sits on the same axis as the artwork above it.
+        property <length> cluster: root.compact ? 120px : 172px;
+
+        Text {
+            x: Theme.safe-left + Theme.space-4;
+            y: root.compact ? 10px : 14px;
+            width: 92px;
+            height: root.compact ? 26px : 56px;
+            text: root.time-label;
+            color: #FFFFFFE6;
+            font-size: Theme.font-micro;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+                    // Skip back: the gap in the ring is at the top left and the head
+            // points into it, along the counter-clockwise travel. Both used to
+            // point at the middle of the ring: a chevron opening outwards at
+            // the top and a stub at the far end, which read as an arrow bent
+            // the wrong way.
+            RoundButton {
+                x: (root.width - parent.cluster) / 2;
+                y: root.compact ? 46px : 20px;
+                box: root.compact ? 34px : 44px;
+                glyph: root.compact ? 16px : 19px;
+                commands: "M12 4.6 A7.6 7.6 0 1 1 4.4 12.2 M14.9 2.2 L11.9 4.7 L14.9 7.2";
+                clicked => { root.skip(-10000); }
+            }
+
+        PlayButton {
+            x: (root.width - self.box) / 2;
+            y: root.compact ? 41px : 14px;
+            box: root.compact ? 44px : 56px;
+            playing: root.playing;
+            clicked => { root.toggle-play(); }
+        }
+
+        RoundButton {
+            x: (root.width - parent.cluster) / 2 + parent.cluster - self.box;
+            y: root.compact ? 46px : 20px;
+            box: root.compact ? 34px : 44px;
+            glyph: root.compact ? 16px : 19px;
+                            // The mirror of skip back: gap at the top right, head pointing
+                // into it, clockwise.
+                commands: "M12 4.6 A7.6 7.6 0 1 0 19.6 12.2 M9.1 2.2 L12.1 4.7 L9.1 7.2";
+            clicked => { root.skip(10000); }
+        }
+
+        RoundButton {
+            x: root.width - Theme.safe-right - Theme.space-4 - 36px - 44px;
+            y: root.compact ? 45px : 24px;
+            box: 36px;
+            glyph: 16px;
+            active: root.locked;
+            commands: "M8 11 V8 a4 4 0 0 1 8 0 v3 M6 11 h12 v9 h-12 Z";
+            clicked => { root.toggle-lock(); }
+        }
+
+        // Picture size, right of the lock: fit → crop → stretch → fit. The
+        // glyph is the mode, so the button says what it is about to do.
+        RoundButton {
+            x: root.width - Theme.safe-right - Theme.space-4 - 36px;
+            y: root.compact ? 45px : 24px;
+            box: 36px;
+            glyph: 16px;
+            active: root.aspect != 0;
+            // Fit is a plain square; crop is one diagonal opened at both ends;
+            // stretch is the same idea horizontally.
+            commands: root.aspect == 0
+                ? "M5 5 H19 V19 H5 Z"
+                : root.aspect == 1
+                ? "M4 4 L10 10 M4 4 V9 M4 4 H9 M20 20 L14 14 M20 20 V15 M20 20 H15"
+                : "M3 12 H21 M3 12 L8 7 M3 12 L8 17 M21 12 L16 7 M21 12 L16 17";
+            clicked => { root.cycle-aspect(); }
+        }
+
+        // Seek bar. In landscape it sits above the transport and clears the
+        // time label on its left.
+        Rectangle {
+            x: root.compact ? Theme.safe-left + 108px : Theme.safe-left + Theme.space-4;
+            y: root.compact ? 24px : 90px;
+            width: root.width - self.x - Theme.safe-right - Theme.space-4;
+            height: 4px;
+            border-radius: 2px;
+            background: #FFFFFF3D;
+
+            // Glides between the four ticks a second and lands on a seek
+            // target in one motion instead of snapping there and back. While
+            // the playhead is being dragged it follows the finger exactly, with
+            // no animation in the way.
+            Rectangle {
+                x: 0;
+                width: parent.width * root.shown-progress;
+                height: 100%;
+                border-radius: 2px;
+                background: Theme.accent;
+
+                animate width {
+                    duration: root.scrubbing ? 0ms : Theme.motion-fast;
+                    easing: ease-out;
+                }
+            }
+
+            // The thumb stays inside the track at both ends.
+            Rectangle {
+                x: max(0px, min(parent.width - self.width, parent.width * root.shown-progress - self.width / 2));
+                width: 14px;
+                height: 14px;
+                y: -5px;
+                border-radius: 7px;
+                background: #FFFFFF;
+
+                animate x {
+                    duration: root.scrubbing ? 0ms : Theme.motion-fast;
+                    easing: ease-out;
+                }
+            }
+
+            TouchArea {
+                y: -18px;
+                height: 40px;
+
+                // TouchArea has no press/release callbacks in this Slint
+                // version; `pressed` is a property, so its changes drive the
+                // drag: the bar previews locally while held and one seek goes
+                // out when the finger lifts.
+                changed pressed => {
+                    if (self.pressed) {
+                        root.scrubbing = true;
+                        root.scrub-position = max(0, min(1, self.mouse-x / self.width));
+                    } else if (root.scrubbing) {
+                        root.scrubbing = false;
+                        root.seek(root.scrub-position);
+                    }
+                }
+
+                moved => {
+                    if (root.scrubbing) {
+                        root.scrub-position = max(0, min(1, self.mouse-x / self.width));
+                    }
+                }
+            }
+        }
+
+        // Menus row. In landscape it moves to the bottom-left so the transport
+        // keeps the centre.
+        HorizontalLayout {
+            y: root.compact ? 47px : 114px;
+            x: Theme.safe-left + Theme.space-4;
+            width: root.width - Theme.safe-left - Theme.safe-right - Theme.space-4 * 2;
+            height: root.compact ? 30px : 38px;
+            spacing: Theme.space-2;
+
+            menu-audio := Rectangle {
+                width: root.compact ? 70px : 84px;
+                height: root.compact ? 30px : 38px;
+                border-radius: self.height / 2;
+                background: root.menu == 3 || root.audio > 0 ? #000000E6 : #000000BF;
+                border-width: 1px;
+                border-color: #FFFFFF33;
+                drop-shadow-color: #00000080;
+                drop-shadow-blur: 8px;
+
+                Text {
+                    text: root.audio-label;
+                    color: #FFFFFF;
+                    font-size: root.compact ? 10px : Theme.font-micro;
+                    font-weight: Theme.weight-semibold;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { root.open-menu(root.menu == 3 ? 0 : 3); }
+                }
+            }
+
+            menu-subs := Rectangle {
+                width: root.compact ? 74px : 86px;
+                height: root.compact ? 30px : 38px;
+                border-radius: self.height / 2;
+                background: root.menu == 1 || root.subtitle > 0 ? #000000E6 : #000000BF;
+                border-width: 1px;
+                border-color: #FFFFFF33;
+                drop-shadow-color: #00000080;
+                drop-shadow-blur: 8px;
+
+                Text {
+                    text: root.subtitle-label;
+                    color: #FFFFFF;
+                    font-size: root.compact ? 10px : Theme.font-micro;
+                    font-weight: Theme.weight-semibold;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { root.open-menu(root.menu == 1 ? 0 : 1); }
+                }
+            }
+
+            menu-quality := Rectangle {
+                width: root.compact ? 66px : 80px;
+                height: root.compact ? 30px : 38px;
+                border-radius: self.height / 2;
+                background: root.menu == 2 || root.quality > 0 ? #000000E6 : #000000BF;
+                border-width: 1px;
+                border-color: #FFFFFF33;
+                drop-shadow-color: #00000080;
+                drop-shadow-blur: 8px;
+
+                Text {
+                    text: "Quality";
+                    color: #FFFFFF;
+                    font-size: root.compact ? 10px : Theme.font-micro;
+                    font-weight: Theme.weight-semibold;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { root.open-menu(root.menu == 2 ? 0 : 2); }
+                }
+            }
+
+            if root.has-next : Rectangle {
+                width: root.compact ? 54px : 72px;
+                height: root.compact ? 30px : 38px;
+                border-radius: self.height / 2;
+                background: #FFFFFF;
+                drop-shadow-color: #00000070;
+                drop-shadow-blur: 8px;
+
+                Text {
+                    text: "Next";
+                    color: #000000;
+                    font-size: root.compact ? 10px : Theme.font-micro;
+                    font-weight: Theme.weight-semibold;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { root.next-episode(); }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: transparent;
+            }
+        }
+    }
+
+    // The three menus are sheets in the same style as Discover's filter panel:
+    // transparent black that reaches the bottom edge of the screen, with the
+    // options above the bar and a spring as it arrives.
+    property <float> sheet: 0;
+    property <float> sheet-target: root.menu == 0 ? 0 : 1;
+    property <float> sheet-velocity: 0;
+    // The panel outlives the menu value so it can slide away instead of
+    // vanishing: `sheet-menu` keeps its content while `menu` is already 0.
+    property <bool> sheet-shown: false;
+    property <int> sheet-menu: 0;
+    // Rows in the open menu. A title can carry a dozen subtitle languages, so
+    // the list is capped and scrolls instead of running past the screen edge.
+    property <int> menu-rows: root.sheet-menu == 1 ? root.subtitle-labels.length : root.sheet-menu == 3 ? root.audio-labels.length : root.quality-labels.length;
+    property <length> menu-list-height: min(root.menu-rows * 46px, root.height * 0.6);
+    // The panel is only as tall as its rows need: a header, the list and the
+    // home-indicator inset. It used to reserve the whole transport bar on top
+    // of that, so a two-option menu was a screen-high wall.
+    property <length> menu-sheet-height: root.menu-list-height + 30px + Theme.space-3 + Theme.space-2 + Theme.safe-bottom;
+
+    changed menu => {
+        if (root.menu != 0) {
+            root.sheet-menu = root.menu;
+            root.sheet-shown = true;
+        }
+    }
+
+    // Runs only while it is still travelling, so it needs no start flag.
+    Timer {
+        interval: 16ms;
+        running: Math.abs(root.sheet-target - root.sheet) > 0.002
+            || Math.abs(root.sheet-velocity) > 0.02;
+        triggered => {
+            // Critically damped: it arrives without the bounce that made the
+            // close look like a stutter before it vanished.
+            root.sheet-velocity += (270 * (root.sheet-target - root.sheet) - 33 * root.sheet-velocity) * 0.016;
+            root.sheet += root.sheet-velocity * 0.016;
+            if Math.abs(root.sheet-target - root.sheet) < 0.002 && Math.abs(root.sheet-velocity) < 0.02 {
+                root.sheet = root.sheet-target;
+                root.sheet-velocity = 0;
+                if (root.sheet-target == 0) {
+                    root.sheet-shown = false;
+                }
+            }
+        }
+    }
+
+    if root.sheet-shown : Rectangle {
+        // Slides the whole panel past the bottom edge instead of nudging it
+        // 90px and then cutting it off.
+        y: root.height - self.height * root.sheet;
+        width: 100%;
+        height: root.menu-sheet-height;
+        border-radius: 22px;
+        background: #000000F2;
+        border-width: 1px;
+        border-color: #FFFFFF2E;
+        drop-shadow-color: #000000A6;
+        drop-shadow-blur: 32px;
+
+        VerticalLayout {
+            padding-left: Theme.safe-left + Theme.space-4;
+            padding-right: Theme.safe-right + Theme.space-4;
+            padding-top: Theme.space-3;
+            padding-bottom: Theme.space-2;
+            spacing: 2px;
+
+            HorizontalLayout {
+                height: 30px;
+                spacing: Theme.space-2;
+
+                Text {
+                    text: root.sheet-menu == 1 ? "Subtitles" : root.sheet-menu == 3 ? "Audio language" : "Quality";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-micro;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+
+                // The same X as the other sheets, so every window closes the
+                // same way instead of only by tapping outside it.
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 14px;
+                    background: #FFFFFF1A;
+
+                    LineIcon {
+                        glyph: "M7 7 L17 17 M17 7 L7 17";
+                        tint: #FFFFFF;
+                        size: 12px;
+                        weight: 2px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.open-menu(0); }
+                    }
+                }
+            }
+
+            // Each list is clipped and flickable, the same pattern the
+            // Settings picker uses: a title can carry more subtitle languages
+            // than fit above the bar, and rows below the edge must scroll into
+            // reach instead of growing the sheet off the screen.
+            if root.sheet-menu == 1 : Rectangle {
+                height: root.menu-list-height;
+                background: transparent;
+                clip: true;
+
+                subs-scroll := Flickable {
+                    width: 100%;
+                    height: 100%;
+                    content-width: self.width;
+                    content-height: subs-list.preferred-height;
+
+                    subs-list := VerticalLayout {
+                        spacing: 2px;
+                        for option[index] in root.subtitle-labels : PickerRow {
+                            label: option;
+                            selected: root.subtitle == index;
+                            selected-background: #FFFFFF14;
+                            clicked => { root.pick-subtitle(index); }
+                        }
+                    }
+                }
+            }
+
+            if root.sheet-menu == 2 : Rectangle {
+                height: root.menu-list-height;
+                background: transparent;
+                clip: true;
+
+                quality-scroll := Flickable {
+                    width: 100%;
+                    height: 100%;
+                    content-width: self.width;
+                    content-height: quality-list.preferred-height;
+
+                    quality-list := VerticalLayout {
+                        spacing: 2px;
+                        for option[index] in root.quality-labels : PickerRow {
+                            label: option;
+                            selected: root.quality == index;
+                            selected-background: #FFFFFF14;
+                            clicked => { root.pick-quality(index); }
+                        }
+                    }
+                }
+            }
+
+            if root.sheet-menu == 3 : Rectangle {
+                height: root.menu-list-height;
+                background: transparent;
+                clip: true;
+
+                audio-scroll := Flickable {
+                    width: 100%;
+                    height: 100%;
+                    content-width: self.width;
+                    content-height: audio-list.preferred-height;
+
+                    audio-list := VerticalLayout {
+                        spacing: 2px;
+                        for option[index] in root.audio-labels : PickerRow {
+                            label: option;
+                            selected: root.audio == index;
+                            selected-background: #FFFFFF14;
+                            clicked => { root.pick-audio(index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Waiting: just the throbber, dead centre and small. The title is already in
+    // the top bar, so repeating it here only added noise.
+    if root.loading && root.error == "" : Spinner {
+        tint: #FFFFFF;
+        size: 7px;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+    }
+
+    // Failure: the message, centred, over the app's own near-black.
+    if root.error != "" : Rectangle {
+        y: 0;
+        width: 100%;
+        height: 100%;
+        background: #0A0A0C;
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            spacing: 18px;
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            Text {
+                x: 32px;
+                width: root.width - 64px;
+                text: root.error;
+                color: Theme.text-primary;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                max-lines: 3;
+            }
+
+            // The failure card covers the player bars, so it carries its own
+            // way out instead of leaving the user to discover system Back.
+            HorizontalLayout {
+                alignment: center;
+
+                back-pill := Rectangle {
+                    width: 132px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: back-touch.pressed ? #D9D9DE : #FFFFFF;
+
+                    Text {
+                        text: "Back";
+                        color: #000000;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: 100%;
+                        height: 100%;
+                    }
+
+                    back-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+        }
+    }
+}

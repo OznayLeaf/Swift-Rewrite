@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+# engine build inputs (core/out is committed so a build needs no network)
+core/.vendor/
+core/.build/
+core/.control/

@@ -1,0 +1,821 @@
+import { Theme } from "../theme.slint";
+import { LineIcon } from "../components/icons.slint";
+import { PickerRow } from "../components/picker_row.slint";
+
+component Switch inherits Rectangle {
+    in property <bool> on: false;
+    callback toggled;
+
+    width: 48px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Theme.accent : Theme.surface-elevated;
+
+    animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+    knob := Rectangle {
+        y: 3px;
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: #FFFFFF;
+
+        animate x { duration: Theme.motion-fast; easing: ease-out; }
+    }
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.toggled(); }
+    }
+}
+
+component SectionLabel inherits Text {
+    color: Theme.text-secondary;
+    font-size: Theme.font-micro;
+    font-weight: Theme.weight-semibold;
+    letter-spacing: 1.2px;
+}
+
+// A settings group: an opaque rounded panel whose children are plain rows.
+component Card inherits Rectangle {
+    border-radius: Theme.radius-card;
+    // Glass: the blurred page backdrop reads through the groups.
+    background: #121216B8;
+    border-width: 1px;
+    border-color: #FFFFFF14;
+    clip: true;
+}
+
+// A settings row whose value opens a picker: the label, what it is set to, and
+// the chevron. Tapping anywhere on the row opens the sheet.
+component ChoiceRow inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    callback clicked;
+
+    height: 62px;
+    background: row.pressed ? #FFFFFF14 : transparent;
+
+    animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        spacing: Theme.space-3;
+
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: 15px;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.value;
+            color: Theme.text-secondary;
+            font-size: Theme.font-caption;
+            vertical-alignment: center;
+        }
+
+        LineIcon {
+            glyph: "M9 5 L16 12 L9 19";
+            size: 14px;
+            weight: 2px;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    row := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <bool> block-mature: false;
+    in property <bool> animations-on: true;
+    in property <bool> autoplay: true;
+    in property <int> audio: 0;
+    in property <int> caption: 0;
+    in property <[string]> audio-labels;
+    in property <[string]> caption-labels;
+    in property <string> quality-value: "Auto";
+    in property <string> min-rating-value: "7.0+";
+    in property <bool> include-anime: false;
+    in property <string> market-value: "US, then UK";
+    in property <string> ranking-value: "Balanced";
+    in property <string> variety-value: "Up to 2 per genre";
+    in property <[string]> tune-labels;
+    in property <int> tune-choice: 0;
+    in property <string> tune-title: "";
+    in property <string> tune-hint: "";
+    in property <int> picker: 0;
+    in property <string> engine-status: "Starting";
+    in property <string> engine-detail: "";
+
+    callback set-mature(bool);
+    callback set-autoplay(bool);
+    callback set-animations(bool);
+    callback open-picker(int);
+    callback close-picker;
+    callback pick(int);
+    callback set-anime(bool);
+    callback reset-recommendations;
+
+    // Transparent: the window paints the blurred artwork behind every page.
+    background: transparent;
+    property <float> enter: 0;
+    opacity: root.enter;
+    animate enter { duration: Theme.motion-slow; easing: ease-out; }
+
+    // One shot: setting an animated property every tick restarts its animation,
+    // so `running: root.enter < 1` never turned false and the page repainted at
+    // 60 fps for as long as it was open.
+    private property <bool> entering: true;
+    Timer {
+        interval: 16ms;
+        running: root.entering;
+        triggered => {
+            root.entering = false;
+            root.enter = 1;
+        }
+    }
+
+    Flickable {
+        interactive: true;
+        content-width: self.width;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            width: root.width;
+            padding-top: Theme.safe-top + Theme.space-3;
+            // Leaves room for the floating navigation pill.
+            padding-bottom: Theme.space-6 + 112px;
+            spacing: Theme.space-4;
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 48px;
+
+                Text {
+                    text: "Settings";
+                    color: Theme.text-primary;
+                    font-size: Theme.font-large-title;
+                    font-weight: Theme.weight-bold;
+                    vertical-alignment: center;
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "CONTENT"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    // The mature-content row carries a line of explanation that
+                    // wraps to two, so a 62px row had no room around it and the
+                    // text crowded the row below. That row gets 76px and the
+                    // card exactly the two rows: no dead strip at the bottom.
+                    height: 138px;
+
+                    VerticalLayout {
+                        HorizontalLayout {
+                            height: 76px;
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            spacing: Theme.space-3;
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "Block mature content";
+                                    color: Theme.text-primary;
+                                    font-size: 15px;
+                                    font-weight: Theme.weight-semibold;
+                                }
+                                Text {
+                                    text: "Uses IMDb's Sex & Nudity rating: hides anything rated mild or higher.";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-micro;
+                                    wrap: word-wrap;
+                                    max-lines: 2;
+                                }
+                            }
+
+                            Switch {
+                                on: root.block-mature;
+                                y: (parent.height - self.height) / 2;
+                                toggled => { root.set-mature(!root.block-mature); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 62px;
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            spacing: Theme.space-3;
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "Autoplay next episode";
+                                    color: Theme.text-primary;
+                                    font-size: 15px;
+                                    font-weight: Theme.weight-semibold;
+                                }
+                                Text {
+                                    text: "Starts the next episode when one ends.";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-micro;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            Switch {
+                                on: root.autoplay;
+                                y: (parent.height - self.height) / 2;
+                                toggled => { root.set-autoplay(!root.autoplay); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "PLAYBACK"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    height: 62px;
+
+                    ChoiceRow {
+                        title: "Video quality";
+                        value: root.quality-value;
+                        clicked => { root.open-picker(7); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Text {
+                    text: "The player starts on the best picture this allows and never goes above it. Auto lets it pick for the connection.";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-micro;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "LANGUAGES"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    height: 124px;
+
+                    // Each language row is one Rectangle whose whole area is the
+                    // hitbox. A TouchArea laid out inside the row's
+                    // HorizontalLayout got no width from the layout, so the rows
+                    // never answered a tap.
+                    VerticalLayout {
+                        Rectangle {
+                            height: 62px;
+                            background: audio-row.pressed ? #FFFFFF14 : transparent;
+
+                            animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+                            HorizontalLayout {
+                                width: 100%;
+                                height: 100%;
+                                padding-left: Theme.space-4;
+                                padding-right: Theme.space-4;
+                                spacing: Theme.space-3;
+
+                                Text {
+                                    text: "Audio";
+                                    color: Theme.text-primary;
+                                    font-size: 15px;
+                                    font-weight: Theme.weight-semibold;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+
+                                Text {
+                                    text: root.audio < root.audio-labels.length ? root.audio-labels[root.audio] : "";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
+
+                                LineIcon {
+                                    glyph: "M9 5 L16 12 L9 19";
+                                    size: 14px;
+                                    weight: 2px;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                            }
+
+                            audio-row := TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                clicked => { root.open-picker(1); }
+                            }
+                        }
+
+                        Rectangle {
+                            height: 62px;
+                            background: caption-row.pressed ? #FFFFFF14 : transparent;
+
+                            animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+                            HorizontalLayout {
+                                width: 100%;
+                                height: 100%;
+                                padding-left: Theme.space-4;
+                                padding-right: Theme.space-4;
+                                spacing: Theme.space-3;
+
+                                Text {
+                                    text: "Captions";
+                                    color: Theme.text-primary;
+                                    font-size: 15px;
+                                    font-weight: Theme.weight-semibold;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+
+                                Text {
+                                    text: root.caption < root.caption-labels.length ? root.caption-labels[root.caption] : "";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
+
+                                LineIcon {
+                                    glyph: "M9 5 L16 12 L9 19";
+                                    size: 14px;
+                                    weight: 2px;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                            }
+
+                            caption-row := TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                clicked => { root.open-picker(2); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Text {
+                    text: "Streams play in your audio language whenever the source carries that track; the player's Audio menu switches on the fly.";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-micro;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "RECOMMENDATIONS"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    // Five 62px rows, so no dead strip at the bottom.
+                    height: 310px;
+
+                    VerticalLayout {
+                        ChoiceRow {
+                            title: "Minimum rating";
+                            value: root.min-rating-value;
+                            clicked => { root.open-picker(3); }
+                        }
+
+                        HorizontalLayout {
+                            height: 62px;
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            spacing: Theme.space-3;
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "Include anime";
+                                    color: Theme.text-primary;
+                                    font-size: 15px;
+                                    font-weight: Theme.weight-semibold;
+                                }
+                                Text {
+                                    text: "Animation from Japan, China and Korea.";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-micro;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            Switch {
+                                on: root.include-anime;
+                                y: (parent.height - self.height) / 2;
+                                toggled => { root.set-anime(!root.include-anime); }
+                            }
+                        }
+
+                        ChoiceRow {
+                            title: "Markets";
+                            value: root.market-value;
+                            clicked => { root.open-picker(4); }
+                        }
+
+                        ChoiceRow {
+                            title: "Ranking";
+                            value: root.ranking-value;
+                            clicked => { root.open-picker(5); }
+                        }
+
+                        ChoiceRow {
+                            title: "Genre variety";
+                            value: root.variety-value;
+                            clicked => { root.open-picker(6); }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Text {
+                    text: "Applies to Discover and the Home suggestions. The defaults are the mix Swift shipped with.";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-micro;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    border-radius: Theme.radius-pill;
+                    background: reset-row.pressed ? #FFFFFF14 : Theme.surface;
+
+                    animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+                    Text {
+                        text: "Restore default recommendations";
+                        color: Theme.accent;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        width: 100%;
+                        height: 100%;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    reset-row := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.reset-recommendations(); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "APPEARANCE"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    height: 62px;
+
+                    HorizontalLayout {
+                        padding-left: Theme.space-4;
+                        padding-right: Theme.space-4;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: "Animations";
+                                color: Theme.text-primary;
+                                font-size: 15px;
+                                font-weight: Theme.weight-semibold;
+                            }
+                            Text {
+                                text: "Page fades, shelf reveals and the banner crossfade.";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-micro;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        Switch {
+                            on: root.animations-on;
+                            y: (parent.height - self.height) / 2;
+                            toggled => { root.set-animations(!root.animations-on); }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                height: 18px;
+
+                SectionLabel { text: "SYSTEM"; }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Card {
+                    horizontal-stretch: 1;
+                    height: 62px;
+
+                    HorizontalLayout {
+                        padding-left: Theme.space-4;
+                        padding-right: Theme.space-4;
+                        spacing: Theme.space-3;
+
+                        Text {
+                            text: "Streaming engine";
+                            color: Theme.text-primary;
+                            font-size: 15px;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: root.engine-detail == "" ? root.engine-status : root.engine-status + " \u{00B7} " + root.engine-detail;
+                            color: root.engine-status == "Ready" ? Theme.accent : Theme.text-secondary;
+                            font-size: Theme.font-caption;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+
+                Text {
+                    text: "Swift \u{00B7} personal build";
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-micro;
+                }
+            }
+        }
+    }
+
+    // Language picker sheet. It springs up and back down, and it outlives the
+    // `picker` value so closing animates instead of cutting.
+    property <float> picker-sheet: 0;
+    property <float> picker-velocity: 0;
+    property <bool> picker-shown: false;
+    property <int> picker-kind: 0;
+    // The sheet's live menu. The language lists are fixed; the four
+    // recommendation menus are rebuilt when their row opens.
+    property <[string]> menu-labels: root.picker-kind == 1 ? root.audio-labels : (root.picker-kind == 2 ? root.caption-labels : root.tune-labels);
+    property <int> menu-choice: root.picker-kind == 1 ? root.audio : (root.picker-kind == 2 ? root.caption : root.tune-choice);
+    property <string> menu-title: root.picker-kind == 1 ? "Audio language" : (root.picker-kind == 2 ? "Caption language" : root.tune-title);
+    property <string> menu-hint: root.picker-kind == 1 ? "The player prefers this audio track whenever the stream carries it." : (root.picker-kind == 2 ? "Subtitles start in this language; Off leaves them off." : root.tune-hint);
+    // Only as tall as it needs to be: the title, the hint and every option,
+    // plus the clearance the floating navigation pill keeps below them. A
+    // short list is a short sheet instead of a fixed 70% of the screen.
+    property <length> picker-height: min(
+        root.height * 0.72,
+        34px + 40px + root.menu-labels.length * 50px + Theme.space-4 + Theme.space-2 * 3
+            + 82px + Theme.safe-bottom + Theme.space-3
+    );
+    property <float> picker-target: root.picker == 0 ? 0 : 1;
+
+    changed picker => {
+        if (root.picker != 0) {
+            root.picker-kind = root.picker;
+            root.picker-shown = true;
+        }
+    }
+
+    Timer {
+        interval: 16ms;
+        running: Math.abs(root.picker-target - root.picker-sheet) > 0.002
+            || Math.abs(root.picker-velocity) > 0.02;
+        triggered => {
+            // Critically damped, so it glides down and away without a bounce.
+            root.picker-velocity += (270 * (root.picker-target - root.picker-sheet) - 33 * root.picker-velocity) * 0.016;
+            root.picker-sheet += root.picker-velocity * 0.016;
+            if Math.abs(root.picker-target - root.picker-sheet) < 0.002 && Math.abs(root.picker-velocity) < 0.02 {
+                root.picker-sheet = root.picker-target;
+                root.picker-velocity = 0;
+                if (root.picker-target == 0) {
+                    root.picker-shown = false;
+                }
+            }
+        }
+    }
+
+    // Tapping the page above the sheet closes it. Only that strip is covered,
+    // so a tap on the nav pill is not swallowed while the sheet slides away.
+    if root.picker-shown : Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: root.height - root.picker-height;
+        background: #000000;
+        opacity: min(0.45, 0.45 * root.picker-sheet);
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => { root.close-picker(); }
+        }
+    }
+
+    if root.picker-shown : Rectangle {
+        // Full travel: the sheet leaves the screen as one movement.
+        y: root.height - root.picker-height * root.picker-sheet;
+        width: 100%;
+        height: root.picker-height;
+        border-radius: Theme.radius-sheet;
+        // The same sheet colour as the player menus and the filter panel.
+        background: #000000F2;
+        border-width: 1px;
+        border-color: #FFFFFF2E;
+        drop-shadow-color: #000000A6;
+        drop-shadow-blur: 32px;
+
+        VerticalLayout {
+            // Explicit size: as a plain child of the sheet this layout would
+            // take its preferred height, which pushed Close off the screen.
+            width: 100%;
+            height: 100%;
+            padding-top: Theme.space-4;
+            padding-left: Theme.space-4;
+            padding-right: Theme.space-4;
+            // Keeps the last row clear of the floating nav pill now that the X
+            // lives in the header instead of a Close button down here.
+            padding-bottom: Theme.space-3 + 82px + Theme.safe-bottom;
+            spacing: Theme.space-2;
+
+            HorizontalLayout {
+                height: 34px;
+                spacing: Theme.space-2;
+
+                Text {
+                    text: root.menu-title;
+                    color: Theme.text-primary;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-bold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+
+                close := Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: Theme.surface;
+
+                    LineIcon {
+                        glyph: "M7 7 L17 17 M17 7 L7 17";
+                        tint: Theme.text-primary;
+                        size: 13px;
+                        weight: 2px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.close-picker(); }
+                    }
+                }
+            }
+
+            Text {
+                text: root.menu-hint;
+                color: Theme.text-secondary;
+                font-size: Theme.font-micro;
+                wrap: word-wrap;
+                height: 40px;
+            }
+
+            // The list lives in a clipped frame: without one the last rows ran
+            // under the Close button and stole its taps.
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
+                clip: true;
+
+            languages := Flickable {
+                width: 100%;
+                height: 100%;
+                content-width: self.width;
+                content-height: picker-list.preferred-height;
+
+                picker-list := VerticalLayout {
+                    spacing: 2px;
+                    padding-bottom: Theme.space-4;
+
+            // Same 16px inset as every settings row, so the labels line up
+            // with the page instead of sitting 4px to the left.
+            for option[index] in root.menu-labels : PickerRow {
+                label: option;
+                row-height: 50px;
+                label-inset: Theme.space-4;
+                label-right-inset: Theme.space-4;
+                label-size: Theme.font-body;
+                selected: index == root.menu-choice;
+                selected-background: Theme.surface;
+                pressed-background: #FFFFFF12;
+                motion: Theme.motion-fast;
+                clicked => { root.pick(index); }
+            }
+                }
+            }
+            }
+
+        }
+
+    }
+}

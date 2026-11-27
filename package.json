@@ -1,22 +1,35 @@
 {
-  "name": "swift-rewrite",
+  "name": "swift",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "android:x86": "cd android && gradlew.bat :app:assembleDebug -PreactNativeArchitectures=x86_64 && cd .. && expo run:android --binary android/app/build/outputs/apk/debug/app-debug.apk",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "core": "node core/build.mjs",
+    "matrix": "node scripts/provider-matrix.mjs all",
+    "matrix:node": "node scripts/provider-matrix.mjs node",
+    "matrix:web": "node scripts/provider-matrix.mjs web",
+    "matrix:allowlist": "node scripts/provider-matrix.mjs allowlist"
+  },
   "dependencies": {
-    "@expo/ui": "~58.0.30",
+    "@noble/ciphers": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "buffer": "^6.0.3",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
-    "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
-    "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
-    "expo-router": "~58.0.33",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
-    "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
-    "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -24,20 +37,27 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
     "typescript": "~6.0.3"
   },
-  "scripts": {
-    "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "lint": "expo lint"
-  },
-  "private": true
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/__tests__/**/*.test.ts"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/reference/"
+    ]
+  }
 }

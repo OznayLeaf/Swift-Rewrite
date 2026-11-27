@@ -1,56 +1,78 @@
-# Welcome to your Expo app 👋
+# Swift
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A Netflix-style movie and TV app: near-black canvas, one blue accent, white
+primary pills, a blurred copy of the current artwork behind every page.
 
-## Get started
+- **Android**: native app (Expo prebuild + development builds, not Expo Go),
+  sideloaded as a personal APK.
+- **Web / PWA**: the same React Native codebase exported as a static SPA.
 
-1. Install dependencies
+Catalog data comes from TMDb. Stream sources come from CinePro Core's provider
+logic running **locally** — in the app on Android, in the browser on web. There
+is no backend, no proxy and no server of any kind.
 
-   ```bash
-   npm install
-   ```
+`architecture.md` is the full specification. `reference/` holds the original
+Rust + Slint app as read-only material.
 
-2. Start the app
+## Status
 
-   ```bash
-   npx expo start
-   ```
+**Phase 0** (scaffold + engine feasibility spike). The app currently shows one
+diagnostic screen; the shell, pages and player arrive in later phases. See
+`NOTES.md` for the measured spike results and every decision.
 
-In the output, you'll find options to open the app in a
+## Requirements
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Node 24, npm 11
+- Android SDK + an emulator or device (for the Android target)
+- No global Expo CLI: use `npx expo`
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Commands
 
 ```bash
-npm run reset-project
+npm start                 # Metro
+npm run android           # development build on an attached device/emulator
+npm run android:x86       # same, but builds only the emulator ABI (see NOTES.md 4.4)
+npm run web               # dev server; open http://localhost:8081
+npm run typecheck         # tsc --noEmit (strict)
+npm run lint              # expo lint
+npm test                  # jest
+
+npm run core              # build the portable CinePro core into core/out/
+npm run matrix:node       # provider matrix in Node (unrestricted baseline)
+npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
+npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`npm run core` vendors CinePro at the pinned commit into `core/.vendor/`
+(gitignored), audits every provider, bundles it with esbuild and writes
+`core/out/swift-core.js`. `core/out/` is committed, so a fresh checkout needs no
+network to build the app.
 
-### Other setup steps
+The web matrix needs Chrome or Edge; set `SWIFT_CHROME` to point at another
+Chromium build.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Layout
 
-## Learn more
+```
+index.ts                  entry -> registerRootComponent(App)
+src/app/App.tsx           root component (Phase 1: Shell)
+src/engine/               spike runner + Phase 0 screen
+core/build.mjs            vendor -> audit -> shim -> bundle
+core/shims/               @omss/framework, crypto and globals replacements
+core/out/                 generated bundle, manifest, matrices, allowlist
+scripts/                  provider matrix harness
+reference/                the original app (read-only)
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Credentials
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The TMDb credentials live in `src/data/tmdb/defaults.ts` (added in Phase 2) and
+are readable by anyone who unpacks the APK or the website bundle. That is
+accepted for this personal build; the config override in `app.config.ts`
+(`extra.tmdbToken`, `extra.tmdbV3Key`) lets them be swapped without editing
+source.
 
-## Join the community
+## Distribution
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Personal sideloaded APK plus a static site. Stream sources are third-party and
+the user is responsible for how they use the app.

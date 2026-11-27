@@ -1,0 +1,115 @@
+import { Theme } from "../theme.slint";
+
+// One destination: icon over label, white when active and grey otherwise. Both
+// halves are pinned to the 62px pill: a centred VerticalLayout cannot do it
+// here, because padding at the top and bottom pulled the pair off centre.
+component TabItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-commands;
+    in property <bool> active: false;
+    callback clicked;
+
+    background: transparent;
+    horizontal-stretch: 1;
+
+    // Icon slot, 11px from the top: 23 + 4 + 14 + 11 = 62, so the pair is
+    // exactly centred in the pill.
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.active ? 10.5px : 11px;
+        width: 23px;
+        height: 23px;
+        background: transparent;
+
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: root.active ? #FFFFFF : transparent;
+            stroke: root.active ? #FFFFFF : Theme.text-secondary;
+            stroke-width: root.active ? 1.9px : 1.7px;
+            commands: root.icon-commands;
+
+            animate stroke { duration: Theme.motion-fast; easing: ease-out; }
+        }
+
+        animate y { duration: Theme.motion-fast; easing: ease-out; }
+    }
+
+    Text {
+        y: 38px;
+        width: 100%;
+        height: 14px;
+        text: root.label;
+        color: root.active ? #FFFFFF : Theme.text-secondary;
+        font-size: 10px;
+        font-weight: root.active ? Theme.weight-semibold : Theme.weight-regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+
+        animate color { duration: Theme.motion-fast; easing: ease-out; }
+    }
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Floating glass pill with the three destinations. Translucent, so the blurred
+// backdrop reads through it, with a hairline edge to keep the shape crisp.
+export component TabBar inherits Rectangle {
+    in property <int> current: 0;
+    callback selected(int);
+
+    background: #141419F2;
+    border-radius: 31px;
+    border-width: 1px;
+    border-color: #FFFFFF24;
+    height: 62px;
+    drop-shadow-color: #66000000;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+
+    // The active destination is a soft capsule that slides between the three
+    // slots rather than a colour that pops on and off.
+    property <length> slot: (root.width - 12px) / 3;
+
+    Rectangle {
+        x: 6px + root.current * root.slot;
+        y: 4px;
+        width: root.slot;
+        height: root.height - 8px;
+        border-radius: (root.height - 8px) / 2;
+        background: #FFFFFF14;
+
+        animate x { duration: Theme.motion-slow; easing: ease-in-out; }
+    }
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+
+        TabItem {
+            label: "Home";
+            icon-commands: "M3 10.6 L12 3.2 L21 10.6 L21 21 L14.6 21 L14.6 14.4 L9.4 14.4 L9.4 21 L3 21 Z";
+            active: root.current == 0;
+            clicked => { root.selected(0); }
+        }
+        TabItem {
+            label: "Discover";
+            icon-commands: "M10.6 3 a7.6 7.6 0 1 0 0 15.2 a7.6 7.6 0 1 0 0 -15.2 Z M16.4 16.4 L21 21";
+            active: root.current == 1;
+            clicked => { root.selected(1); }
+        }
+        TabItem {
+            label: "Settings";
+            icon-commands: "M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 Z M12 3 v2.5 M12 18.5 v2.5 M3 12 h2.5 M18.5 12 h2.5 M5.6 5.6 l1.8 1.8 M16.6 16.6 l1.8 1.8 M18.4 5.6 l-1.8 1.8 M7.4 16.6 l-1.8 1.8";
+            active: root.current == 2;
+            clicked => { root.selected(2); }
+        }
+    }
+}

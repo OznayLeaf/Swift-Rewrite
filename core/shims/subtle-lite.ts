@@ -1,0 +1,199 @@
+/**
+ * SubtleLite (architecture.md 16.4): the WebCrypto subset the audited providers
+ * use, built on @noble/ciphers + @noble/hashes for Hermes, which has no crypto.
+ *
+ * Surface measured from the vendored providers (2026-11-27):
+ *   digest SHA-256 / SHA-512
+ *   importKey raw -> AES-CBC, AES-GCM, HMAC, PBKDF2
+ *   deriveKey PBKDF2 (SHA-256, SHA-512) -> AES key
+ *   exportKey 'raw'
+ *   encrypt / decrypt AES-CBC (PKCS#7) and AES-GCM (tag appended)
+ *   sign HMAC
+ * On the web the browser's real WebCrypto is used and this is a no-op.
+ */
+
+import { sha256, sha512 } from '@noble/hashes/sha2.js';
+import { hmac } from '@noble/hashes/hmac.js';
+import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
+import { cbc, gcm } from '@noble/ciphers/aes.js';
+
+type Bytes = Uint8Array;
+type HashName = 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
+
+export interface LiteKey {
+    type: 'secret';
+    extractable: boolean;
+    algorithm: { name: string; length?: number; hash?: { name: string } };
+    usages: string[];
+    raw: Bytes;
+}
+
+interface AlgorithmLike {
+    name: string;
+    iv?: Bytes;
+    hash?: string | { name: string };
+    salt?: Bytes;
+    iterations?: number;
+    length?: number;
+    tagLength?: number;
+}
+
+export interface SubtleLike {
+    digest(algorithm: string | { name: string }, data: Bytes): Promise<ArrayBuffer>;
+    importKey(
+        format: string,
+        keyData: Bytes | ArrayBuffer,
+        algorithm: AlgorithmLike,
+        extractable: boolean,
+        usages: string[],
+    ): Promise<LiteKey>;
+    exportKey(format: string, key: LiteKey): Promise<ArrayBuffer>;
+    deriveKey(
+        algorithm: AlgorithmLike,
+        baseKey: LiteKey,
+        derivedKeyType: AlgorithmLike,
+        extractable: boolean,
+        usages: string[],
+    ): Promise<LiteKey>;
+    encrypt(algorithm: AlgorithmLike, key: LiteKey, data: Bytes): Promise<ArrayBuffer>;
+    decrypt(algorithm: AlgorithmLike, key: LiteKey, data: Bytes): Promise<ArrayBuffer>;
+    sign(algorithm: string | { name: string }, key: LiteKey, data: Bytes): Promise<ArrayBuffer>;
+}
+
+function toBytes(value: Bytes | ArrayBuffer | ArrayBufferView): Bytes {
+    if (value instanceof Uint8Array) return value;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+}
+
+function hashName(hash: string | { name: string } | undefined): HashName {
+    const name = typeof hash === 'string' ? hash : (hash?.name ?? 'SHA-256');
+    return name.toUpperCase() as HashName;
+}
+
+function hashFn(name: HashName): (data: Bytes) => Bytes {
+    switch (name) {
+        case 'SHA-256':
+            return (data) => sha256(data);
+        case 'SHA-512':
+            return (data) => sha512(data);
+        default:
+            throw new Error(`SubtleLite: unsupported hash ${name}`);
+    }
+}
+
+function copy(buffer: Bytes): ArrayBuffer {
+    const out = new ArrayBuffer(buffer.byteLength);
+    new Uint8Array(out).set(buffer);
+    return out;
+}
+
+export const subtleLite: SubtleLike = {
+    async digest(algorithm, data) {
+        const name = typeof algorithm === 'string' ? algorithm : algorithm.name;
+        return copy(hashFn(hashName(name))(toBytes(data)));
+    },
+
+    async importKey(format, keyData, algorithm, extractable, usages) {
+        if (format !== 'raw') throw new Error(`SubtleLite: importKey format ${format} unsupported`);
+        const raw = toBytes(keyData);
+        const name = algorithm.name.toUpperCase();
+        if (!['AES-CBC', 'AES-GCM', 'HMAC', 'PBKDF2'].includes(name)) {
+            throw new Error(`SubtleLite: importKey algorithm ${name} unsupported`);
+        }
+        return {
+            type: 'secret',
+            extractable,
+            algorithm: {
+                name,
+                length: raw.byteLength * 8,
+                ...(algorithm.hash ? { hash: { name: hashName(algorithm.hash) } } : {}),
+            },
+            usages,
+            raw,
+        };
+    },
+
+    async exportKey(format, key) {
+        if (format !== 'raw') throw new Error(`SubtleLite: exportKey format ${format} unsupported`);
+        return copy(key.raw);
+    },
+
+    async deriveKey(algorithm, baseKey, derivedKeyType, extractable, usages) {
+        if (algorithm.name.toUpperCase() !== 'PBKDF2') {
+            throw new Error(`SubtleLite: deriveKey ${algorithm.name} unsupported`);
+        }
+        if (!algorithm.salt) throw new Error('SubtleLite: PBKDF2 needs a salt');
+        const bits = derivedKeyType.length ?? 256;
+        const derived = pbkdf2(hashFn(hashName(algorithm.hash)), baseKey.raw, toBytes(algorithm.salt), {
+            c: algorithm.iterations ?? 1,
+            dkLen: Math.ceil(bits / 8),
+        });
+        return {
+            type: 'secret',
+            extractable,
+            algorithm: { name: derivedKeyType.name.toUpperCase(), length: bits },
+            usages,
+            raw: derived,
+        };
+    },
+
+    async encrypt(algorithm, key, data) {
+        const name = algorithm.name.toUpperCase();
+        if (!algorithm.iv) throw new Error('SubtleLite: encrypt needs an iv');
+        const iv = toBytes(algorithm.iv);
+        const input = toBytes(data);
+        if (name === 'AES-CBC') return copy(cbc(key.raw, iv).encrypt(input));
+        if (name === 'AES-GCM') return copy(gcm(key.raw, iv).encrypt(input));
+        throw new Error(`SubtleLite: encrypt ${name} unsupported`);
+    },
+
+    async decrypt(algorithm, key, data) {
+        const name = algorithm.name.toUpperCase();
+        if (!algorithm.iv) throw new Error('SubtleLite: decrypt needs an iv');
+        const iv = toBytes(algorithm.iv);
+        const input = toBytes(data);
+        if (name === 'AES-CBC') return copy(cbc(key.raw, iv).decrypt(input));
+        if (name === 'AES-GCM') return copy(gcm(key.raw, iv).decrypt(input));
+        throw new Error(`SubtleLite: decrypt ${name} unsupported`);
+    },
+
+    async sign(algorithm, key, data) {
+        const name = typeof algorithm === 'string' ? algorithm : algorithm.name;
+        if (name.toUpperCase() !== 'HMAC') throw new Error(`SubtleLite: sign ${name} unsupported`);
+        const algo = key.algorithm.hash ? hashName(key.algorithm.hash) : 'SHA-256';
+        return copy(hmac(hashFn(algo), key.raw, toBytes(data)));
+    },
+};
+
+/** Spike-only: no entropy source exists in Hermes without a native module. */
+function randomValues(array: Uint8Array): Uint8Array {
+    for (let i = 0; i < array.length; i++) array[i] = Math.floor(Math.random() * 256);
+    return array;
+}
+
+type CryptoGlobal = { crypto?: { subtle?: unknown; getRandomValues?: unknown } };
+
+export function hasNativeSubtle(): boolean {
+    const host = globalThis as unknown as CryptoGlobal;
+    return typeof host.crypto?.subtle === 'object' && host.crypto.subtle !== null;
+}
+
+export function installSubtleLite(): 'native' | 'lite' {
+    if (hasNativeSubtle()) return 'native';
+    const host = globalThis as unknown as { crypto?: Record<string, unknown> };
+    const existing = host.crypto ?? {};
+    host.crypto = {
+        ...existing,
+        subtle: subtleLite,
+        getRandomValues: (array: Uint8Array) => randomValues(array),
+    };
+    return 'lite';
+}
+
+export function getSubtle(): SubtleLike {
+    const host = globalThis as unknown as { crypto?: { subtle?: SubtleLike } };
+    const subtle = host.crypto?.subtle;
+    if (!subtle) throw new Error('SubtleLite: crypto.subtle is not installed');
+    return subtle;
+}

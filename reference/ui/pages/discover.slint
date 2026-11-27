@@ -1,0 +1,651 @@
+import { Theme } from "../theme.slint";
+import { Poster } from "../data.slint";
+import { GridCard } from "../components/poster_card.slint";
+import { LineIcon } from "../components/icons.slint";
+
+// One filter group: a heading and a three-column grid of pills. Six options are
+// visible at rest, so a category can be read without scrolling sideways; the
+// rest wait behind "See more..", and "See less.." after the last option folds
+// them away again.
+component FilterGroup inherits VerticalLayout {
+    in property <string> heading;
+    in property <[string]> options;
+    in property <int> selected: 0;
+    in-out property <bool> expanded: false;
+    // Width handed down by the sheet: measuring it from the layout here made
+    // the cell width part of the Flickable's own sizing loop.
+    in property <length> available: 300px;
+    callback pick(int);
+
+    spacing: 8px;
+
+    Text {
+        text: root.heading;
+        color: Theme.text-secondary;
+        font-size: Theme.font-micro;
+        font-weight: Theme.weight-semibold;
+        letter-spacing: 1px;
+    }
+
+    property <length> cell: (root.available - 16px) / 3;
+    // Rows the options need, and the two shown at rest. Math.min keeps a small
+    // category (TYPE) from reserving a second row it cannot fill.
+    property <int> needed: (root.options.length + 2) / 3;
+    property <int> rows: root.expanded ? root.needed : (root.needed > 2 ? 2 : root.needed);
+
+    for row[index] in root.rows : HorizontalLayout {
+        spacing: 8px;
+        height: 36px;
+
+        for column[ci] in 3 : Rectangle {
+            // The tail of the last row has no option and stays empty.
+            visible: index * 3 + ci < root.options.length;
+            width: root.cell;
+            height: 36px;
+            border-radius: Theme.radius-pill;
+            background: index * 3 + ci == root.selected
+                ? #FFFFFF
+                : (hit.pressed ? #2C2C35 : Theme.surface-elevated);
+
+            animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+            Text {
+                text: index * 3 + ci < root.options.length ? root.options[index * 3 + ci] : "";
+                color: index * 3 + ci == root.selected ? #000000 : Theme.text-primary;
+                font-size: Theme.font-caption;
+                font-weight: index * 3 + ci == root.selected ? Theme.weight-semibold : Theme.weight-regular;
+                width: 100%;
+                height: 100%;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+
+                animate color { duration: Theme.motion-fast; easing: ease-out; }
+            }
+
+            hit := TouchArea {
+                width: 100%;
+                height: 100%;
+                clicked => { root.pick(index * 3 + ci); }
+            }
+        }
+    }
+
+    if root.options.length > 6 : Rectangle {
+        width: more-label.preferred-width;
+        height: 24px;
+        background: transparent;
+
+        more-label := Text {
+            width: self.preferred-width;
+            height: 100%;
+            text: root.expanded ? "See less.." : "See more..";
+            color: Theme.text-secondary;
+            font-size: Theme.font-caption;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => { root.expanded = !root.expanded; }
+        }
+    }
+}
+
+// Discover: filter + search on top, then a two-column grid that keeps loading
+// the next page as the end comes into view.
+export component DiscoverPage inherits Rectangle {
+    in-out property <string> query;
+    // Set by the Home search shortcut: focus the field as soon as the page is
+    // built, so the keyboard comes up without a second tap.
+    in-out property <bool> focus-search: false;
+    in property <[[Poster]]> rows;
+    in property <bool> loading: true;
+    in property <bool> has-more: false;
+    in property <string> error: "";
+    in property <int> filter-count: 0;
+    in property <bool> filter-open: false;
+
+    in-out property <int> kind: 0;
+    in-out property <int> genre: 0;
+    in-out property <int> year: 0;
+    in-out property <int> rating: 0;
+    in-out property <int> sort: 0;
+
+    in property <[string]> kind-labels;
+    in property <[string]> genre-labels;
+    in property <[string]> year-labels;
+    in property <[string]> rating-labels;
+    in property <[string]> sort-labels;
+
+    callback query-edited(string);
+    callback search-submitted;
+    callback more;
+    callback open-filter;
+    callback close-filter;
+    callback set-filter(int, int);
+    callback apply-filter;
+    callback reset-filter;
+    callback open(int, int);
+    callback retry;
+
+    // Transparent: the window paints the blurred artwork behind every page.
+    background: transparent;
+
+    property <float> enter: 0;
+    opacity: root.enter;
+    animate enter { duration: Theme.motion-slow; easing: ease-out; }
+
+    // One shot: see home.slint — a timer that re-sets the animated property on
+    // every tick keeps the animation (and the repaint) alive forever.
+    private property <bool> entering: true;
+    Timer {
+        interval: 16ms;
+        running: root.entering;
+        triggered => {
+            root.entering = false;
+            root.enter = 1;
+        }
+    }
+
+    // ------------------------------------------------------------- the sheet ---
+    // The sheet is driven by a damped spring rather than a fixed curve: 0 is
+    // closed, 1 fully open, and the physics overshoots a few percent so the
+    // panel lands with a small bounce instead of stopping dead.
+    property <float> sheet: 0;
+    property <float> sheet-velocity: 0;
+    property <float> sheet-target: 0;
+    property <bool> sheet-moving: false;
+
+    // The pill sits 20px above the bottom edge, so the sheet's *contents* have
+    // to stop short of it: 62px pill + 20px gap.
+    property <length> nav-clearance: 82px + Theme.safe-bottom;
+    // The panel itself runs all the way to the bottom of the screen; only its
+    // last row is held above the pill.
+    property <length> sheet-top: Theme.safe-top + 44px;
+    // As tall as the filter groups really are: with everything collapsed the
+    // panel is a compact card, and it grows only as groups are opened (capped
+    // at the screen, where the list scrolls).
+    property <length> sheet-height: min(
+        root.height - root.sheet-top,
+        Theme.space-4 + 30px + Theme.space-3 + options.preferred-height + Theme.space-3
+            + root.nav-clearance + Theme.space-3
+    );
+
+    property <bool> kind-expanded: false;
+    property <bool> genre-expanded: false;
+    property <bool> year-expanded: false;
+    property <bool> rating-expanded: false;
+    property <bool> sort-expanded: false;
+
+    init => {
+        root.sheet = root.filter-open ? 1.0 : 0.0;
+        root.sheet-target = root.sheet;
+        if (root.focus-search) {
+            focus-timer.running = true;
+        }
+    }
+
+    changed focus-search => {
+        if (root.focus-search) {
+            focus-timer.running = true;
+        }
+    }
+
+    // One short beat after the page is built: the field has to exist and be on
+    // screen before Android will raise the keyboard for it.
+    focus-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            focus-timer.running = false;
+            search-input.focus();
+            root.focus-search = false;
+        }
+    }
+
+    changed filter-open => {
+        root.sheet-target = root.filter-open ? 1.0 : 0.0;
+        if Theme.animations {
+            root.sheet-moving = true;
+        } else {
+            root.sheet = root.sheet-target;
+            root.sheet-velocity = 0;
+            root.sheet-moving = false;
+        }
+        if !root.filter-open {
+            root.kind-expanded = false;
+            root.genre-expanded = false;
+            root.year-expanded = false;
+            root.rating-expanded = false;
+            root.sort-expanded = false;
+        }
+    }
+
+    Timer {
+        interval: 16ms;
+        running: root.sheet-moving;
+        triggered => {
+            // Semi-implicit spring, 1.5x the old speed: stiffness 120 -> 270
+            // and damping 14 -> 21 keeps the same ~0.64 damping ratio, so it is
+            // quicker to arrive without losing the settle.
+            root.sheet-velocity += (270 * (root.sheet-target - root.sheet) - 21 * root.sheet-velocity) * 0.016;
+            root.sheet += root.sheet-velocity * 0.016;
+            if Math.abs(root.sheet-target - root.sheet) < 0.002 && Math.abs(root.sheet-velocity) < 0.02 {
+                root.sheet = root.sheet-target;
+                root.sheet-velocity = 0;
+                root.sheet-moving = false;
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: Theme.space-4;
+        padding-top: Theme.safe-top + Theme.space-3;
+
+        // Every page opens with the same large title at the same offset.
+        HorizontalLayout {
+            padding-left: Theme.safe-left + Theme.space-4;
+            padding-right: Theme.safe-right + Theme.space-4;
+            height: 48px;
+
+            Text {
+                text: "Discover";
+                color: Theme.text-primary;
+                font-size: Theme.font-large-title;
+                font-weight: Theme.weight-bold;
+                vertical-alignment: center;
+            }
+        }
+
+        // Filter button, then the search field.
+        HorizontalLayout {
+            padding-left: Theme.safe-left + Theme.space-4;
+            padding-right: Theme.safe-right + Theme.space-4;
+            height: 46px;
+            spacing: Theme.space-2;
+
+            filter-button := Rectangle {
+                width: Theme.control;
+                height: Theme.control;
+                border-radius: Theme.control / 2;
+                background: root.filter-count > 0 ? #FFFFFF : Theme.surface;
+
+                LineIcon {
+                    glyph: "M4 7 h9 M17 7 h3 M4 17 h4 M12 17 h8 M15 4.5 v5 M8 14.5 v5";
+                    tint: root.filter-count > 0 ? #000000 : Theme.text-primary;
+                    size: 20px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                // A dot marks an active filter set.
+                if root.filter-count > 0 : Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.accent;
+                    x: parent.width - 11px;
+                    y: 6px;
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { root.open-filter(); }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                height: Theme.control;
+                border-radius: Theme.control / 2;
+                background: Theme.surface;
+                border-width: search-input.has-focus ? 1px : 0px;
+                border-color: #FFFFFF3D;
+
+                animate border-width { duration: Theme.motion-fast; easing: ease-out; }
+
+                // Explicit positions: a layout here collapsed to its content
+                // and centred the glyph in the middle of the field.
+                LineIcon {
+                    glyph: "M10.6 3 a7.6 7.6 0 1 0 0 15.2 a7.6 7.6 0 1 0 0 -15.2 Z M16.4 16.4 L21 21";
+                    tint: Theme.text-secondary;
+                    size: 19px;
+                    x: Theme.space-4;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                search-input := TextInput {
+                    x: Theme.space-4 + 19px + Theme.space-2;
+                    width: parent.width - self.x - Theme.space-3;
+                    height: 100%;
+                    text <=> root.query;
+                    color: Theme.text-primary;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    // Editing never paints a selection: the IME re-selects the
+                    // word it is composing, which read as the field highlighting
+                    // the characters being deleted.
+                    selection-background-color: transparent;
+                    selection-foreground-color: transparent;
+                    edited => { root.query-edited(root.query); }
+                    // Enter also means "search": drop the soft keyboard, since the
+                    // results are what the user came for.
+                    accepted => {
+                        search-input.clear-focus();
+                        root.search-submitted();
+                    }
+                }
+
+                // Drawn only while the field is empty and unfocused. The
+                // hint used to depend on the bound query alone, and the IME's
+                // first keystroke reaches the scene before the property does,
+                // so it flashed over freshly typed text. A focused field never
+                // shows it, which removes that race entirely.
+                Text {
+                    visible: search-input.text == "" && !search-input.has-focus;
+                    x: Theme.space-4 + 19px + Theme.space-2;
+                    width: parent.width - self.x - Theme.space-3;
+                    height: 100%;
+                    text: "Search movies and shows";
+                    color: Theme.text-secondary;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        flick := Flickable {
+            interactive: true;
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: grid.preferred-height + 48px;
+
+            // Ask for the next page before the end is actually reached.
+            changed content-y => {
+                if (root.has-more && !root.loading
+                    && -1 * flick.content-y > flick.content-height - flick.height - 900px) {
+                    root.more();
+                }
+            }
+
+            grid := VerticalLayout {
+                width: root.width;
+                padding-left: Theme.safe-left + Theme.space-4;
+                padding-right: Theme.safe-right + Theme.space-4;
+                // Leaves room for the floating navigation pill.
+                padding-bottom: Theme.space-6 + 92px;
+                spacing: Theme.space-4;
+
+                property <length> cell-width: (root.width - Theme.safe-left - Theme.safe-right
+                    - Theme.space-4 * 2 - Theme.space-3) / 2;
+
+                for row[ri] in root.rows : HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+
+                    for card[ci] in row : GridCard {
+                        data: card;
+                        card-width: grid.cell-width;
+                        clicked => { root.open(ri, ci); }
+                    }
+                }
+
+                if root.loading : Rectangle {
+                    height: 56px;
+                    background: transparent;
+
+                    Rectangle {
+                        width: 40px;
+                        height: 4px;
+                        x: (parent.width - self.width) / 2;
+                        y: 24px;
+                        border-radius: 2px;
+                        background: Theme.text-secondary;
+                        opacity: 0.4;
+                        animate opacity { duration: 700ms; easing: ease-in-out; }
+                    }
+                }
+
+                if root.error != "" : Rectangle {
+                    height: 90px;
+                    border-radius: Theme.radius-card;
+                    background: Theme.surface;
+
+                    Text {
+                        x: Theme.space-4;
+                        width: parent.width - Theme.space-4;
+                        text: root.error;
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-caption;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.retry(); }
+                    }
+                }
+
+                if !root.loading && root.rows.length == 0 && root.error == "" : Rectangle {
+                    height: 160px;
+                    background: transparent;
+
+                    Text {
+                        text: root.query == "" ? "Nothing matches these filters." : "No results for \u{201c}" + root.query + "\u{201d}.";
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-caption;
+                        width: 100%;
+                        height: 100%;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+
+    // The endless grid also fills itself: when a page is shorter than the
+    // screen the scroll callback above never fires, and a finger that stops
+    // moving produces no more of them either. This timer asks for the next page
+    // whenever the end comes within reach, so Discover keeps loading on its own.
+    Timer {
+        interval: 400ms;
+        running: root.has-more && !root.loading && root.error == "";
+        triggered => {
+            // Slint's content-y is the offset applied to the content, so it is
+            // negative once scrolled: the distance travelled is -content-y.
+            if (-1 * flick.content-y > flick.content-height - flick.height - 1200px) {
+                root.more();
+            }
+        }
+    }
+
+    // Dims the grid while the sheet is up, so the sheet reads as the top layer.
+    if root.sheet > 0.002 : Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        opacity: min(0.5, 0.5 * root.sheet);
+    }
+
+    // Filter sheet: a transparent-black panel from mid-screen to the very
+    // bottom edge. Its contents are padded off the bottom by the navigation
+    // pill's clearance, so nothing sits under the pill.
+    Rectangle {
+        y: root.sheet-top + (1 - root.sheet) * (root.sheet-height + 60px);
+        width: 100%;
+        height: root.sheet-height;
+        border-radius: Theme.radius-sheet;
+        background: #000000E6;
+        border-width: 1px;
+        border-color: #FFFFFF1F;
+        visible: root.sheet > 0.002;
+
+        // The panel has to swallow the taps that land on its padding and on the
+        // gaps between the pill rows: those fell through to the grid behind the
+        // sheet and opened a title while the filters were still up.
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-3;
+            padding-top: Theme.space-4;
+            padding-left: Theme.space-4;
+            padding-right: Theme.space-4;
+            padding-bottom: root.nav-clearance + Theme.space-3;
+
+            HorizontalLayout {
+                height: 30px;
+
+                Text {
+                    text: "Filters";
+                    color: Theme.text-primary;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-bold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+
+                close := Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 15px;
+                    background: Theme.surface;
+
+                    LineIcon {
+                        glyph: "M6 6 L18 18 M18 6 L6 18";
+                        tint: Theme.text-primary;
+                        size: 14px;
+                        weight: 2px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.close-filter(); }
+                    }
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-width: self.width;
+                content-height: options.preferred-height;
+
+                options := VerticalLayout {
+                    spacing: Theme.space-4;
+                    padding-bottom: Theme.space-4;
+
+                    FilterGroup {
+                        heading: "TYPE";
+                        options: root.kind-labels;
+                        selected: root.kind;
+                        expanded <=> root.kind-expanded;
+                        available: root.width - Theme.space-4 * 2;
+                        pick(value) => { root.set-filter(0, value); }
+                    }
+                    FilterGroup {
+                        heading: "GENRE";
+                        options: root.genre-labels;
+                        selected: root.genre;
+                        expanded <=> root.genre-expanded;
+                        available: root.width - Theme.space-4 * 2;
+                        pick(value) => { root.set-filter(1, value); }
+                    }
+                    FilterGroup {
+                        heading: "YEAR";
+                        options: root.year-labels;
+                        selected: root.year;
+                        expanded <=> root.year-expanded;
+                        available: root.width - Theme.space-4 * 2;
+                        pick(value) => { root.set-filter(2, value); }
+                    }
+                    FilterGroup {
+                        heading: "RATING";
+                        options: root.rating-labels;
+                        selected: root.rating;
+                        expanded <=> root.rating-expanded;
+                        available: root.width - Theme.space-4 * 2;
+                        pick(value) => { root.set-filter(3, value); }
+                    }
+                    FilterGroup {
+                        heading: "SORT BY";
+                        options: root.sort-labels;
+                        selected: root.sort;
+                        expanded <=> root.sort-expanded;
+                        available: root.width - Theme.space-4 * 2;
+                        pick(value) => { root.set-filter(4, value); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                height: 52px;
+
+                reset := Rectangle {
+                    width: 108px;
+                    height: 48px;
+                    border-radius: Theme.radius-pill;
+                    background: Theme.surface;
+
+                    Text {
+                        text: "Reset";
+                        color: Theme.text-primary;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        width: 100%;
+                        height: 100%;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.reset-filter(); }
+                    }
+                }
+
+                apply := Rectangle {
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    border-radius: Theme.radius-pill;
+                    background: apply-touch.pressed ? #D9D9DE : #FFFFFF;
+
+                    Text {
+                        text: "Show results";
+                        color: #000000;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        width: 100%;
+                        height: 100%;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    apply-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.apply-filter(); }
+                    }
+                }
+            }
+        }
+    }
+}

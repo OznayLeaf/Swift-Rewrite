@@ -1,0 +1,187 @@
+import { Theme } from "../theme.slint";
+import { HeroData } from "../data.slint";
+import { PillLabel } from "icons.slint";
+
+// The featured banner: a rounded, full-width backdrop with the label, title,
+// pitch and the white "Watch Now" pill from the reference design. Every new
+// slide crossfades and lifts its text into place.
+export component HeroCard inherits Rectangle {
+    in property <HeroData> data;
+    in property <int> index: 0;
+    in property <int> count: 1;
+    callback watch;
+    callback open;
+    // A horizontal swipe across the artwork: 1 = towards the next banner,
+    // -1 = towards the previous one.
+    callback swiped(int);
+
+    height: 384px;
+    border-radius: Theme.radius-hero;
+    background: Theme.surface;
+    clip: true;
+
+    property <float> fade: 0;
+    animate fade { duration: Theme.motion-hero; easing: ease-out; }
+
+    // One shot, re-armed when the slide changes: re-setting `fade` every tick
+    // would restart its animation and repaint forever.
+    private property <bool> fading: true;
+    Timer {
+        interval: 16ms;
+        running: root.fading;
+        triggered => {
+            root.fading = false;
+            root.fade = 1;
+        }
+    }
+
+    changed data => {
+        root.fade = 0;
+        root.fading = true;
+    }
+
+    Image {
+        source: root.data.backdrop;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        opacity: 0.35 + 0.65 * root.fade;
+    }
+
+    // Backdrop treatment: solid at the bottom so every glyph sits on the card
+    // colour, never on busy artwork. The scrim starts early enough that the
+    // overview keeps its contrast over a bright frame.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(180deg, #0A0A0C00 6%, #0A0A0C99 46%, #0A0A0C 82%);
+    }
+
+    // Tapping the artwork opens the title; dragging it sideways is a swipe. It
+    // sits under the button, and later siblings win input, so the pill keeps its
+    // own tap. The two are told apart by how far the finger travelled, so a
+    // swipe never opens the title as well.
+    property <length> press-x: 0px;
+    property <length> last-x: 0px;
+
+    artwork := TouchArea {
+        width: 100%;
+        height: 100%;
+
+        changed pressed => {
+            if (self.pressed) {
+                root.press-x = self.mouse-x;
+                root.last-x = self.mouse-x;
+            } else if (Math.abs(root.last-x - root.press-x) > 12px) {
+                root.swiped(root.last-x < root.press-x ? 1 : -1);
+            }
+        }
+
+        moved => { root.last-x = self.mouse-x; }
+
+        clicked => {
+            if (Math.abs(root.last-x - root.press-x) < 16px) {
+                root.open();
+            }
+        }
+    }
+
+    VerticalLayout {
+        alignment: end;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-2;
+        opacity: root.fade;
+
+        Text {
+            text: "FEATURED";
+            color: Theme.text-secondary;
+            font-size: 10px;
+            font-weight: Theme.weight-semibold;
+            letter-spacing: 1.4px;
+        }
+
+        Text {
+            text: root.data.title;
+            color: Theme.text-primary;
+            font-size: 26px;
+            font-weight: Theme.weight-bold;
+            overflow: elide;
+        }
+
+        // Year · rating, the same metadata line every card and the detail
+        // header use. It was missing from the banner.
+        if root.data.meta != "" : Text {
+            text: root.data.meta;
+            color: Theme.text-secondary;
+            font-size: Theme.font-caption;
+            font-weight: Theme.weight-semibold;
+        }
+
+        Text {
+            text: root.data.overview;
+            color: Theme.text-secondary;
+            font-size: Theme.font-caption;
+            wrap: word-wrap;
+            max-lines: 2;
+            overflow: elide;
+        }
+
+        Rectangle {
+            height: 2px;
+            background: transparent;
+        }
+
+        pill := Rectangle {
+            width: 148px;
+            height: Theme.pill-height;
+            border-radius: Theme.radius-button;
+            background: pill-touch.pressed ? #D9D9DE : #FFFFFF;
+
+            animate background { duration: Theme.motion-fast; easing: ease-out; }
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+
+                PillLabel {
+                    label: "Watch Now";
+                    commands: "M 0 0 L 14 8 L 0 16 Z";
+                    viewbox-width: 14;
+                    viewbox-height: 16;
+                    icon-size: 12px;
+                    filled: true;
+                    nudge: 1px;
+                    gap: 8px;
+                    tint: #000000;
+                    text-size: 15px;
+                }
+            }
+
+            pill-touch := TouchArea {
+                width: 100%;
+                height: 100%;
+                clicked => { root.watch(); }
+            }
+        }
+    }
+
+    // Pager dots, anchored to the bottom-right corner of the card.
+    if root.count > 1 : HorizontalLayout {
+        alignment: end;
+        y: root.height - 22px;
+        x: Theme.space-4;
+        width: root.width - Theme.space-4 * 2;
+        spacing: 6px;
+        height: 8px;
+
+        for dot[i] in root.count : Rectangle {
+            width: i == root.index ? 16px : 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: i == root.index ? #FFFFFF : #6A6A73;
+            animate width { duration: Theme.motion-fast; easing: ease-out; }
+        }
+    }
+}
