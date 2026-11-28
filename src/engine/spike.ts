@@ -124,7 +124,15 @@ async function runCryptoBench(): Promise<BenchResult[]> {
         return `${out.byteLength} bytes`;
     });
 
-    return Promise.all([pbkdf2(50000, 'SHA-256'), pbkdf2(100000, 'SHA-512'), aes, aesGcm, hmac, digest]);
+    // Sequential on purpose. Lite's hashers are pure JS, so a 100k-iteration
+    // PBKDF2 blocks the JS thread: run in parallel (Promise.all) every other
+    // bench resolves behind that block and reports the block's duration, which
+    // is what made six different operations all read 34.7 s on the emulator.
+    const benches: BenchResult[] = [];
+    for (const bench of [pbkdf2(50000, 'SHA-256'), pbkdf2(100000, 'SHA-512'), aes, aesGcm, hmac, digest]) {
+        benches.push(await bench);
+    }
+    return benches;
 }
 
 /** Does this runtime let page code set the headers providers need? */

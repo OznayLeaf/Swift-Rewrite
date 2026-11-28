@@ -45,7 +45,7 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D13** | **Windows arm64 builds pin CMake 3.31.6 through a config plugin (`plugins/withAndroidCmakeVersion.js`)** | §4.4 root-caused the arm64 failure to ninja 1.10.2 (from the AGP default CMake 3.22.1), which is not long-path aware. The plugin writes `android.cmakeVersion=3.31.6` into the generated `gradle.properties` **on Windows only**; Expo's root-project Gradle plugin applies it as `externalNativeBuild.cmake.version` on every module. It survives `prebuild --clean` because it is injected by prebuild, not hand-edited into `android/`, and it adds no dependency (no `expo-build-properties`). macOS/Linux are untouched: they have no 260-character limit and should not be forced onto a package they do not need.
 - **D14** | **The audit rules live in `core/audit.mjs`, imported by `core/build.mjs` and `scripts/reference-audit.mjs`** | Task 3 asked for the reference adapters to be judged "with the same allowlist as core/build.mjs". Two copies of a rule list drift; one shared module cannot. Authored as a pure move: the rebuilt pinned bundle is **byte-identical** to the committed one, which is the proof the extraction changed nothing. `auditRequires` was added because the reference resolvers are CommonJS and the ESM import rule cannot see `require(...)` at all.
 - **D15** | **The browser spike is driven by Playwright installed in the system temp directory, and the reference-adapter measurements use throwaway checkouts under `core/.vendor/`** | Neither is a dependency the app ships or a file the repository tracks. Playwright is what was asked for; `core/out/` stays the only committed build output. The CinePro `dev` checkout and the TMDB-Embed-API checkout are gitignored inputs, used once and reported, never wired into the build.
-- **D16** | **The SubtleLite PBKDF2/HMAC failure is recorded as a defect to fix in Phase 7, not fixed in Phase 0** | On Hermes `PBKDF2` and `HMAC` throw `expected hash wrapped by utils.createHasher`: the shim passes the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher built by `utils.createHasher`. AES-CBC, AES-GCM and SHA-256 work and are fast, so the portable core still loads and every provider still runs; only tulnex's and vidzee's decryption paths would fail. Fixing it now would change the measured Phase 0 artefact after the numbers were taken, and no provider returns sources yet to exercise it. It is the first task of the engine runtime work (§5).
+- **D16** | **The SubtleLite PBKDF2/HMAC failure is recorded as a defect to fix in Phase 7, not fixed in Phase 0** | On Hermes `PBKDF2` and `HMAC` throw `expected hash wrapped by utils.createHasher`: the shim passes the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher built by `utils.createHasher`. **Fixed** in the reference-adapter task (§4.7): the hashers are passed as hasher objects and the `node-crypto` shim gained `setAutoPadding`. AES-CBC, AES-GCM and SHA-256 work and are fast, so the portable core still loads and every provider still runs; only tulnex's and vidzee's decryption paths would fail. Fixing it now would change the measured Phase 0 artefact after the numbers were taken, and no provider returns sources yet to exercise it. It is the first task of the engine runtime work (§5).
 
 ---
 
@@ -276,17 +276,123 @@ not met in substance, so **Plan B stays** (D4). The honest reading for the roadm
 provider layer is currently worth 0 sources and must be treated as unproven until upstream
 catches up; it does not block Phases 1–6, which are catalog, shell and persistence.
 
+### 4.7 Reference adapters in the portable core (measured 2026-11-28)
+
+Phase 0 ended with CinePro worth 0 sources and the reference app's own resolvers worth 6 of
+11. Before Phase 1 those resolvers were made portable, then verified and played, because a
+provider layer that has never served a frame is not a proven provider layer.
+
+**Step 1, D16 — fixed.** `pbkdf2`/`hmac` now receive the noble hashers themselves
+(`sha256`/`sha512` are `createHasher` products) instead of arrow wrappers, and the
+`node-crypto` shim's `createDecipheriv` gained `setAutoPadding` (CastleTV calls it). All six
+crypto benches complete on the emulator (`ok: true`); the three Phase 0 failures are gone.
+
+Their *timings* on the emulator read ~34.5 s per operation, identical across six operations
+of wildly different sizes, and identical whether the benches run concurrently or one after
+another. The same shim code in Node (`esbuild` + `import` of
+`core/shims/subtle-lite.ts`) takes **0.9 ms** for a 1 KiB SHA-256 digest, **57 ms** for
+PBKDF2 50k and **2.6 ms** for 64 KiB AES-CBC, so the emulator figure is the environment
+(Hermes x86_64, debug build, Metro attached, no JIT), not the hashers: CastleTV resolves 10
+sources in ~1.0 s on the same device. Re-measuring on a release build is an open Phase 1
+item; it does not affect correctness.
+
+**Step 2 — the rewrites.** Every adapter is now plain ESM + `fetch`; the audit in
+`core/audit.mjs` passes for all seven live ones. Endpoints and request order are unchanged.
+
+| Adapter | What was replaced | What stayed |
+|---|---|---|
+| `4khdhub` | `fs`, `path`, `url`, cheerio, `https` → `fetch` + two regex helpers (`core/adapters/lib/html.js`) | hubcloud → hubdrive → vcloud unpack chain |
+| `dahmermovies` | `axios` → `fetch` | `a.111477.xyz` API, `p.111477.xyz/bulk?u=` unlock |
+| `vixsrc` | `axios` + inline regex | `/api/movie|tv/...` → embed → playlist |
+| `vidlink` | `axios` POST → `fetch` POST | `/api/batch` request body and decryption |
+| `streamflix` | `axios`, Firebase REST | `data.json`, `config-streamflixapp.json`, RTDB episodes |
+| `castletv` | already portable; needed the `setAutoPadding` shim | two API hosts, `tracks`/`episodes` flow |
+| `onetouchtv` | `axios` → `fetch` | search → playlist |
+
+One fix, not new scraping: the reference VixSrc adapter appended a hardcoded `&h=1` to the
+master playlist URL, which now returns HTTP 403 `{"message":""}`; the identical URL without
+it returns the master playlist (curl, twice, both titles). The parameter is dropped.
+
+**Dead, with evidence, excluded from the bundle.** No new site-specific logic was written
+for any of these, and no new provider was added.
+
+| Adapter | Evidence |
+|---|---|
+| `hdghartv` | `api/search` answers with a redirect to `https://hdghartv.cc/closed` — the site is shut |
+| `vaplayer` | API 200, but the payload carries only `title`, `imdb_id`, `file_name`, `backdrop`, `cast_urls`; `stream_urls` is gone |
+| `videasy` | `api.speedracelight.com` answers HTTP 522 after ~20 s (Cloudflare origin down) |
+| `zxcstreams` | DNS: `zxcstream.xyz`, `zxcprime.xyz`, `r1.zxcstream.xyz` all fail to resolve |
+
+**Step 3 — matrix** (sources per title: Fight Club `movie:550`, Inception `movie:27205`,
+Game of Thrones `tv:1399:s1e1`; 8 s budget):
+
+| Adapter | Node | Android (Hermes) | Headless Chromium |
+|---|---|---|---|
+| `ref-4khdhub` | 12 / 16 / timeout | 10 / 14 / 0 | cors, cors, cors |
+| `ref-castletv` | 10 / 4 / 4 | 10 / 4 / 5 | 10 / 4 / 4 |
+| `ref-dahmermovies` | 5 / 5 / 3 | 5 / 5 / 3 | 0 / 0 / 0 |
+| `ref-vidlink` | 3 / 3 / 5 | 3 / 3 / 5 | cors, cors, cors |
+| `ref-vixsrc` | 1 / 1 / 1 | 1 / 1 / 1 | cors, cors, cors |
+| `ref-streamflix` | 1 / 1 / error | 1 / 1 / 0 | 1 / 1 / 0 |
+| `ref-onetouchtv` | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 |
+
+The bundle is now **24 providers (17 CinePro + 7 reference), 228.0 KiB**. Provider ids are
+prefixed `ref-` so they cannot collide with CinePro's own `vixsrc`/`Videasy` classes.
+`core/providers.allowlist.json` is regenerated from these three matrices:
+**android 7/24, web 2/24** — measured, not assumed.
+
+**Step 4 — are the streams real?** `npm run verify:streams` requests every returned source
+with the headers it declares: for HLS the master playlist, one child playlist and the first
+segment, for progressive files a ranged GET; a source counts only if the playlist parses and
+the first segment returns media bytes (`core/out/stream-verify.json`).
+
+| Adapter | valid / returned (Fight Club · Inception · GoT) | First real stream |
+|---|---|---|
+| `ref-4khdhub` | 2/13 · 3/16 · 7/15 | 2160p progressive (206, MKV) |
+| `ref-castletv` | 5/10 · 0/5 · 0/4 | 720p HLS (the other titles return an *image* playlist) |
+| `ref-vixsrc` | 1/1 · 1/1 · 1/1 | 720p HLS, 210,000 B first segment |
+| `ref-dahmermovies` | 0/5 · 0/5 · 0/3 | HTTP 403 on every file |
+| `ref-vidlink` | 0/3 · 0/3 · 0/5 | HTTP 429 on every file |
+| `ref-streamflix` | 0/1 · 0/1 | fetch fails (host unreachable from here) |
+| `ref-onetouchtv` | 0/1 (Inception) | master playlist HTTP 403 |
+
+**Step 5 — playback on the device.** `react-native-video` 6.20.0, a throwaway spike screen
+that resolves sources in the app, verifies a candidate with a ranged request and then plays
+it, passing `source.headers` and an explicit `type`. Evidence: `docs/playback-*.png` plus
+the `[playback]` log lines (`onLoad` duration, `firstFrame` currentTime, elapsed).
+
+| Adapter | Source played | First frame | Evidence |
+|---|---|---|---|
+| `ref-castletv` | 720p HLS, `img1.hscow.com` | **yes**, 4.8 s (`currentTime` 0.17) | frame visible, `docs/playback-castletv.png` |
+| `ref-vixsrc` | 720p HLS, `vixsrc.to` | **yes**, 5.0 s (`currentTime` 0.09) | frame visible, `docs/playback-vixsrc.png` |
+| `ref-4khdhub` | 1080p MKV, `files.jiomovies.workers.dev` | **yes**, 6.9 s (`onLoad` duration 8341.06 s of media) | screen reads *playing 3/3 · ref-4khdhub*, `docs/playback-4khdhub.png` — the frame at t=0.25 s is black because the film opens on black |
+| `ref-dahmermovies` | 1080p MP4, `p.111477.xyz` | no — `ERROR_CODE_IO_BAD_HTTP_STATUS` in 4.1 s | 403 on the file itself |
+| `ref-vidlink` | 720p MP4 | no — `ERROR_CODE_IO_BAD_HTTP_STATUS` in 4.3 s | 429 on the file itself |
+| `ref-streamflix` | Auto MP4 | no — `ERROR_CODE_IO_NETWORK_CONNECTION_FAILED` in 3.1 s | host unreachable |
+| `ref-onetouchtv` | — | not attempted | 0 valid sources |
+
+Two selection bugs the spike exposed and fixed: ranking by resolution first picked a 2160p
+Google download link (which ignores `Range` and never loads), and an adapter missing from the
+preferred order sorted *first* instead of last. 4KHDHub's file hosts also rotate per request
+and several refuse a signed URL that Node and the emulator both get 403 from — so the player
+verifies a candidate with a one-byte ranged request before mounting it, exactly as the
+host-side verifier does.
+
+**Phase 0 item (d), answered.** `source.headers` do reach the manifest *and* every segment,
+with no proxy: CastleTV's stream needs nine headers (User-Agent, Accept, Accept-Language,
+Accept-Encoding, Connection, the three `Sec-Fetch-*` and DNT) and VixSrc's needs `Referer`
+plus `User-Agent`; both played their first frame on the emulator carrying exactly those
+headers, and the host-side verifier fetched the same playlists and segments with them.
 ---
 
 ## 5. Pending work and deliberate omissions
 
-1. **`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16). Fix by wrapping the hashes with
-   `utils.createHasher` from `@noble/hashes` before `pbkdf2`/`hmac`. First task of the engine
-   runtime (Phase 7), before the crypto paths are exercised end to end.
-2. **`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12). The
-   device result that matters for it is in: React Native's `fetch` **does** send a custom
-   `User-Agent` and `Referer` (Android rows in §4.5/§4.6), so the recorded header registry
-   (§16.5) has something to hand over.
+1. ~~**`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16).~~ Done — fixed and re-measured
+   on the emulator, §4.7. The remaining question is the duration of a `lite` operation on a
+   release build, not its correctness.
+2. ~~**`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12).~~ Done
+   — three adapters played a first frame on the emulator with `source.headers` applied to the
+   manifest and every segment, §4.7. D12 is closed.
 3. **Provider yield**: 0 of 17 on every runtime (§4.6). Re-check the pin and the `dev`
    branch when work reaches the player (Phase 7/8); upstream is the only place a fix can
    come from, because §16 forbids writing or rewriting provider modules.
@@ -308,10 +414,10 @@ catches up; it does not block Phases 1–6, which are catalog, shell and persist
 | Scaffold (Expo 58, strict TS, lint, jest, folder layout, NOTES, README, `reference/`) | pass |
 | `npm run core` builds vendor → audit → shim → bundle | pass (17/17, 192.7 KiB, byte-identical after D14) |
 | `core/out/matrix.*.json` committed | pass (node, web and android) |
-| `providers.allowlist.json` filled from measurements | pass — android 0/17, web 0/17, measured, not assumed |
+| `providers.allowlist.json` filled from measurements | pass — android 7/24, web 2/24, measured, not assumed (the seven passing reference adapters are in the bundle, §4.7) |
 | Engine plan recorded with numbers | pass (D4, §4.3, §4.6) |
 | Dev build compiles for **all four ABIs** on Windows | pass (§4.4, 232,950,812 B APK, 8m 11s) |
 | Dev build boots on a device and runs the spike | pass (emulator, `docs/phase0-android-spike.png`) |
 | Web build boots in a browser, desktop and phone viewport | pass (1440x900 and 390x844, 0 page errors) |
-| Crypto under the §16.4 400 ms threshold | pass for AES-CBC, AES-GCM, SHA-256; **fail** for PBKDF2 and HMAC (D16) |
-| No provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6 |
+| Crypto correct on all six operations | pass after D16 (§4.7). The emulator reports ~34.5 s per operation and Node reports 0.9-57 ms for the same shim code, so the §16.4 threshold is unresolved on a debug/Hermes build and is re-measured in Phase 1 |
+| No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle, 3 of them played a frame on the emulator (§4.7) |

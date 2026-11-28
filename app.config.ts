@@ -33,6 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     plugins: [
         // Windows only: newer CMake/ninja so arm64 object paths fit (NOTES.md 4.4).
         './plugins/withAndroidCmakeVersion',
+        // Player for the Phase 0 playback spike (D17); removed with it.
+        'react-native-video',
         [
             'expo-splash-screen',
             {

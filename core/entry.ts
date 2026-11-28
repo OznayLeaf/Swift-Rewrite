@@ -115,6 +115,97 @@ export interface ProbeOptions {
     timeoutMs?: number;
 }
 
+/** A source with its URL and the headers it needs. Host-side only (§16.5). */
+export interface ResolvedSource {
+    url: string;
+    type: string;
+    quality: string;
+    headers: Record<string, string>;
+}
+
+export interface ResolvedProvider {
+    id: string;
+    name: string;
+    ok: boolean;
+    ms: number;
+    errorClass: ErrorClass | null;
+    error: string | null;
+    sources: ResolvedSource[];
+}
+
+/**
+ * Runs the providers and returns the stream URLs with the headers each one needs.
+ *
+ * `probeProviders` deliberately reports only hosts: a signed URL must not end up
+ * in a log or a screenshot. Verifying a stream, playing it and handing it to the
+ * player all need the URL, so this variant exists for the spike harnesses — the
+ * stream verification script, the playback screen — and is not part of the app's
+ * runtime surface (§16.5 keeps the URL on the device).
+ */
+export async function resolveSources(
+    media: ProbeMedia,
+    options: ProbeOptions = {},
+): Promise<ResolvedProvider[]> {
+    const timeoutMs = options.timeoutMs ?? 8000;
+    clearHeaderRegistry();
+
+    return Promise.all(
+        providerClasses.map(async (Ctor): Promise<ResolvedProvider> => {
+            const startedAt = Date.now();
+            const base: ResolvedProvider = {
+                id: Ctor.name,
+                name: Ctor.name,
+                ok: false,
+                ms: 0,
+                errorClass: null,
+                error: null,
+                sources: [],
+            };
+            try {
+                const provider = new Ctor();
+                const supported = provider.capabilities.supportedContentTypes.includes(
+                    media.type === 'movie' ? 'movies' : 'tv',
+                );
+                if (!provider.enabled || !supported) return { ...base, id: provider.id, name: provider.name };
+
+                const call =
+                    media.type === 'movie'
+                        ? provider.getMovieSources(media)
+                        : provider.getTVSources(media);
+                const result = await withTimeout(call, timeoutMs);
+                const sources: ResolvedSource[] = [];
+                for (const source of result?.sources ?? []) {
+                    sources.push({
+                        url: source.url,
+                        type: source.type,
+                        quality: source.quality,
+                        headers: headersFor(source.url) ?? {},
+                    });
+                }
+                return {
+                    ...base,
+                    id: provider.id,
+                    name: provider.name,
+                    ok: sources.length > 0,
+                    ms: Date.now() - startedAt,
+                    sources,
+                    error:
+                        sources.length === 0
+                            ? ((result?.diagnostics ?? [])[0]?.message ?? 'no sources')
+                            : null,
+                };
+            } catch (error) {
+                return {
+                    ...base,
+                    ms: Date.now() - startedAt,
+                    errorClass: classifyError(error),
+                    error: String((error as Error)?.message ?? error).slice(0, 200),
+                };
+            }
+        }),
+    );
+}
+
 /**
  * Runs every provider once for one media object and reports what happened.
  * Concurrency is unbounded on purpose: the spike measures the worst case.

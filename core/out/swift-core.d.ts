@@ -67,12 +67,33 @@ export interface ProbeOptions {
     timeoutMs?: number;
 }
 
+export interface ResolvedSource {
+    url: string;
+    type: string;
+    quality: string;
+    headers: Record<string, string>;
+}
+
+export interface ResolvedProvider {
+    id: string;
+    name: string;
+    ok: boolean;
+    ms: number;
+    errorClass: ErrorClass | null;
+    error: string | null;
+    sources: ResolvedSource[];
+}
+
 export declare const providerClasses: ProviderCtor[];
 export declare const subtleMode: 'native' | 'lite';
 export declare function probeProviders(
     media: ProviderMediaObject,
     options?: ProbeOptions,
 ): Promise<ProviderProbe[]>;
+export declare function resolveSources(
+    media: ProviderMediaObject,
+    options?: ProbeOptions,
+): Promise<ResolvedProvider[]>;
 export declare function classifyError(error: unknown): ErrorClass;
 export declare function headersFor(url: string): Record<string, string> | undefined;
 export declare function recordedHeaderNames(): string[];

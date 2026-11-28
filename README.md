@@ -17,9 +17,11 @@ Rust + Slint app as read-only material.
 ## Status
 
 **Phase 0** (scaffold + engine feasibility spike) is complete and measured on Node,
-headless Chromium and the Android emulator. The app currently shows one diagnostic
-screen; the shell, pages and player arrive in later phases. See `NOTES.md` for the
-spike results and every decision.
+headless Chromium and the Android emulator. The reference app's resolver adapters are now
+part of the portable core (7 in the bundle, three of them play on the device). The app
+currently shows two diagnostic screens — the Phase 0 spike and a throwaway playback spike;
+the shell, pages and player arrive in later phases. See `NOTES.md` for the spike results and
+every decision.
 
 ## Requirements
 
@@ -59,6 +61,8 @@ npm run matrix:node       # provider matrix in Node (unrestricted baseline)
 npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
 npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
+npm run verify:streams    # fetch every source: HLS master, child playlist, first segment
+node scripts/android-matrix.mjs   # read the device spike out of logcat -> matrix.android.json
 ```
 
 `npm run core` vendors CinePro at the pinned commit into `core/.vendor/`

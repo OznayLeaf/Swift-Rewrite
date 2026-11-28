@@ -61,6 +61,11 @@ export function createDecipheriv(algorithm: string, key: Bytes, iv: Bytes) {
             authTag = toBytes(tag);
             return this;
         },
+        /** node's API; @noble/ciphers always applies PKCS#7 padding. */
+        setAutoPadding(_enabled = true): unknown {
+            void _enabled;
+            return this;
+        },
         update(data: Bytes): Buffer {
             chunks.push(toBytes(data));
             return Buffer.alloc(0);

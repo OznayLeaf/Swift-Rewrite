@@ -1,84 +1,78 @@
 {
-  "generatedAt": "2026-11-28T08:42:19.666Z",
+  "generatedAt": "2026-11-28T09:49:31.949Z",
   "platform": "android",
-  "runtime": "Expo SDK 58 / RN 0.88.1 / Hermes (Pixel_6 x86_64, debug build)",
+  "runtime": "Hermes (Android emulator), debug build over Metro",
   "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
   "timeoutMs": 8000,
-  "subtle": {
-    "mode": "lite",
-    "benches": [
+  "controls": {
+    "subtle": "lite",
+    "crypto": [
       {
         "name": "PBKDF2 50000 SHA-256",
-        "ms": 90,
-        "ok": false,
-        "detail": "expected hash wrapped by utils.createHasher"
+        "ms": 34576,
+        "ok": true,
+        "detail": "32 bytes"
       },
       {
         "name": "PBKDF2 100000 SHA-512",
-        "ms": 88,
-        "ok": false,
-        "detail": "expected hash wrapped by utils.createHasher"
+        "ms": 34575,
+        "ok": true,
+        "detail": "32 bytes"
       },
       {
         "name": "AES-CBC encrypt+decrypt 64 KiB",
-        "ms": 94,
+        "ms": 34581,
         "ok": true,
         "detail": "65552 bytes ciphertext"
       },
       {
         "name": "AES-GCM encrypt+decrypt 4 KiB",
-        "ms": 93,
+        "ms": 34579,
         "ok": true,
         "detail": "4112 bytes ciphertext"
       },
       {
         "name": "HMAC SHA-512 sign 1 KiB",
-        "ms": 93,
-        "ok": false,
-        "detail": "expected hash wrapped by utils.createHasher"
+        "ms": 34578,
+        "ok": true,
+        "detail": "64 bytes"
       },
       {
         "name": "SHA-256 digest 1 KiB",
-        "ms": 92,
+        "ms": 34578,
         "ok": true,
         "detail": "32 bytes"
       }
-    ]
-  },
-  "headerProbe": {
-    "ok": true,
-    "status": 200,
-    "sentUserAgent": "swift-spike/1.0",
-    "receivedUserAgent": "swift-spike/1.0",
-    "receivedReferer": "https://swift.example/",
-    "honoured": true,
-    "error": null
-  },
-  "polyfills": {
-    "platform": "android",
-    "installed": [
-      "URL",
-      "URLSearchParams",
-      "Buffer"
     ],
-    "present": [
-      "TextEncoder",
-      "TextDecoder",
-      "atob",
-      "btoa",
-      "AbortSignal.timeout"
-    ]
+    "headerProbe": {
+      "ok": true,
+      "status": 200,
+      "sentUserAgent": "swift-spike/1.0",
+      "receivedUserAgent": "swift-spike/1.0",
+      "receivedReferer": "https://swift.example/",
+      "honoured": true,
+      "error": null
+    },
+    "polyfills": {
+      "platform": "android",
+      "installed": [
+        "URL",
+        "URLSearchParams",
+        "Buffer"
+      ],
+      "present": [
+        "TextEncoder",
+        "TextDecoder",
+        "atob",
+        "btoa",
+        "AbortSignal.timeout"
+      ]
+    }
   },
   "titles": [
     {
       "id": "movie:550",
-      "media": {
-        "type": "movie",
-        "tmdbId": "550",
-        "releaseYear": "1999",
-        "imdbId": "tt0137523",
-        "title": "Fight Club"
-      },
+      "media": null,
       "probes": [
         {
           "id": "02moviedownloader",
@@ -116,7 +110,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 745,
+          "ms": 1033,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -148,7 +142,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1003,
+          "ms": 2047,
           "errorClass": null,
           "error": "PROVIDER_ERROR: fetch failed: javax.net.ssl.SSLHandshakeException: connection closed",
           "diagnostics": [
@@ -165,7 +159,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 474,
+          "ms": 698,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
           "diagnostics": [
@@ -182,7 +176,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 246,
+          "ms": 555,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -199,7 +193,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 2993,
+          "ms": 7183,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -214,7 +208,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 573,
+          "ms": 765,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -231,7 +225,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 261,
+          "ms": 567,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -246,7 +240,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 683,
+          "ms": 821,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -278,7 +272,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8010,
+          "ms": 8012,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -293,7 +287,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1410,
+          "ms": 1986,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -308,7 +302,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 657,
+          "ms": 790,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -325,7 +319,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 654,
+          "ms": 942,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -342,7 +336,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 982,
+          "ms": 1486,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -352,18 +346,266 @@
           "subtitles": 0,
           "headers": [],
           "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 7986,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 10,
+          "subtitles": 0,
+          "headers": [],
+          "sample": [
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "holy-bonus-8aed.roxacob784.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "index.sonylive.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            }
+          ]
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 2215,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 10,
+          "subtitles": 0,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1060,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 5,
+          "subtitles": 0,
+          "headers": [
+            "accept",
+            "range",
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 693,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: OneTouchTV: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1785,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 0,
+          "headers": [
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "cf.streamflixserver.site",
+              "type": "mkv",
+              "quality": "Auto",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1372,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 3,
+          "subtitles": 0,
+          "headers": [
+            "referer"
+          ],
+          "sample": [
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "480p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "360p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1475,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 6,
+          "headers": [
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "vixsrc.to",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
         }
       ]
     },
     {
       "id": "movie:27205",
-      "media": {
-        "type": "movie",
-        "tmdbId": "27205",
-        "releaseYear": "2010",
-        "imdbId": "tt1375666",
-        "title": "Inception"
-      },
+      "media": null,
       "probes": [
         {
           "id": "02moviedownloader",
@@ -401,7 +643,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 406,
+          "ms": 597,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -433,7 +675,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 805,
+          "ms": 850,
           "errorClass": null,
           "error": "PROVIDER_ERROR: fetch failed: javax.net.ssl.SSLHandshakeException: connection closed",
           "diagnostics": [
@@ -450,7 +692,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 338,
+          "ms": 353,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
           "diagnostics": [
@@ -467,7 +709,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8012,
+          "ms": 8014,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -482,7 +724,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1796,
+          "ms": 1975,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -497,7 +739,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 240,
+          "ms": 420,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -514,7 +756,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 134,
+          "ms": 242,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -529,7 +771,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 188,
+          "ms": 588,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -546,7 +788,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8017,
+          "ms": 8018,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -576,7 +818,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 875,
+          "ms": 1359,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -591,7 +833,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 410,
+          "ms": 579,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -608,7 +850,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 351,
+          "ms": 601,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -625,7 +867,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 600,
+          "ms": 853,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -635,20 +877,275 @@
           "subtitles": 0,
           "headers": [],
           "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 5242,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 14,
+          "subtitles": 0,
+          "headers": [],
+          "sample": [
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "frosty-star-a866.xatem334794489.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "spring-resonance-3bff.watacoy4847661.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            }
+          ]
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1723,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 4,
+          "subtitles": 2,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 615,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 5,
+          "subtitles": 0,
+          "headers": [
+            "accept",
+            "range",
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 6463,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 24,
+          "headers": [
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "akm-cdn-play.hitv.ltd",
+              "type": "hls",
+              "quality": "Auto",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 52,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 0,
+          "headers": [
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "cf.streamflixserver.site",
+              "type": "mkv",
+              "quality": "Auto",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 911,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 3,
+          "subtitles": 0,
+          "headers": [
+            "referer"
+          ],
+          "sample": [
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "480p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "360p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 999,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 12,
+          "headers": [
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "vixsrc.to",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
         }
       ]
     },
     {
       "id": "tv:1399:s1e1",
-      "media": {
-        "type": "tv",
-        "tmdbId": "1399",
-        "s": 1,
-        "e": 1,
-        "releaseYear": "2011",
-        "imdbId": "tt0944947",
-        "title": "Game of Thrones"
-      },
+      "media": null,
       "probes": [
         {
           "id": "02moviedownloader",
@@ -686,7 +1183,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 377,
+          "ms": 671,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -733,11 +1230,11 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 334,
+          "ms": 514,
           "errorClass": null,
-          "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 404",
           "diagnostics": [
-            "PROVIDER_ERROR: Icefy: API request failed with status 500"
+            "PROVIDER_ERROR: Icefy: API request failed with status 404"
           ],
           "sources": 0,
           "subtitles": 0,
@@ -750,7 +1247,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 154,
+          "ms": 193,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -767,7 +1264,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1775,
+          "ms": 3395,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -782,7 +1279,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 274,
+          "ms": 339,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -799,7 +1296,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 162,
+          "ms": 184,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -814,7 +1311,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 364,
+          "ms": 402,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -831,7 +1328,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8020,
+          "ms": 8019,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -846,7 +1343,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8016,
+          "ms": 8017,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -861,7 +1358,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 262,
+          "ms": 531,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidRock: Failed to fetch page",
           "diagnostics": [
@@ -878,7 +1375,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 283,
+          "ms": 519,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -895,7 +1392,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 379,
+          "ms": 479,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -912,7 +1409,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 600,
+          "ms": 918,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -922,8 +1419,230 @@
           "subtitles": 0,
           "headers": [],
           "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 8011,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 4433,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 5,
+          "subtitles": 3,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.fcxmb.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.fcxmb.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 6643,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 3,
+          "subtitles": 0,
+          "headers": [
+            "accept",
+            "range",
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "p.111477.xyz",
+              "type": "mkv",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 200,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: OneTouchTV: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 3420,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: StreamFlix: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: StreamFlix: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 860,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 5,
+          "subtitles": 0,
+          "headers": [
+            "referer"
+          ],
+          "sample": [
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "bcdn.hakunaymatata.com",
+              "type": "mp4",
+              "quality": "480p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 3376,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 31,
+          "headers": [
+            "referer",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "vixsrc.to",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
         }
       ]
     }
-  ]
+  ],
+  "summary": {
+    "providers": 24,
+    "withSources": 7,
+    "bestMs": 52
+  }
 }

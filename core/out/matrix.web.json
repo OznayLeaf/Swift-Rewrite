@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-27T21:05:36.761Z",
+  "generatedAt": "2026-11-28T09:46:55.544Z",
   "platform": "web",
   "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
-  "origin": "http://127.0.0.1:49916",
+  "origin": "http://127.0.0.1:56548",
   "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
   "timeoutMs": 6000,
   "control": {
@@ -24,12 +24,22 @@
       },
       "received": {
         "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
-        "referer": "http://127.0.0.1:49916/"
+        "referer": "http://127.0.0.1:56548/"
       },
       "customHeadersHonoured": false
     }
   },
-  "headerNames": [],
+  "headerNames": [
+    "accept",
+    "accept-encoding",
+    "accept-language",
+    "connection",
+    "dnt",
+    "sec-fetch-dest",
+    "sec-fetch-mode",
+    "sec-fetch-site",
+    "user-agent"
+  ],
   "titles": [
     {
       "id": "movie:550",
@@ -77,7 +87,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 183,
+          "ms": 175,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -109,7 +119,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 799,
+          "ms": 895,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: Failed to fetch",
           "diagnostics": [
@@ -126,7 +136,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 180,
+          "ms": 165,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: Icefy: Failed to fetch",
           "diagnostics": [
@@ -143,7 +153,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 42,
+          "ms": 43,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -160,7 +170,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1940,
+          "ms": 2046,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -175,10 +185,12 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6015,
-          "errorClass": "timeout",
-          "error": "timed out after 6000 ms",
-          "diagnostics": [],
+          "ms": 259,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
+          "diagnostics": [
+            "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie"
+          ],
           "sources": 0,
           "subtitles": 0,
           "headers": [],
@@ -190,7 +202,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 61,
+          "ms": 63,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -205,7 +217,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 209,
+          "ms": 205,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidApi: Failed to fetch",
           "diagnostics": [
@@ -222,7 +234,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6014,
+          "ms": 6005,
           "errorClass": "timeout",
           "error": "timed out after 6000 ms",
           "diagnostics": [],
@@ -237,7 +249,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6013,
+          "ms": 6004,
           "errorClass": "timeout",
           "error": "timed out after 6000 ms",
           "diagnostics": [],
@@ -252,7 +264,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 993,
+          "ms": 827,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -267,7 +279,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 233,
+          "ms": 177,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidSrc: Failed to fetch page. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -284,7 +296,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 219,
+          "ms": 200,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -301,11 +313,175 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 267,
+          "ms": 201,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch api",
           "diagnostics": [
             "PROVIDER_ERROR: VixSrc: Failed to fetch api"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 527,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: 4KHDHub: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: 4KHDHub: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1453,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 10,
+          "subtitles": 0,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 606,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: DahmerMovies: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: DahmerMovies: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 410,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: OneTouchTV: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 602,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 0,
+          "headers": [
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "cf.streamflixserver.site",
+              "type": "mkv",
+              "quality": "Auto",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 477,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VidLink: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidLink: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 343,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch"
           ],
           "sources": 0,
           "subtitles": 0,
@@ -360,7 +536,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 124,
+          "ms": 162,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -392,7 +568,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 755,
+          "ms": 752,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: Failed to fetch",
           "diagnostics": [
@@ -409,7 +585,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 134,
+          "ms": 116,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: Icefy: Failed to fetch",
           "diagnostics": [
@@ -426,7 +602,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 33,
+          "ms": 37,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -443,7 +619,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1545,
+          "ms": 1539,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -458,10 +634,12 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6006,
-          "errorClass": "timeout",
-          "error": "timed out after 6000 ms",
-          "diagnostics": [],
+          "ms": 156,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
+          "diagnostics": [
+            "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie"
+          ],
           "sources": 0,
           "subtitles": 0,
           "headers": [],
@@ -473,7 +651,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 52,
+          "ms": 55,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -488,7 +666,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 152,
+          "ms": 143,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidApi: Failed to fetch",
           "diagnostics": [
@@ -505,7 +683,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6005,
+          "ms": 6004,
           "errorClass": "timeout",
           "error": "timed out after 6000 ms",
           "diagnostics": [],
@@ -535,7 +713,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 809,
+          "ms": 749,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -550,7 +728,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 149,
+          "ms": 139,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidSrc: Failed to fetch page. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -567,7 +745,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 155,
+          "ms": 137,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -584,11 +762,173 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 204,
+          "ms": 190,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch api",
           "diagnostics": [
             "PROVIDER_ERROR: VixSrc: Failed to fetch api"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 310,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: 4KHDHub: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: 4KHDHub: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 1123,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 4,
+          "subtitles": 1,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "720p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 507,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: DahmerMovies: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: DahmerMovies: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 6003,
+          "errorClass": "timeout",
+          "error": "timed out after 6000 ms",
+          "diagnostics": [],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 0,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 1,
+          "subtitles": 0,
+          "headers": [
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "cf.streamflixserver.site",
+              "type": "mkv",
+              "quality": "Auto",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 334,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VidLink: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidLink: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 325,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch"
           ],
           "sources": 0,
           "subtitles": 0,
@@ -645,7 +985,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 52,
+          "ms": 59,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -692,7 +1032,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 119,
+          "ms": 65,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: Icefy: Failed to fetch",
           "diagnostics": [
@@ -709,7 +1049,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 43,
+          "ms": 470,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -726,7 +1066,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 2637,
+          "ms": 3906,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -741,10 +1081,12 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6003,
-          "errorClass": "timeout",
-          "error": "timed out after 6000 ms",
-          "diagnostics": [],
+          "ms": 324,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
+          "diagnostics": [
+            "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie"
+          ],
           "sources": 0,
           "subtitles": 0,
           "headers": [],
@@ -756,7 +1098,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 63,
+          "ms": 345,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -771,7 +1113,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 111,
+          "ms": 98,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidApi: Failed to fetch",
           "diagnostics": [
@@ -788,7 +1130,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6002,
+          "ms": 6005,
           "errorClass": "timeout",
           "error": "timed out after 6000 ms",
           "diagnostics": [],
@@ -803,7 +1145,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 6002,
+          "ms": 6005,
           "errorClass": "timeout",
           "error": "timed out after 6000 ms",
           "diagnostics": [],
@@ -818,7 +1160,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 166,
+          "ms": 111,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidRock: Failed to fetch page",
           "diagnostics": [
@@ -835,7 +1177,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 84,
+          "ms": 82,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidSrc: Failed to fetch page. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -852,7 +1194,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 85,
+          "ms": 82,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -869,11 +1211,167 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 149,
+          "ms": 140,
           "errorClass": "cors",
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch api",
           "diagnostics": [
             "PROVIDER_ERROR: VixSrc: Failed to fetch api"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-4khdhub",
+          "name": "4KHDHub",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 286,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: 4KHDHub: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: 4KHDHub: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-castletv",
+          "name": "CastleTV",
+          "enabled": true,
+          "supported": true,
+          "ok": true,
+          "ms": 2224,
+          "errorClass": null,
+          "error": null,
+          "diagnostics": [],
+          "sources": 4,
+          "subtitles": 2,
+          "headers": [
+            "accept",
+            "accept-encoding",
+            "accept-language",
+            "connection",
+            "dnt",
+            "sec-fetch-dest",
+            "sec-fetch-mode",
+            "sec-fetch-site",
+            "user-agent"
+          ],
+          "sample": [
+            {
+              "host": "img1.fcxmb.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.fcxmb.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            }
+          ]
+        },
+        {
+          "id": "ref-dahmermovies",
+          "name": "DahmerMovies",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 5145,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: DahmerMovies: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: DahmerMovies: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-onetouchtv",
+          "name": "OneTouchTV",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 260,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: OneTouchTV: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-streamflix",
+          "name": "StreamFlix",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 888,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: StreamFlix: no sources returned",
+          "diagnostics": [
+            "PROVIDER_ERROR: StreamFlix: no sources returned"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-vidlink",
+          "name": "VidLink",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 420,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VidLink: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VidLink: Failed to fetch"
+          ],
+          "sources": 0,
+          "subtitles": 0,
+          "headers": [],
+          "sample": []
+        },
+        {
+          "id": "ref-vixsrc",
+          "name": "VixSrc",
+          "enabled": true,
+          "supported": true,
+          "ok": false,
+          "ms": 279,
+          "errorClass": "cors",
+          "error": "PROVIDER_ERROR: VixSrc: Failed to fetch",
+          "diagnostics": [
+            "PROVIDER_ERROR: VixSrc: Failed to fetch"
           ],
           "sources": 0,
           "subtitles": 0,

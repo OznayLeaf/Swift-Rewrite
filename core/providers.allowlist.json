@@ -1,13 +1,24 @@
 {
-  "generatedAt": "2026-11-28T08:42:57.434Z",
+  "generatedAt": "2026-11-28T09:53:55.569Z",
   "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
   "measuredFrom": [
     "matrix.node.json",
     "matrix.web.json",
     "matrix.android.json"
   ],
-  "android": [],
-  "web": [],
+  "android": [
+    "ref-4khdhub",
+    "ref-castletv",
+    "ref-dahmermovies",
+    "ref-onetouchtv",
+    "ref-streamflix",
+    "ref-vidlink",
+    "ref-vixsrc"
+  ],
+  "web": [
+    "ref-castletv",
+    "ref-streamflix"
+  ],
   "status": {
     "02moviedownloader": {
       "android": "blocked",
@@ -69,13 +80,61 @@
       "node": "blocked",
       "webErrors": []
     },
+    "ref-4khdhub": {
+      "android": "ok",
+      "web": "blocked",
+      "node": "ok",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "ref-castletv": {
+      "android": "ok",
+      "web": "ok",
+      "node": "ok",
+      "webErrors": []
+    },
+    "ref-dahmermovies": {
+      "android": "ok",
+      "web": "blocked",
+      "node": "ok",
+      "webErrors": []
+    },
+    "ref-onetouchtv": {
+      "android": "ok",
+      "web": "blocked",
+      "node": "ok",
+      "webErrors": [
+        "timeout"
+      ]
+    },
+    "ref-streamflix": {
+      "android": "ok",
+      "web": "ok",
+      "node": "ok",
+      "webErrors": []
+    },
+    "ref-vidlink": {
+      "android": "ok",
+      "web": "blocked",
+      "node": "ok",
+      "webErrors": [
+        "cors"
+      ]
+    },
+    "ref-vixsrc": {
+      "android": "ok",
+      "web": "blocked",
+      "node": "ok",
+      "webErrors": [
+        "cors"
+      ]
+    },
     "streammafia": {
       "android": "blocked",
       "web": "blocked",
       "node": "blocked",
-      "webErrors": [
-        "timeout"
-      ]
+      "webErrors": []
     },
     "tulnex": {
       "android": "blocked",

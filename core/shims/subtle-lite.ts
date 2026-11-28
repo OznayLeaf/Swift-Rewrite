@@ -71,12 +71,21 @@ function hashName(hash: string | { name: string } | undefined): HashName {
     return name.toUpperCase() as HashName;
 }
 
-function hashFn(name: HashName): (data: Bytes) => Bytes {
+/**
+ * @noble/hashes v2 validates the hash with `ahash()`, which requires a hasher
+ * object (`create()` / `outputLen` / `blockLen`) as produced by
+ * `utils.createHasher` — the exports of `sha2.js` are such hashers. Wrapping one
+ * in a plain arrow function (as this did until D17) throws
+ * "expected hash wrapped by utils.createHasher" from `pbkdf2` and `hmac`.
+ */
+type Hasher = typeof sha256;
+
+function hasherOf(name: HashName): Hasher {
     switch (name) {
         case 'SHA-256':
-            return (data) => sha256(data);
+            return sha256;
         case 'SHA-512':
-            return (data) => sha512(data);
+            return sha512;
         default:
             throw new Error(`SubtleLite: unsupported hash ${name}`);
     }
@@ -91,7 +100,7 @@ function copy(buffer: Bytes): ArrayBuffer {
 export const subtleLite: SubtleLike = {
     async digest(algorithm, data) {
         const name = typeof algorithm === 'string' ? algorithm : algorithm.name;
-        return copy(hashFn(hashName(name))(toBytes(data)));
+        return copy(hasherOf(hashName(name))(toBytes(data)));
     },
 
     async importKey(format, keyData, algorithm, extractable, usages) {
@@ -125,7 +134,7 @@ export const subtleLite: SubtleLike = {
         }
         if (!algorithm.salt) throw new Error('SubtleLite: PBKDF2 needs a salt');
         const bits = derivedKeyType.length ?? 256;
-        const derived = pbkdf2(hashFn(hashName(algorithm.hash)), baseKey.raw, toBytes(algorithm.salt), {
+        const derived = pbkdf2(hasherOf(hashName(algorithm.hash)), baseKey.raw, toBytes(algorithm.salt), {
             c: algorithm.iterations ?? 1,
             dkLen: Math.ceil(bits / 8),
         });
@@ -162,7 +171,7 @@ export const subtleLite: SubtleLike = {
         const name = typeof algorithm === 'string' ? algorithm : algorithm.name;
         if (name.toUpperCase() !== 'HMAC') throw new Error(`SubtleLite: sign ${name} unsupported`);
         const algo = key.algorithm.hash ? hashName(key.algorithm.hash) : 'SHA-256';
-        return copy(hmac(hashFn(algo), key.raw, toBytes(data)));
+        return copy(hmac(hasherOf(algo), key.raw, toBytes(data)));
     },
 };
 
