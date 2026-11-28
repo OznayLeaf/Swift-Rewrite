@@ -37,8 +37,8 @@
         "aes-256-cbc"
       ],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -53,8 +53,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -85,8 +85,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -152,8 +152,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -170,8 +170,8 @@
         "aes-256-gcm"
       ],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -193,8 +193,8 @@
         "sha-512"
       ],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -209,8 +209,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -241,8 +241,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -259,8 +259,8 @@
         "aes-cbc"
       ],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -275,8 +275,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -295,8 +295,8 @@
         "sha-256"
       ],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -311,8 +311,8 @@
       ],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "blocked",
+        "web": "blocked"
       }
     },
     {
@@ -325,8 +325,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "blocked"
       }
     },
     {
@@ -339,8 +339,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "ok"
       }
     },
     {
@@ -353,8 +353,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "blocked"
       }
     },
     {
@@ -367,8 +367,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "blocked"
       }
     },
     {
@@ -381,8 +381,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "ok"
       }
     },
     {
@@ -395,8 +395,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "blocked"
       }
     },
     {
@@ -409,8 +409,8 @@
       "headers": [],
       "crypto": [],
       "status": {
-        "android": "untested",
-        "web": "untested"
+        "android": "ok",
+        "web": "blocked"
       }
     }
   ]

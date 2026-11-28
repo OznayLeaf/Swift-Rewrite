@@ -105,7 +105,8 @@ export async function getDahmermoviesStreams(media) {
         const hasEnglishTag = /\b(Eng|English)\b/i.test(fileName);
         const language = isMulti ? 'Multi Audio' : isEnglishTitle && hasEnglishTag ? 'English' : 'Original';
 
-        const format = (/\/(?:.*?)\.(mkv|mp4|m3u8|avi|webm)$/i.exec(fileName)?.[1] ?? 'LINK').toUpperCase();
+        // `parseLinks` already kept only media files, so the extension is the last label segment.
+        const format = (fileName.split('.').pop() ?? '').toUpperCase() || 'LINK';
         const resolution = /\b(2160p|1080p|720p|4[Kk])\b/.exec(fileName)?.[0] ?? '1080p';
         const info = fileName
             .replace(/\.(mkv|mp4|avi|webm|m3u8)$/i, '')

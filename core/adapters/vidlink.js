@@ -8,10 +8,12 @@
 
 import { request } from './http.js';
 
+const REFERER = 'https://vidlink.pro';
+
 const VIDLINK_HEADERS = {
     'User-Agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-    Referer: 'https://vidlink.pro',
+    Referer: REFERER,
 };
 
 function qualityToNumber(quality) {
@@ -56,6 +58,6 @@ export async function getVidlinkStreams(media) {
             name: `Vidlink ${qualityLabel(qualityKey)}`,
             url: entry.url,
             quality: qualityLabel(qualityKey),
-            headers: { Referer: 'https://vidlink.pro' },
+            headers: { Referer: REFERER },
         }));
 }

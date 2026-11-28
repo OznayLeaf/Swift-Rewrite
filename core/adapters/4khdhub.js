@@ -33,6 +33,12 @@ const HTML_HEADERS = { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xm
 
 let cachedDomains = null;
 
+/** A page-relative href resolved against the origin that served the page. */
+function absoluteUrl(href, origin) {
+    const base = origin.replace(/\/$/, '');
+    return href.startsWith('/') ? `${base}${href}` : `${base}/${href}`;
+}
+
 const SUSPICIOUS = [
     'www-google-com.cdn.ampproject.org',
     'bloggingvector.shop',
@@ -211,18 +217,19 @@ function getIndexQuality(header) {
     return match ? parseInt(match[1], 10) : 2160;
 }
 
+const QUALITY_TAGS = ['WEBRip', 'WEB-DL', 'WEB', 'BluRay', 'HDRip', 'DVDRip', 'HDTV', 'CAM', 'TS', 'R5', 'BRRip', 'BDRip', 'DVD', 'PDTV', 'HD'];
+const TAIL_TAGS = ['ESub', 'Subs', 'x264', 'x265', 'HEVC', 'H264', 'AVC', 'AAC', 'AC3', 'DTS', 'MP3', 'FLAC'];
+
 /** The file name without the quality/audio/sub tags around it. */
 function cleanTitle(title) {
     const parts = decodeFilename(title)
         .split(/[.\-_]/)
         .filter(Boolean);
-    const qualityTags = ['WEBRip', 'WEB-DL', 'WEB', 'BluRay', 'HDRip', 'DVDRip', 'HDTV', 'CAM', 'TS', 'R5', 'BRRip', 'BDRip', 'DVD', 'PDTV', 'HD'];
-    const tailTags = ['ESub', 'Subs', 'x264', 'x265', 'HEVC', 'H264', 'AVC', 'AAC', 'AC3', 'DTS', 'MP3', 'FLAC'];
 
-    const start = parts.findIndex((part) => qualityTags.some((tag) => part.toLowerCase().includes(tag.toLowerCase())));
+    const start = parts.findIndex((part) => QUALITY_TAGS.some((tag) => part.toLowerCase().includes(tag.toLowerCase())));
     let end = -1;
     parts.forEach((part, index) => {
-        if ([...tailTags].some((tag) => part.toLowerCase().includes(tag.toLowerCase()))) end = index;
+        if (TAIL_TAGS.some((tag) => part.toLowerCase().includes(tag.toLowerCase()))) end = index;
     });
 
     if (start !== -1 && end >= start) return parts.slice(start, end + 1).join('.');
@@ -314,21 +321,17 @@ async function extractHubCloudLinks(url) {
     const page = await getHtml(url);
     const pageOrigin = originOf(url);
 
+    // The next step usually sits in `id="download"`; some page builds emit a plain
+    // link to hubcloud.php / download instead, or only a button.
     let href = url.includes('hubcloud.php') ? url : null;
     if (!href) {
-        const downloadTag = findTag(page.text, 'id', 'download');
-        const candidate = attributeValue(downloadTag, 'href');
-        if (candidate) {
-            href = candidate.startsWith('http') ? candidate : `${pageOrigin.replace(/\/$/, '')}/${candidate.replace(/^\//, '')}`;
-        } else {
-            const found = firstAnchor(page.text, [
-                'a[href*="hubcloud.php"]',
-                'a[href*="download"]',
-                'a.btn',
-            ]);
-            if (!found) throw new Error('download element not found');
-            href = found.href.startsWith('http') ? found.href : `${pageOrigin}${found.href}`;
-        }
+        const candidate =
+            attributeValue(findTag(page.text, 'id', 'download'), 'href') ??
+            anchors(page.text).find((anchor) => /hubcloud\.php|download/.test(anchor.href))?.href ??
+            anchorsWithClass(page.text, 'btn')[0]?.href ??
+            '';
+        if (!candidate) throw new Error('download element not found');
+        href = candidate.startsWith('http') ? candidate : absoluteUrl(candidate, pageOrigin);
     }
 
     const detail = await getHtml(href);

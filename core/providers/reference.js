@@ -14,8 +14,6 @@
 
 import { BaseProvider } from '@omss/framework';
 
-const KNOWN_QUALITIES = ['2160p', '1440p', '1080p', '720p', '576p', '540p', '480p', '360p', '240p'];
-
 /** `1080`, `'1080p'`, `'4K'`, `'Auto'`, `'unknown'` -> the OMSS label. */
 function qualityLabel(value) {
     if (value === null || value === undefined) return 'Auto';
@@ -28,13 +26,21 @@ function qualityLabel(value) {
     return match ? `${match[1]}p` : text.slice(0, 12);
 }
 
+const TYPES = { m3u8: 'hls', mpd: 'dash', mp4: 'mp4', mkv: 'mkv', webm: 'webm' };
+
+/** The file extension decides the type; a URL with none is a plain http file. */
 function sourceType(url) {
-    if (/\.m3u8(\?|$)/i.test(url)) return 'hls';
-    if (/\.mpd(\?|$)/i.test(url)) return 'dash';
-    if (/\.mp4(\?|$)/i.test(url)) return 'mp4';
-    if (/\.mkv(\?|$)/i.test(url)) return 'mkv';
-    if (/\.webm(\?|$)/i.test(url)) return 'webm';
-    return 'http';
+    const path = url.split(/[?#]/)[0].toLowerCase();
+    return TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'http';
+}
+
+/** The "nothing usable" result: the reason belongs in the diagnostics channel. */
+function none(name, message, severity = 'warning') {
+    return {
+        sources: [],
+        subtitles: [],
+        diagnostics: [{ code: 'PROVIDER_ERROR', message: `${name}: ${message}`, field: '', severity }],
+    };
 }
 
 export function makeReferenceProvider(adapter) {
@@ -59,8 +65,6 @@ export function makeReferenceProvider(adapter) {
         }
 
         async collect(media) {
-            const diagnostics = [];
-            const empty = { sources: [], subtitles: [], diagnostics };
             let list;
             try {
                 list = await adapter.fn({
@@ -73,25 +77,11 @@ export function makeReferenceProvider(adapter) {
                     e: media.e,
                 });
             } catch (error) {
-                diagnostics.push({
-                    code: 'PROVIDER_ERROR',
-                    message: `${this.name}: ${String(error?.message ?? error).slice(0, 180)}`,
-                    field: '',
-                    severity: 'error',
-                });
-                return { ...empty, diagnostics };
+                return none(this.name, String(error?.message ?? error).slice(0, 180), 'error');
             }
 
             const streams = Array.isArray(list) ? list.filter((stream) => stream && typeof stream.url === 'string') : [];
-            if (streams.length === 0) {
-                diagnostics.push({
-                    code: 'PROVIDER_ERROR',
-                    message: `${this.name}: no sources returned`,
-                    field: '',
-                    severity: 'warning',
-                });
-                return empty;
-            }
+            if (streams.length === 0) return none(this.name, 'no sources returned');
 
             const seen = new Set();
             const sources = [];
@@ -127,11 +117,10 @@ export function makeReferenceProvider(adapter) {
                 }
             }
 
-            return { sources, subtitles, diagnostics };
+            return { sources, subtitles, diagnostics: [] };
         }
     }
 
-    Object.defineProperty(ReferenceAdapterProvider, 'name', { value: `${adapter.name}Provider` });
     return ReferenceAdapterProvider;
 }
 

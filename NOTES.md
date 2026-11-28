@@ -336,7 +336,7 @@ Game of Thrones `tv:1399:s1e1`; 8 s budget):
 | `ref-streamflix` | 1 / 1 / error | 1 / 1 / 0 | 1 / 1 / 0 |
 | `ref-onetouchtv` | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 |
 
-The bundle is now **24 providers (17 CinePro + 7 reference), 228.0 KiB**. Provider ids are
+The bundle is now **24 providers (17 CinePro + 7 reference), 227.8 KiB**. Provider ids are
 prefixed `ref-` so they cannot collide with CinePro's own `vixsrc`/`Videasy` classes.
 `core/providers.allowlist.json` is regenerated from these three matrices:
 **android 7/24, web 2/24** — measured, not assumed.
@@ -377,6 +377,28 @@ preferred order sorted *first* instead of last. 4KHDHub's file hosts also rotate
 and several refuse a signed URL that Node and the emulator both get 403 from — so the player
 verifies a candidate with a one-byte ranged request before mounting it, exactly as the
 host-side verifier does.
+
+**Review of the port (same day).** Reading it back found one real bug and a lot of unused
+surface. `4khdhub` called `firstAnchor(...)` without importing it, so the "the page has no
+`id=download` element" fallback threw a `ReferenceError` and that link was silently dropped
+(the path is inside `Promise.allSettled`, so nothing surfaced); it now uses the `anchors` and
+`anchorsWithClass` helpers that already existed, and the ~50-line pseudo-selector engine
+(`firstAnchor`/`anchorBySelector`) that only that call site needed is gone. Also removed:
+`http.js`'s `getText`/`getJson`/`postJson`/`tryJson`/`tryText` and the unused `.all` header
+view, `reference.js`'s `KNOWN_QUALITIES` table (nothing read it), the `defineProperty` that
+renamed each generated class, and `build.mjs`'s hand-written export table — it guessed
+`get${name}Streams` and then overrode the guess with an 11-row literal, so the adapter list
+existed twice; the build now takes each adapter's export name from the registry entry's own
+function. `vixsrc`'s playlist parser returned `{ sources, subtitles }` where only one field
+was ever read and now returns the master source or null, and `dahmermovies`' format label
+used a regex that required a `/` in a bare file name, so every row said `LINK`.
+
+Nothing measured moved: 18 of 21 reference matrix rows are byte-identical to the previous
+run and the three that differ are all *higher* (4KHDHub 12->17 and a timeout->15, CastleTV
+10->11 — its rotating file hosts, not the edits); verification keeps the same
+valid/returned pattern (4KHDHub 3/3/3, CastleTV 5 on the movie and 0 on the others, VixSrc
+1/1/1); and all three adapters that play still render a first frame on the emulator
+(CastleTV 4.84 s, VixSrc 4.76 s, 4KHDHub 6.41 s).
 
 **Phase 0 item (d), answered.** `source.headers` do reach the manifest *and* every segment,
 with no proxy: CastleTV's stream needs nine headers (User-Agent, Accept, Accept-Language,

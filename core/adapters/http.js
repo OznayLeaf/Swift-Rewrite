@@ -4,12 +4,14 @@
  * The reference adapters used axios (five of them) or node's `http`/`https`
  * (4khdhub). Neither exists in the portable core: React Native and the browser
  * only have `fetch`, which the audit allows, so every request in this folder
- * goes through the helpers below. Behaviour that mattered is kept: per-request
+ * goes through `request` below. Behaviour that mattered is kept: per-request
  * timeout, redirect following, response headers (4khdhub reads `location` and
- * `hx-redirect`), and the returned final URL after redirects.
+ * `hx-redirect`), and the returned final URL after redirects. Each adapter does
+ * its own status check and parsing, because what counts as an error differs.
  */
 
-export const DESKTOP_UA =
+/** The default UA for requests that do not name one (domain lists, HEAD probes). */
+const DEFAULT_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36';
 
 /**
@@ -30,7 +32,7 @@ export async function request(url, options = {}) {
     try {
         const response = await fetch(url, {
             method,
-            headers: { 'User-Agent': DESKTOP_UA, ...headers },
+            headers: { 'User-Agent': DEFAULT_UA, ...headers },
             ...(body === undefined ? {} : { body }),
             redirect,
             signal: controller.signal,
@@ -64,31 +66,7 @@ function headerReader(headers) {
         get(name) {
             return list[String(name).toLowerCase()] ?? null;
         },
-        all: list,
     };
-}
-
-export async function getText(url, options = {}) {
-    const response = await request(url, options);
-    if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
-    return response.text;
-}
-
-export async function getJson(url, options = {}) {
-    const response = await request(url, options);
-    if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
-    return JSON.parse(response.text);
-}
-
-export async function postJson(url, payload, options = {}) {
-    const response = await request(url, {
-        ...options,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(options.headers ?? {}) },
-        body: JSON.stringify(payload),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
-    return JSON.parse(response.text);
 }
 
 /** The file name a host reports for a URL, from `content-disposition` or the path. */
@@ -145,22 +123,5 @@ export function originOf(url) {
         return `${parsed.protocol}//${parsed.host}`;
     } catch {
         return '';
-    }
-}
-
-/** A fetch that returns null instead of throwing, for optional lookups. */
-export async function tryJson(url, options = {}) {
-    try {
-        return await getJson(url, options);
-    } catch {
-        return null;
-    }
-}
-
-export async function tryText(url, options = {}) {
-    try {
-        return await getText(url, options);
-    } catch {
-        return null;
     }
 }

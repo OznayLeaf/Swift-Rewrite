@@ -197,27 +197,20 @@ async function main() {
     }
 
     const { ADAPTERS } = await import(pathToFileURL(path.join(ADAPTERS_DIR, 'index.js')).href);
+    // Each module exports exactly one resolver, so its function name is the name to
+    // import. Taking it from the registry keeps one list of adapters instead of a
+    // second, hand-written table that had to be kept in step.
     const adapters = ADAPTERS.filter((adapter) => !adapter.dead).map((adapter) => ({
         id: adapter.id,
         name: adapter.name,
         weight: adapter.weight,
-        exportName: `get${adapter.name}Streams`.replace(/[^A-Za-z0-9]/g, ''),
+        exportName: adapter.fn.name,
     }));
-    // The export name is fixed per adapter: it is the name each module exports.
-    const exports = {
-        '4khdhub': 'get4KHDHubStreams',
-        castletv: 'getCastletvStreams',
-        dahmermovies: 'getDahmermoviesStreams',
-        hdghartv: 'getHdghartvStreams',
-        onetouchtv: 'getOnetouchtvStreams',
-        streamflix: 'getStreamflixStreams',
-        vaplayer: 'getVaplayerStreams',
-        videasy: 'getVideasyStreams',
-        vidlink: 'getVidlinkStreams',
-        vixsrc: 'getVixsrcStreams',
-        zxcstreams: 'getZxcstreamsStreams',
-    };
-    for (const adapter of adapters) adapter.exportName = exports[adapter.id] ?? adapter.exportName;
+    for (const adapter of adapters) {
+        if (!/^[A-Za-z_$][\w$]*$/.test(adapter.exportName)) {
+            throw new Error(`adapter ${adapter.id} does not export a named resolver function`);
+        }
+    }
     const dead = ADAPTERS.filter((adapter) => adapter.dead);
     log(`reference adapters: ${adapters.length} in the bundle, ${dead.length} dead (${adapterAudit.count} files audited)`);
     for (const adapter of dead) log(`DEAD ${adapter.id}: ${adapter.dead}`);

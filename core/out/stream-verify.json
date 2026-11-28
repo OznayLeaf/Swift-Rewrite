@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:56:14.133Z",
+  "generatedAt": "2026-11-28T10:09:18.945Z",
   "checkedFrom": "node reference verification (master -> child playlist -> first segment)",
   "titles": [
     {
@@ -47,27 +47,27 @@
           "provider": "ref-4khdhub",
           "title": "movie:550",
           "quality": "2160p",
-          "type": "mkv",
-          "host": "holy-bonus-8aed.roxacob784.workers.dev/30ccd51dc0ee0f9e4729a6e79739cffca2459602ead56bf938cf12caeb44550c67091902e241923ac15f8e0f7cdb142c::782d51077d8222ee2494a1434d9fc9dc/1398017832/Fight%20Club%20(1999)%20REPACK%202160p%20UHD%20BluRay%20REMUX%20HDR%2010bit%20HEVC%20[Hindi%20DDP%202.0%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(CiNEPHiLES-LUMiX).mkv",
+          "type": "http",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mgD7gf2cbQCmYxR5U3Qbi6XuFowvNVfku3nR7VDPs7Tape2W_Xm3mP_DfpttK8dUDbQta25UZx-LK_DIf2GA1o3ADSIvV_eGittIaw8tvLLrcC_Ol-tSnON4HVX5ErUi4C8sX4PYs_pB-DHOzQdMp91UILmEGBb_BJuKNFIg8z2Qtdr5FGkFlBuVDbGtXvp76RNkYseGFjAG783_Oc-jY_ey87B2dkUGY_-kxzm5H5XylkQPGFdcJ0GijCDuOEyNuXJRMEajiaJzIp3LJQ6hePp5gBOQ",
           "headers": [],
           "valid": false,
           "kind": "progressive",
           "steps": [
             {
               "step": "range",
-              "status": 403,
-              "contentType": "text/html;charset=utf-8",
-              "bytes": 295
+              "status": 0,
+              "contentType": "",
+              "bytes": 0
             }
           ],
-          "reason": "HTTP 403"
+          "reason": "HTTP This operation was aborted"
         },
         {
           "provider": "ref-4khdhub",
           "title": "movie:550",
           "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2lGs8jeCxCZNJupXWjbIStTBijrgE0MCyXl-7pmc7RDPrVWPV-en2iWiINTeDlud32szkCW6S6QIL-GLo_yg_S7fhGyVDwDkE1DLfhbbsh20GfMMCfqPlb0ICiJ40faqHQBIZp1_w6yWhARJ0ffsMRJMuNnU5dUjaJwo6jdQs2jvniwDvw5rY-YPowe0B0mmfTgFcWUECc88J5ZQWom7R_SvmGzsVggilqbD00oI4AGUCW0SDdG8Ar3HWV7Q_ck6KsQbEuv1lvBVagNd0tUtjUuUD0bYPRfhYqqcZJlquY1uhIuLRrEU4HvqP4uo_t_AnhDaLMbKciR2_hyUUqweZUt5LONa_3FclfafUehZWxY_038stIu4Y5aP7Gkr0PdmaraKTPh2OH8GjeP4WToEuRQ6i53dISlORp_TQWK-hE9C3FBZz_bg0fbIXuC312NGEC2sOveHvmH-eg-iO7l3p-hCI57q5TptIdln9q6Kf1ROWBjyHnfzxMjABOVjrHDR2fMSn7fwiQkPYlj4T-H1fCWc6vHdYdOgG1bxi55Ek-RRpdpQawSichJvanGVAclTdP5vluCSqMlb8OH9KbnMEvknCMr9IkFEIUh7VLofUUUsxRpw7jck65av1dHTyPzoDpVI52MZRQPF5VjjtUzK8Q_qvxHpfkZ83dV-wHjOUwXgWhZTg7AV9sTGVdyLu__S7qZjaOJ6U077UXm41mW_09Q91rpOVlns0VWC-b4Fugy6lT5upyPwjEHivy1UDReMQXN870DQ8fEpVASM3OKHAchj8eiSXOjO-vu808i6pVFOi2AAK9YF7INR7Ct993HUXqqxhHPfdOTI-zljvSB1a3ykoFDFhExuZXcN7m_GYjQVtLWBk4-JN2xMT4ECXOjLCAC8quH24obv2UTIJMUd2RgdhxHHkv9zS3oUdz0JWF8c3CTEk7NP76vcYw3lj7Dvv85UhyxVumkmwcu0kP4hEbj-W5rkh2NXjM-8uCVPwDforgfRXRzgPT8vNtP9XVwjZgO3YsYEGI0i0LEq6c1gwYfRlZmTUz5r4pb-XCDFLAWx6I8nnHsOfAoBhptJb7hpOVqDAYpJtHywYBAYN0Kk1xm1rIJ7WLE_zQqtTEBJ1p9IXVQXrBez1CmR5GYxtfMa79Bgci-9UR7YBNEkdGjme976kWPeQ",
+          "host": "video-downloads.googleusercontent.com/ADGPM2lS7dnpvEF9s5v327BBHQ3nh9U-yzeYCrx6EStdchQquZ1qek121mJ1IIK-tRlzpgBQ1C5XWkRdTUR5UjEO-n4nJmdpoFVa6brJY_lHMCbhvmPE6i5pJQdKCcGJNxhLqjISI8egG8Y5ZHVuXDNok5wqgWBV4GaBCpi9A6ccaDY6QU-Ve-gRA1Oy6JjKGCOJrEo_HFlF-yhK-BEzrOeABj2Ab8PyXhWZWpggP1hMcEmVS2ApF2JmfO6J44N-sKVVlRS5gADejuHOFUXIadJuAaRZ5dyG4pZkIRwqRQ7vuZetoKAb4v0Apt8wde7d98-nq65LtRRuh2PU09MKrdA6LSigSSdhlm9AEgdNvyIjSGWXZ10j58otjv6h1zCBKlvEjvb9fLWMArp5guPnUpdnRc4wZg8sOWbeSKFjW6wCj6kyRj18P90LQ46Ha4tt_hfqlo-1aA3WFnXMjOeQ0Ho0x67b52hZ0utjO2TTJgGa8RbGT-G1TWk5uh148iZAwXSfTyAfSuYuZ44M_wCpwPd6oKpy7bx23mceTLwpAd3AM6SR0X7C400IxvvdsnL8vUYgXGdsoPAN6aHYy0t0LRs3WYbXDtq55eS_3AAi6qpltiG8-mH12IqDVmZ5sThTSzBlP4CCKCfP9Jubjv_UtmcS4dn1h5JJZDwAqi_q6lOF4aGsDtjpW9Y4YGe5fWRUN1c_1dR_JsMmog2rVq99e02ddQ5abJWKdF0NR-cTqc3Asu6RP7GToWejj4NOyE-5G0-H5eOD6Mf6P07BOsS0K1O2p5kvW7RGbSOUL_WxF4BDIUsAf7wGOFJN9EBpfiX0HoSsqLBF0ESjxWjOb7vTiQl-AJTY8doDXj5uvWzwNB9InimFa08tfG-h9V6EZ5iL3s_DaHUunK0zw66d1KdwbLA8q6webiN1giS5XZ9Y5OQZogjo0kLF8GazpviO-HQtj3AH_fgGZOkDy0w52UYiTgoZpYG7465VwkGP7phM0qFDmfNWKkzvcgzMrSEqUkJK0ouoA8DykOjosDNRTOjInRCWCfjSIMc6JFd6DzuCNCH76ULXUGdpLd5O_1voT3dBaMlZpqpM0K-lmcSuIPbpSarTr6Fntt0tKEBoaMoMbRGMMj6IuyFFP8oECb2wdXF5DIDFgD0FlHWEiql3RJ4TH7EvJrzjEDlhBQ",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -86,7 +86,7 @@
           "title": "movie:550",
           "quality": "2160p",
           "type": "mkv",
-          "host": "index.sonylive.workers.dev/0970321a49f698c76133ec731fbcf6d2176872bee6d69336f89adf49ad6a4518a6fcdcbfbaf02c16e0acf820969a9320::09a600a69fd95f8ede2b8ecdd00727ba/1398017832/Fight%20Club%20(1999)%202160p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%202.0%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(j3rico-LUMiX).mkv",
+          "host": "filescloud.xapoj96850.workers.dev/0263e77581226d7723155f222eb625401f75b460c4b7e7c0676f037eb1735c7f40cda063cefdb9cd4af161ce3d804fe6::6a4bc3a425a152e61878ee11a898b995/1398017832/Fight%20Club%20(1999)%202160p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%202.0%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(j3rico-LUMiX).mkv",
           "headers": [],
           "valid": true,
           "kind": "progressive",
@@ -104,9 +104,28 @@
         {
           "provider": "ref-4khdhub",
           "title": "movie:550",
+          "quality": "2160p",
+          "type": "http",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mwFUPMeEV0bZNRprc2FSYuWKN6Kh62e8dwFCgIB7wx9bG8ftnDzqCBOqCoc9BKbprdy8spmEI8r0LKHE4s25F5WF_P5yMfy7NioTSbmkCSKWLtNd2kFFNsABJlRepBuom9Z7XGhCmMGKXorSEWeT8ZKekCFhrNuFq5zGkELxmkn-8pBaLuDV_KOqvCAGuVcuV5hr32Jrq9jOAvoy1CY0Eg3-Vrit9qhJXBGvlIQgaP13Nt4qgTv53ZPe62qPCR0J5MIzkx2sLYG4_fttPWlfuaq-yhpIP9YiVj-XbRYdho1QtmPm7yl3ytNR1Azl1NAhMV8do18lzn3GSbFlIFzPJ_lLsCtlOuk-gY2mqB_Amwog6jWOUigNAVHLxHIo4Fue_WUrM2cPI3rUTy_aGspU2BGz3WoZNrSotNb2EE5DHy8ryi2WyvmacMBvMZwR31aWXisuNrhnK-Ff2SIix1V9N-UPD9gIbal7Cb4LnBru_GNxDM8m_A7HAJR9NC0ybCaJaPpzJG_WBkntwoXJQXaNlvJjzlf01nYIbiZFEwX1JV-OdcToV9GSrok0yb-EORwrcfJkFSX_nRibXldIycKEm2CFdzq6esxibkNu4PFx6k1pgwhfCEPgfW47Yr501RydB81q3ysbCoHyY-6NbrdU1N_2iPet68Qifw2ugYoDmoqvJZabOe7YHB2BSk9NgMw1cMtbqqfwIoDAvGlgQ_S3LS2eB4vlD13BGlMQEHICQY0yynTEhuNo8_wv8Sids4n13Y5MoTP9ZB3u1o5wa_wSLeRK15WyJHx80WGOqUIqch3PztS1gY--Vuz_eDKSFPRCRDD2vkZQIFtMukFuUi6jIpIhqjSJkIC_jaQ_KYR0Fv9Q195l4MQ-KDaPn6pLre1MvwYDCST9yoz1Ukmai_aR515QWh8y_0i3Ox6uRC2dSflH3EsHAgVURzT-T0KS5nlK-lpnBXjkzrAjkLm6uDvpPXvN4Q-AiJ0tEMFsBsQNwEyMjajIMN7kSPyAvC_o2AHxmU7Nw5GUTUR82kIC91RBikdqOkXN8qFhzVnlsyjqa51vxWWS2OcQnRajhKjWoG6-e-5lb-NQIsjkQoKiBrgXujG6Yn0_cTyw99au0Jny4ZzkWNYE9GAFrYZn7bT07324WmFJwxg08mob6eAC73EzbjzcSOQQ",
+          "headers": [],
+          "valid": false,
+          "kind": "progressive",
+          "steps": [
+            {
+              "step": "range",
+              "status": 0,
+              "contentType": "",
+              "bytes": 0
+            }
+          ],
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "provider": "ref-4khdhub",
+          "title": "movie:550",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2nw7fohz4DCeJhgVXfDnscYs91RLnIxlK5IvTsUSH5_8h5Kmh9PoDV-1tz9SsyC7vdsSUAi254BUyudZ7bCZzsFNlcyfPoSwZFf-5qulEmEc-7MXKb3OR2Gif8Y-JiatA6toGpuPBW4q1sP5qiozKhbRkEBSaxIhHb53ojxa_kWAaoUUmiQz5qJs1QfhfxpdAoxfd4LaGVtU856ORyqoAeHBqLse0Tc4bs7dEB5_bjmDScNKQY_oudYqBAFx9h-30RjkmSmXoYp7_qJWkRQtEllUhwa7w",
+          "host": "video-downloads.googleusercontent.com/ADGPM2nEMTxZwX14f0aCREJTOrtRiTVXWAxj_E89lksp3wIVLxjTa5bzkWrZiiWE13aIH0dLH-ouByfPXY4ha8c5tMPU5lWrmaRya6DvysrZcER34oMevFKZcWwFoDCN-4TcDf3qD9xRifsn6H_wFPAhugQVLZ9FHdFBi_r3bTyVt1xdE6DIJViN4VljkO5zhABXJ_xLwd2jpAL_xSRRFjCpg8fX_s3xAI7h_3_CjrnYreWvKwZ4kF4tjNw_fbqyLkmdLrGBo5ozastDrxKukWRn0IFMsATdLw",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -143,25 +162,6 @@
           "provider": "ref-4khdhub",
           "title": "movie:550",
           "quality": "1080p",
-          "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2mpmtAXpuA1rNGc7b1HZSdkmmuRg_DF8P2Zv1-vq80mgSyZX3qI7fWIMuXc7xyr7oMYh9hIEqpiiM6CBgIol0vqIbt_CxwPvLeGxor30yETPSHhLzINRJXNvCW4PpkgUkNdheDj0WSd-dhnQybEPuYBiICzZeI3R45LTE5AlpziGMtQ2FgDTiWaQuiPbJidypNPVYjKHvknL7-F73EztIzoRtRZXpl1hWcjhnOmtCAB0xFLnANauax8nMDGxLMDLr7_DYA-CZlWZ3q2ssdAAnqc69bywQ",
-          "headers": [],
-          "valid": false,
-          "kind": "progressive",
-          "steps": [
-            {
-              "step": "range",
-              "status": 0,
-              "contentType": "",
-              "bytes": 0
-            }
-          ],
-          "reason": "HTTP This operation was aborted"
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "movie:550",
-          "quality": "1080p",
           "type": "mkv",
           "host": "soft-waterfall-4c06.terapiyo250.workers.dev/166c533b5faf36406b1cb7d4bdaec36ab1c0859ea3a764d83cf835969da93dc5054c3c3c9ed91f82be9cf1ac91f8d7f2::5bc54ad37a21c60d4f834b318ad92a1f/1398017832/Fight%20Club%20(1999)%201080p%20BluRay%20REMUX%20AVC%20[Hindi%20DDP%202.0%20+%20English%20DTS-HD%20MA%205.1]%20x264-LUMiX.mkv",
           "headers": [],
@@ -182,7 +182,7 @@
           "title": "movie:550",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2kx3PatUKA8vA0H1tcExyCNJP-6NjXxDebXpwHEJ1HmKNAm4u8-qR9TsYVn7Rok9p-f026dyZ3PV1SpprR8Ioq-H4UtHfF4W39VVFUND4JwWqQG8hQjrjIR6dcu2obzXc9lbmOC9pBCf9AOZUvDI3GQvhxabI2A5Pz8KcMal9ISX6e1SgDFiG3cmZY6ZPDYrzsxmSvOg0zVSUYAbEgVrw-2JrRigJfiRM3s_n_1t3WcaRaNl5PBzMA0jWRyEyjF4zOVUs8OgnfZJ8a_8SqaBUpm9qDP9w",
+          "host": "video-downloads.googleusercontent.com/ADGPM2lqaUr5A_dK0Ww1fnxQpR9yIKJX6zy-LVzCpVaq6qOPpq8dvid39Juk4ukoitpmAgYKSWJxZ6S7413cUA3El_VMoy61A3zCjNvyyg8NH4dIvC6MY5cbSPpz2b48BN0W0YPZnsfc5Nnfupl39R4ro341eQVmXZEnOHMgmOH6Qp82aJWSaIypAlblrbh3KB6v8Ly2H3YzGGLtcU2LKTm_Hr6R9WGVUUlB1s8_dK90tHVoC07RexDBi7VGt6Qq7fL_BynLADjuHfBpRYp8OJBr0IMDF4xTmQ",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -195,6 +195,26 @@
             }
           ],
           "reason": "HTTP This operation was aborted"
+        },
+        {
+          "provider": "ref-4khdhub",
+          "title": "movie:550",
+          "quality": "1080p",
+          "type": "mkv",
+          "host": "files.jiomovies.workers.dev/20e8a21a53c41cce7fbdaa2aac371f05ac6edff92b4d587487aa4f5959ee07640bf869d759536181b9bfec1494a5cf5a::3fce6ab9c8c989f9b0be02d9c1602966/1398017832/Fight%20Club%20(1999)%201080p%20BluRay%20[Hindi%20DDP%202.0%20+%20English%20DDP%205.1]%20x264%20(ZoroSenpai-LUMiX).mkv",
+          "headers": [],
+          "valid": true,
+          "kind": "progressive",
+          "rangeIgnored": false,
+          "steps": [
+            {
+              "step": "range",
+              "status": 206,
+              "contentType": "video/x-matroska",
+              "bytes": 262144
+            }
+          ],
+          "reason": null
         },
         {
           "provider": "ref-4khdhub",
@@ -241,6 +261,44 @@
           "quality": "1080p",
           "type": "mkv",
           "host": "cold-leaf-b709.witori66148446.workers.dev/f49c1c2e16a99bde04436b709c34fe7cde67800caf083658a49a469075384dd7becba551aebe4fa9ab8495a37b2b5b43::3421ea48c5192470c3b94c8b7434cd22/1398017832/Fight%20Club%20(1999)%201080p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%202.0%20+%20English%20DDP%205.1]%20x265%20(HiDt-LUMiX).mkv",
+          "headers": [],
+          "valid": false,
+          "kind": "progressive",
+          "steps": [
+            {
+              "step": "range",
+              "status": 403,
+              "contentType": "text/html;charset=utf-8",
+              "bytes": 295
+            }
+          ],
+          "reason": "HTTP 403"
+        },
+        {
+          "provider": "ref-4khdhub",
+          "title": "movie:550",
+          "quality": "1080p",
+          "type": "http",
+          "host": "video-downloads.googleusercontent.com/ADGPM2kpK2SyuASAxks5XKTBS7AyICWbJ7Tf5osUEh0yQ2Vet2SMbZRxeNx2s2iEEqQRDKW2loxs82bdAgPldE7LPs68tQJQi2pBzauesNexsNjPhgqBcFSnogD3dfs-JYVu0nDfGT4zA0z6VkRaydLChhpUTSJRRrOQYHwAbQjRT54FVgt5co5dQujPwl3H0_G9h3jkPUC0RNCF2LpB8pl7PWy0DWJf3G9VlC2RTFAKUnA33zJZTjSwro3jXYupuz4imesp7lMEBsLDlSq4cWMJ8lXGxIgQZw",
+          "headers": [],
+          "valid": false,
+          "kind": "progressive",
+          "steps": [
+            {
+              "step": "range",
+              "status": 0,
+              "contentType": "",
+              "bytes": 0
+            }
+          ],
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "provider": "ref-4khdhub",
+          "title": "movie:550",
+          "quality": "1080p",
+          "type": "mkv",
+          "host": "myfiles.directfile1.workers.dev/d2d3787dc32c876dfbc0df26b8d981ddbb2b2d68881c974fa12106c0a7b51aac2fdb984a092cb3a705ec9db98ed31991::cc96d806b9cfec6750c63418f1fa97a2/1398017832/Fight%20Club%20(1999)%201080p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%202.0%20+%20English%20DDP%205.1]%20x265%20(HiDt-LUMiX).mkv",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -583,7 +641,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:550",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -607,7 +665,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:550",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -631,7 +689,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:550",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -655,7 +713,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:550",
           "quality": "1080p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -679,7 +737,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:550",
           "quality": "1080p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -831,7 +889,7 @@
           "title": "movie:27205",
           "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2mWfSlIHAuJk3O5Gs1xyKGaBitA-dyg8E-EAMcuyS4WpCLDfT20fV10XA6o3fHX3-BNb5cvpUBZUvWtSkwxFgVMBpkHbEGguAAxs6szIm0gaSwhihsxhhoudFIlguQVzhh_X6pal-IrYoWH4bjde-VE-MBpZ59wRJ90LmzCsEa1R-tP5D76beTfniuzxzREpAsxM-fEzVBWfYATDwIPjh0x7UaTaNvUydKJyD7A44ULKOmwT5sN0KjtrQg8TRwW2Vmlfuo3iREmGzCY0hhsAfvnEe6V3g",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mOqIJ2_jS4KoqbQi_rUaBdBDCG3EkV0hJxM_kd18gUq6owf5aIKIdd-iEdRvoi2IIRGWf7ntubzHTVZOOtYnlIQI3mQJxdMLoqE_FJKCG8jYYoc4elyocmjC7NsW0e8gwiZ9YJd254fUMy7xMgYUW2QMssuLknfWmh_jTDfCNDxV6Xba8gx82etY8iCcRBKR4Yi0eoM4tYijTBh6PMPBOXs358mCa-kaT80-mkU6o-9bVo1Mg9FivZ9ihpWLm35w-jpQT83gYLGk05Xx10XbMHAvClxw",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -870,7 +928,7 @@
           "title": "movie:27205",
           "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2nTnFiy_8NBBLPCIj8HH9RDqQIOh5C3rrlEY0UWSccE8n3QuKC-GlfzpRaY36444q6x5wFH60DrLcRfto-JHx1F1vk38zGJHY3iftxmFwVNDj-UxjsPMXvHmtxPWHHGAIPFa8HNmG0MGDpkEPqsoaG5AkoLDE3K8b6FNQNVt-qXIDhnfW6E4QixRNTEIUd9GigwTVu7Y32_j1U2apei-sefWOqNYxDPqd0KGDJqd6K4jyrcnbFXOjfdDjH7WHK0jdWCU62ET7euMgsGth_NluUcTsfs5g",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mt5bK9npvEFq6t40_kz7xettPtNKemHqQ_geLkafqRc1j5Dg8wjn5P1iE-K6NnS6_ebSXiKB8WksF3w7mMBtK4HR5sybMsWZiJlEorilKULdHRsrySLIwgJxWnQ1HDvlfBnFePv3ZSYGTsOi8dvOrZQ_V4fu4CGo3rQldc75JGudvrkd_Z7cxFO8qHD8fFHJPBX5tMpuNA532DhwmbkPyXRxgEt5OxJfhJHRz9bbN627Ojzhu8D_VOmgvHO21AhHByj3JWlkyGPXHbXtBRUhq8uF32og",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -889,7 +947,7 @@
           "title": "movie:27205",
           "quality": "2160p",
           "type": "mkv",
-          "host": "spring-resonance-3bff.watacoy4847661.workers.dev/e2fdeb236a17278a4097e44bda452d657d297f407aaff836973cd52002ed066ef2c057ec34c597e198671a7340b2f270::af3b7d441de5724a1d123c8968cc7ea0/1398017832/Inception%20(2010)%202160p%20UHD%20BluRay%20DV%20HDR%2010bit%20HEVC%20[Hindi%20DDP%205.1%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(MainFrame-4KHDHub).mkv",
+          "host": "lively-cherry-e664.xinasic6966974.workers.dev/169e66872e4f79ae1eb7716f52ac095ef85e0b2cb7605613893c48fbd54b69f288b4e9c97dd04210de874c6762a81078::576f840a4c9f3288e7ac604b6b454212/1398017832/Inception%20(2010)%202160p%20UHD%20BluRay%20DV%20HDR%2010bit%20HEVC%20[Hindi%20DDP%205.1%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(MainFrame-4KHDHub).mkv",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -908,7 +966,7 @@
           "title": "movie:27205",
           "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2laXHq67EEKQwKJeI1VwFQFm2AzUlyBAWsxAnuRv3NYDMzF2-bEs5PjNT9zoTc5wmN5hkehyNB9mk-VZoBJk2DW1Exu1QYkUDfRf38HzSL_kmHbWI5DVu9mHBRJJo8K6tlXhCPcsgEa_QhHDduMosHb_VFfmGsgQfvHf-MGO8iHU_jer5JAd6-RrdYL0jsaCUTm1-RfNVhiZbUjzksZaZx8EzA0wqOtnFzM1lQiGA4EAmSj6H6WAHjXRNsywrTYxUaB9U3myq-khdBjZElEHniErPyzxg",
+          "host": "video-downloads.googleusercontent.com/ADGPM2lfi7qUpbSraN9xhJ01PBU17fgsLzmQWw8woCiWAR9Rb1RF9KkQwg7RktfoNu9zKZ9M58ihbZU__2Zy5FCwWr86flccrrcE9xx1bHjw2Z6bkwqTS0NqIi9e0Hwbo3FgReF2UG4azLRU2QC-DOd9BwU0gnAqqWVt5L3_umOqKbNI9amrY53k8LRlyG6yoL5ATfVQGnFfF5FZM5ZmFXTG-eIZNsHNLwv9mn8eOGu4O-wvUyxrA7tbTclhA99rLiTnpNlykFzBkiYoJ2nogN6ggL6-0QFCQQ",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -929,18 +987,17 @@
           "type": "mkv",
           "host": "bsnl.server96.workers.dev/e38f529215a25bf81546b8459c2ecc15a16a02672049cf12a9bd8c6ed610367c24dae61000477813aba0514ccfc22ab5::ed186be1209f4890c77a0698e0e7f1df/1398017832/Inception%20(2010)%202160p%20MA%20WEB-DL%20SDR%2010bit%20HEVC%20[Hindi%20DDP%205.1%20+%20English%20DTS-HD%20MA%205.1]%20x265%20(HHWEB-4KHDHub).mkv",
           "headers": [],
-          "valid": true,
+          "valid": false,
           "kind": "progressive",
-          "rangeIgnored": false,
           "steps": [
             {
               "step": "range",
-              "status": 206,
-              "contentType": "video/x-matroska",
-              "bytes": 262144
+              "status": 403,
+              "contentType": "text/html;charset=utf-8",
+              "bytes": 295
             }
           ],
-          "reason": null
+          "reason": "HTTP 403"
         },
         {
           "provider": "ref-4khdhub",
@@ -986,7 +1043,7 @@
           "title": "movie:27205",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2leW3JEembdy3mJd4UhT_pKrW8bERI0G0OTRxviGtv-GLUw_ifrPCqXMKI6U5LWknPY8R6RbxrfSsjXwslqTR4wp4TCfRznwwxREenbsatqMxadahf_zi_u-XY-9EOk1FiZptw5-XbemA6HBj4f7UHjLpVX3slGj699DycjLX2apeeyBkyfpZwarwCoBaqnFZ9CX5Q5h4IHmwm82f_QIOkX-jS-yw4xrig9qiz2mb1Uhbr6Pn8G3EXxy5Q_b2kW5Nt6Wz2_oHUwBc5Gx77hITyk02zl6AIjbFVQxIx6uLzQd4j5J1nlkoY3Go3vrUCROu-Agqrg2AdGR_UosH73rumBXemaL-OI2gMTJiAl4OefGHRR5FsAsdy_nCj3nh-0_TRmCe2rQc5Y4A1nbHbVlbPkaO8jbsgIe2BW_EEsskH22f1IsiaQ1BOPUd3hT_-QKXaILxJ3n_0O1D3TtQSSXJEMWbb6hlOeOB_iFRINivpTUxmrVOK1yfpa5aY071QPzQmV2PH9LRpCZIKIHqpyJc7tYC1hskWtOACZXEp7Hc2Q-xZX15gEsm7-ICU_sRS6SvM5cs51Y-uVSGfg0x33nm7Bqxg78VUoo5RqBXyc0Xi7iaNBXSAA553lf8AYWm4DGIJcfripE3vanxG5vqfuNeA-TJITxbeT1cytArKfUq8ky7n286Tdxe1DD16Nn1SZlXo34HOIyuailLthoBR_1ImuQlXSyFuqdCpOlwcFd-FRKvckuB8GdR2kakzOLAHuc_cQxq5eHwA2eEVttbwN4tumYhoVS0Z4lqPUrgRGP82uEgCNPDgPSRUs0KRz96lp1zCZGt4J7stM3jWUzoNMR0J9koSteWXCqXC77nCrG6p_r8Be8b_w6h-3UxXPUdkG3DFn5Hu-WQ0oxTbQOCFpcBRCBqO87gdHai_az13t3pWHGcLdNtFtjA03MfXTpHtAW0XNvHYdqbJtNFXo0Yr-UpbDyyg1xq_HJWqcGVC7M3fohsCFTzrCGPX2dZQ4ZmHW40sgIWYZfdeiwoD3EXlpkbimbcMe4QbWakV-ZKnrApit8YxVmG7LHQvVN-dhtSLHUPGzrJ6Vq5HUA5Htays9i6bTzpopaWE4pBoDc6CzuyfIHUPywRb0jrgtLGqswXyLepSxYZ15ZWro3C_-q7tLfUTWnVsrSA",
+          "host": "video-downloads.googleusercontent.com/ADGPM2ljNvZLdJ-VLwkmM-WVpc9KHF_K-08C-nvuEC2nPWDUbWuBJWD8wvYeU9UyVjkCsTnDLQIWFyOhYVvS8k6KrESKnriIHdlZ3ZuaTueUdlnReJIj--I36mPQtejguN_OoHlCDWC2rHLW7-3P6T7XI5Zu0ukwhoo5Qe5-BxSjyxOmTaHuWzRBwa3NUlMonmV97ab2rZsFR0Vn1DLzNZMDx3_6k9v8qDIR1fxX19Mz8_9FNWHiYKwgEBnAIYycRBq4KrZjZ10n9UJs8KAbgJjshFAmsDDpPPeWL2HZsZO74E-O0YWOIM7inBeyQ3BBs6c0oNo6IxuJKPkWO6svSxF1yDpWABrw4ip0csYZTMnIZZO9U9OrDswAvDozmXIn1_zxfv2WfHxBlSBHJZUzlkVTq4e4jtCrvvPVEmGrF0GrDSXxQdSVH-qAdp5ykbasWJ1ZKQ1eNw8CiGVgBe00DEwoPI5znwR5b07swUklhDOpxIxD4M7g931TK0lSPp5HxodheZ67eoMiCVzbQIh8O3clDNk2rLir0Rs25ZpW4PaoNFx7QV_8xuCzOz2UwuO4S7Q1Avg5t3B6Fhwq_vANiTgDje5mMkvaTqtlMv4xF81qAdQ_JbRgiraltRgYjFBmFW6oVE2pv5x9SwtUP5XGhvfDW2IH1XSvO01h_hCBLTIeJ89HxAuywX_4GBjHR-EJ7RkyupM4AqsqkODh-B3oM05zLxXEkUnIeH81UNHntrd1FKjcC95atS-_hQmBUxPZHK0_rGNTW-m4mi25Lh92BeR-YCOnIzrAAiJycXaq5vhp1Rq1esQt3C7d5XY_Hm6aeXJd52KAJEcGHtXAoqK2nj9H2R8lRdCxhsfiZxvbQcL_k52mjGkzkViVyoauVGavastAPqnuiXqQKvy_X5s6HvfedzoxTBWU_hmW4MXKhjP2F6_urW7BvJqrlqf2pljQ_cxNus910qMdYFj-k2wplRbTloGvP7XxXCTpcVITp8sMOka0s12gIeNMqtyRz25lB8cqjDXpyQGN1Mc3q2TDRk4HLNgjE9SE19PnNq03ExiaZTyoU5hiv9IokG-A1zCI2niE4xAYR-MJJZbP1cle8uGpwTMRvp1qlHtJ4CGRYfX-rdsLsQUYYVgioycAaUQz2mxA0y2vKTy7ou2GNV_DHGPj6gU4CN7Y_Q",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1005,7 +1062,7 @@
           "title": "movie:27205",
           "quality": "1080p",
           "type": "mkv",
-          "host": "throbbing-dew-21ca.ceseto75759215.workers.dev/75bb0a7955c3ffc1e50027975b5917bf2bc05e57fef19c9fdce0624b292e01b197b3d45d3d35bd672e18f14f803da309::c6adb019e836553ed6900e2c21790d6d/1398017832/Inception%20(2010)%201080p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%205.1%20+%20English%20DDP%205.1]%20x265%20(TnP-4KHDHub).mkv",
+          "host": "filecdn.airtel-faver29768.workers.dev/640b148e6890f0c402aacd48ae237a81d5e75b1c48f8c26bdcbdae854cbb98ccb6f89eb908c3afd9590a72f174da16f6::0722790acee6563d1fd166b548982a0d/1398017832/Inception%20(2010)%201080p%20UHD%20BluRay%20HDR%2010bit%20HEVC%20[Hindi%20DDP%205.1%20+%20English%20DDP%205.1]%20x265%20(TnP-4KHDHub).mkv",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1062,45 +1119,7 @@
           "title": "movie:27205",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2nvzcySszh5Yr8ohiqHFwTMPv__4r8YahHBOUkPp3unzy5tnDEgUhtuynZ6Clht4_IM24fvIL0xwdtbLgwuOGXD_GNeSq9Bg0AgqXwv04aJydFr_bzZ6nUHpNx_Zm6Pke3d_U-Ca4snQ-3IvI8qIq0W0jRF-iJAoiv8m0BYexkx5Ij0OTxPtx0UF2ThGC2328E-guzaO9B9XwdhyCiCIK8lA6P6OxrzkGv0vHwxi1EKNijJGwvG5Z8WKnz0cbY5yZmgZv85SA-Dp0ZFQiBYst2xhRK5PTup2Q0BBlgoDyZSjC6leiIJkPTS19qPWDcGxfxJkll82THHG3XuGfcxiimc_-FhLJ7aJyCbgRpDeXQtZ466FiVITXAE-ddFGeQRXxWJnv5LscqV8wvp7FEt_SmBFFYQzcyTTAbf9ljpYPFx7hs7imqvNcA_RN8_A-jeLbCVqJZ4mobVPI5CRiub5ipNalfyb1cI71UupFsWpshwAE2S8Sb9mw6N2Cadp9zcB55Qb6PC-inS8gBJjuultIoRf7ih_p5eanR3INt3p-bFNhNbbi09JyFWJoiHNkJC-E7q2BWhBLyAuUY8QXbPHaUWzLljRZWLxgjwFYt7gbKmkczRuWUTB4yaUy1gCDy04oZCyyb8UBrWOKIHZro3zM0VglZI3wWsJ7oTOL-VRYUjw7OdRSpWj1kuMQFtxgJ64Myl2f1nj0Tjr5964zCYoqDdI7JN1Cum3qx8TFpQ2u2RF9UnYIqMBVcEJlFoKrYlxZgKqM6gOzCqFLZmn-8-Xtgolulpv77Zv0R3wX8yJ0w6RZqI9WSSIyELBlx3NzQSxAx5aiII5VJ4NsU89cUehe1F-EW54y9ClYMEOcUhQ7SYOqKepNGsq679Gt1rKoww6olOo4yoSeh97NzNzHGFE5E8OCAIlhNcmfIo2MBC8zTmkO3-aCf_i9ia53-n3EyUWbrxGHAFvYapfpsJyAKDqgOdVaqZweDA7arYG5IOpBwo39D2CTixxLrpw8GInnIM7lDox_NovfbyLvcSV0zflst11XgntlisdU49Rt2ubg0XY9jd0uGi7YkYi0FlPD3B-TQaJcgStGG68dF8Ne3qvcg5aWzdO3DhFtcKhCuv-aO281tYp6XSXq_6H7qJgiKTjCaJcDbq_nnH3_jy7RlnYQBjYDCUAQ",
-          "headers": [],
-          "valid": false,
-          "kind": "progressive",
-          "steps": [
-            {
-              "step": "range",
-              "status": 0,
-              "contentType": "",
-              "bytes": 0
-            }
-          ],
-          "reason": "HTTP This operation was aborted"
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "movie:27205",
-          "quality": "1080p",
-          "type": "mkv",
-          "host": "hidden-sunset-305a.gojeca3792.workers.dev/a93ecab64e6c991de9a434a54e8b45683453c0ab14f7c91488326c86fdf11e55c18da52e59865186318453e4df6ee8a9::aa32b50de436b009e6a40aeae04017ea/1398017832/Inception.2010.1080p.10bit.DS4K.BluRay.[Org.DDP5.1-Hindi+DDP5.1-English].ESub.HEVC-The.PunisheR.mkv",
-          "headers": [],
-          "valid": false,
-          "kind": "progressive",
-          "steps": [
-            {
-              "step": "range",
-              "status": 403,
-              "contentType": "text/html;charset=utf-8",
-              "bytes": 295
-            }
-          ],
-          "reason": "HTTP 403"
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "movie:27205",
-          "quality": "1080p",
-          "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2k7eC5ZnazwqB3bO_TVaqUrAdy6WmKerjXu1wz8MByRkTjR-gMq1GkKlQlYYO0muT9Z0F5V1arM48t9UMUWrgToZ_JAorQzacnLwU30M7brZvkz4s2ZNppdqruczt6QrTzhrL_qlyaXrBYIOW5v8L7UnXIzBHD7RJP1_Rw6i7xDJzTyN1XG34T1qROoUO2FJ5WjXjoswGzEz58H61BrkiKdTywZEhunjcLXV92AfUjaBewM0YuZCPvDaQpSJkBHPXi2wtfuq9IgdWaTRR47TTlhcVrNWpQ9x8hyEw21LRvDl_DVgZDKS8DJJPLvZI_Ci45GeQktVATB4s07VhOMp8B4z67sW-PTqVQDXf18-MpskOffgVwZrourZ1KQxX2A9WLsi-u3dVwsCDaMTpPj3imitMwDiDOil7Dr_A7d11T_QH5TDuzOm1aHbp6ad7cF5SQuC8n49w4ObdACQK6Rs2OZ8YVURGBusRo4zXbcZJ46UBYYRG-kaq43Tr1S3PyBkuT98ypKV2EwnX7YRYO5pNeiDxOFr2Pk_Ukzi9ex_lpGYeAlzN3WkpcJUDTtSHZaF3WjS4RKp_OcTXBv0k7B-QTW0RHCA455DH304gAnExR0RmZM3RyHqhinTZBYXhHVcEmDxZJNs_RfeR0EolEYUU2lYF6f-IKVC1pWHe7Ep02MVyIfVQESDp-uL7a4px8P4lY_UmkTPF71lYitcJmU1Tcclt-7pNCxtdeTPmvYQeOghPWhQ000SPlUO1ZkrY4cxN-rDJGKZZDPCsl4LuvtC9XYRZTQpjZAUQnJmDLYR369WwZBuGHnKvGvzj-p6RJzGCWjS9O886oRY8787rkaSYVB2Ek0LzpT3WYO95LBx1c-TbHMxr6dxuZ-8dRo2jAvhpPzhxrI-lsJCGgsmO66LetgXLRZ7W88BNCykUVEt1amRD1wiNUHvlJn6FZrTSqyThjSo1zPPR6etM3tUx1RNc0zP04H0AGgdiIKLBGg2ZXS2SbkbNBI54vC0m-rxVkIsWh5AsbnDkR1Eu7XOZJFZIwg-AWMKve0WbXcaPqHKEBnr_sF2PpQtYQVzADzsbgPiV-MX04Eu4uWcvQIAtAeKWuC1TtoY1EYji6zzd1RAAa_wzuryTYu_wabGXA_0OjXoclvmp4qUJx6jt6TYKNLvWmFieAObg",
+          "host": "video-downloads.googleusercontent.com/ADGPM2l1-ztMKGDnCHHUmGlwOEEmROncKfMqdy4NIxVybWqm1z7y1m3xgPmnEzXJqrTio2tLl0EauwCNyZlRQMyFVieXIPxM9MIpkVbpr9azHR_KU6LIxZxQ_kFyLf_Jrp5FWQ0M0aJNwklXKnxu1CMVdmH8MLjam99kCymi-Aqq8EYJnxzVWVz_77axwkTTlabrAQOi7OLqWYl5t0_hTR-qcKBSYrFEgCzVLk-4iMuc5xS3H9h228i3lCPfJLpLewh3sPvuu_mcYR8wrs_Cb73458MDGjhwQMvBWvIuiW15kBukXrHI_oR4BHX47BRzDN2SBhaLQHGEC9mp4yw1zC7oabUkkS5yCmUeFpejB9BczlovKWmA1rWha7NY6cvvi7--r8HQE7LOt49rBM6gnT4EXrL-sIKgaIWGQEQJsrvIvm5FLD1xiTvSfa_1lAHghU1rWqORlNayMh-HEGhVJonwiDxPxim1V_QywShsLx4t_2ZdXLuTOCTEcM05-rqNGsA_Ocvzb8P4irzuq96cMoQWm8eaBldu7H_cKf3ZOchrBHUhPQu7u7g8haxuaiFltYQGOj6zkOge_DllxBtgaQeoty7_dQ2TfySdP3ykgOfM_l77K6ctvI6srjA7H9L81aXwUdNA6O5Imun6pzmF2yCLTK56SM_fQ7pdSZZfD38nrnNWsejco7Zx5Y5WRgzds8b63ApcBVIvoDqIHMGvBFjts2QllQLPtcYzmm81cCUsoYs6uAl2i_SMmHMNWkNfrGBL93l-4B78ru7wRqvDuYt1xRWcDtOtzzywPQfwac6ys1_5rHXvbTadPLXzI1n8md9XMgsO90GnLU-a-EwcYkho7yBZiNccaytM9pVP6K_u74qzTTicd_vVf0b__FsOfym5gtPWYbHbiHBsNTpOR2nXDgeZIHhSrRNnGgtvEO3mOQYy5sETrScTxH9VZMKaTTo-_EfdGvLB1T8xJE-gB8WUotsksczgdyzZtI4jlNOjKXd_PwNrz4zbLToXjC83RLQ8nrwUQnmLryx8YSHizOxv2oQHcnfhmjWk7yTtsdX2LDn83p3dDdqdZKwN7sZnC2TGchJkkG-_ggWf9OUr2CAVpdfxtAIN_Drxx6qPjjLmULqiyNU58P5fqLDq5f4igxo-Khm6Xgm4s_3SIU_1RfZo0adjk-x1Aw",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1121,17 +1140,18 @@
           "type": "mkv",
           "host": "workers.telegramcdn.workers.dev/3f2e1fb5740536b90109ce4ee700162a11cd1385985eb870190707c737eaa9b502386bdb2a8022d87ee0ecccc15a953e::005b3308a211599b4918776d5b5aa7ec/1398017832/Inception.2010.1080p.10bit.DS4K.BluRay.[Org.DDP5.1-Hindi+DDP5.1-English].ESub.HEVC-The.PunisheR.mkv",
           "headers": [],
-          "valid": false,
+          "valid": true,
           "kind": "progressive",
+          "rangeIgnored": false,
           "steps": [
             {
               "step": "range",
-              "status": 403,
-              "contentType": "text/html;charset=utf-8",
-              "bytes": 295
+              "status": 206,
+              "contentType": "video/x-matroska",
+              "bytes": 262144
             }
           ],
-          "reason": "HTTP 403"
+          "reason": null
         },
         {
           "provider": "ref-castletv",
@@ -1282,7 +1302,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:27205",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1306,7 +1326,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:27205",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1330,7 +1350,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:27205",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1354,7 +1374,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:27205",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1378,7 +1398,7 @@
           "provider": "ref-dahmermovies",
           "title": "movie:27205",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1552,7 +1572,7 @@
           "title": "tv:1399:s1e1",
           "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2n916s57yluqe0SIMlJZDQT765UiwPBSciCMo2krkYcNCUHt_AtSSSlNUqvqaEZhKAqy_PPQPzRNp-QXvPQWdZzsVuXTNBIHbpzEVYLZrHlimWHzWp0QnorenJWbNoQxniSyKkLRzR3yUw3piWJLgRBFIklSmzNaPlVqj1Lp4B3ICdo7xqQGEjFalCWYYcm7RHUw7fZiaaxIiWIZVrQdYEGjhoEQFdRSRpIyIM06Hz55AXTdEYHfikDgmLz3aeMk0u37BTD7PehuCyhCBOTO_su_xIovA",
+          "host": "video-downloads.googleusercontent.com/ADGPM2k6dhS2o6BEd1ZCGVMorogMue4LYVgzqKS6P-sP2SvNgWhcdF5JX2fOLySH4_wAY2OHTE51upV-u7-o11Lc8oVP3tzAYRdszRNliYFwoaECwhjn8Ng6tlY1Pw89LdxpGxAV3MsV2u4SS8wDK1rO9QHXPIHESNLdY1n4sNpO7mQnHS0g7i5l7Fsbvx5Nl8DPJeA7Lnw_P9Q0PejalbvSIjCAcaIKJ-yuIc2lTrYiB_oVyivNEw-j7eEqUjZy2OzHxD4k6KPV5z4U1PKqfR6VnHkxk86cHQ",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1590,28 +1610,8 @@
           "provider": "ref-4khdhub",
           "title": "tv:1399:s1e1",
           "quality": "2160p",
-          "type": "mkv",
-          "host": "dlhubcloud.laper993604546.workers.dev/ac7fa2fad9eb4fd23f5c51ae7abf4d35ce71bd3952949d0ccc269a8735b86839aae0d1d82ec18c6a5df9cf852951eec0::968afa677537cbbb5eb298eefdf6059b/1398017832/Game%20of%20Thrones%20(2011)%20S01E01%202160p%20UHD%20BluRay%20REMUX%20DoVi%20HDR%20[Hindi-Tamil-Telugu-Kannada%20DDP%202.0%20+%20English%20TrueHD%20Atmos%207.1]%20HEVC%20(FraMeSToR-4kHDHUB.com).mkv",
-          "headers": [],
-          "valid": true,
-          "kind": "progressive",
-          "rangeIgnored": false,
-          "steps": [
-            {
-              "step": "range",
-              "status": 206,
-              "contentType": "video/x-matroska",
-              "bytes": 262144
-            }
-          ],
-          "reason": null
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "tv:1399:s1e1",
-          "quality": "2160p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2niXPZtLpPM0l1s9tDQHwU6rrbEq7--hUGf7mEVbt7PJmQ6oSbWZhH4Y7DO5vwAIdrVxyzYGZlrdxOC1PRpx_otOMlZS9d3aRX9JJTJsbUtqu_5IHbIfS8dOXDvBl4u3kQsMR9eb5FJ0L9LHqIkEfxxT6BGcp5XtvpxqAk7KEG9s-4P3Q2R22Hksh5jeLYGKJRoeHoUwk4oeyAYNsBDj5HsUMnUYNNG8JQOEZDSBfUX5JVgLnggmW9AZ6GemBnXrFEYInLyzggQf2wLPE9lPBx3FXZVkQ",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mONM2YN3D775HLHVcAFyZtCe9o48oJBPb2Ov_b66cz7crcidOPiziUeq4YKEqo6bAXYsILMkjcqccj7UtD-pWJucf6XjyHRUGhURNASmqw1xNoCpBFoi1pirC42Fzotsr-GJsPlGrxSVyPxcfEnBRP1pMyS_IfODEpT2MrXhcwR7u3e9Rg6vj42XlFYQ2GGQEcs7qTRWUie9_ZoRlBZEiUp7OGHChB-IPxhj-ZfIBwLbPm6kDq8l1YelW4kQgHG6Qw1QQBWId0DzIBHVdK-h-DX5qIEg",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1624,26 +1624,6 @@
             }
           ],
           "reason": "HTTP This operation was aborted"
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "tv:1399:s1e1",
-          "quality": "2160p",
-          "type": "mkv",
-          "host": "goldmines.server-8.workers.dev/65dc087f11eeb3a3277f3887197b3cc72513f6b6b9d957ed6a16b1b73a6df4bb473172df72fb999535c3558d58914e74::f2b8f862e74b858d4b589dcb0dbac0f1/1398017832/Game%20of%20Thrones%20(2011)%20S01E01%202160p%20UHD%20SDR%20BluRay%20x265%2010bit%20[Hindi-Tamil-Telugu-Kannada%20DDP%202.0%20+%20English%20TrueHD%20Atmos%207.1]%20HEVC%20(SWTYBLZ-4kHDHUB.com).mkv",
-          "headers": [],
-          "valid": true,
-          "kind": "progressive",
-          "rangeIgnored": false,
-          "steps": [
-            {
-              "step": "range",
-              "status": 206,
-              "contentType": "video/x-matroska",
-              "bytes": 262144
-            }
-          ],
-          "reason": null
         },
         {
           "provider": "ref-4khdhub",
@@ -1709,46 +1689,7 @@
           "title": "tv:1399:s1e1",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2k4B6UD6QltIWqobDQYAKMtir1fsXZVqKFtSJTTCIODPfszrOKqydiVRVH3wKOjHCiOqIruJLSqG4QKWCFV6WaeohRZjSct822LlyXCOiLeKhKXZGc6ks4C85lJ8Xey9lqGxNhA37uLLAzI6W3AjHj1O2Lu6kieHbMn4AGWqq6_J0ZqsbwwuOmk3zzoxk7_8HaIH94tLsuWxKiQoA_Xj6sXs-oSbtP-SBDAy59WLG9x91pnxKFWCcvXKYkLoXemsF3p9iK7X26p1CZj-CLBIvnFUXwgnQ",
-          "headers": [],
-          "valid": false,
-          "kind": "progressive",
-          "steps": [
-            {
-              "step": "range",
-              "status": 0,
-              "contentType": "",
-              "bytes": 0
-            }
-          ],
-          "reason": "HTTP This operation was aborted"
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "tv:1399:s1e1",
-          "quality": "1080p",
-          "type": "mkv",
-          "host": "fbxdcn.jaboy16577.workers.dev/9c14f450dfde46128f156a277b1bb1beae579b4cdc4a3763f596de74b2ae9785a68a9147dc5417430d5cea6d9579e625::8b9fa929ff058e50dccbe052d5542d4f/1398017832/Game%20of%20Thrones%20(2011)%20S01E01%201080p%20BluRay%20REMUX%20AVC%20[Hindi-Tamil-Telugu-Kannada%20DDP%202.0%20+%20English%20DTS-HDMA%205.1]%20(FraMeSToR-4kHDHUB.Com).mkv",
-          "headers": [],
-          "valid": true,
-          "kind": "progressive",
-          "rangeIgnored": false,
-          "steps": [
-            {
-              "step": "range",
-              "status": 206,
-              "contentType": "video/x-matroska",
-              "bytes": 262144
-            }
-          ],
-          "reason": null
-        },
-        {
-          "provider": "ref-4khdhub",
-          "title": "tv:1399:s1e1",
-          "quality": "1080p",
-          "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2kAK-NoEx4aLPZrQYKZjLuiD0wcvcBV64YoCFOC7cMRih9iwk41795E7wEzYApi8Qh1hGX8bOYLDJpQQJBGKQ2z_WmBBsdKpywgPWHkbKq7uyFA7Wsp4qODYczBjrxEkFnMlrJGIOQTLcMKZf03kK_NZX-eqABYvLDWgqrvPylbZKHw5UVFKbhMFMfWbNeciD75KH3pOnVFDsva3VO8xKxPzR09x34mBnaKhS8ynzcSPwDyj4V5eb0XZOxC1jAjH5HBogREnyiWqWbR49gjk6UfGAVmUlOkla2sfKCdz0nppfhmwFqxb9cN1H0y2q-Zn26ULNEN2AFP5vU6l7I3iMnXzGtPXqC2BPTiXh3TAugZeopt_slgLkgGvUdW9CBREYS-n-7rR18MnwJsHft4EXDOLVhkbHBw4_Bm4neyXUVpYCBe_hvbbuhhaR27APavWmU4Ykga-lHWZUQyvV4jCQUw5GHjkl2w6A3oHrRZJquH4PrzqmhYwTUPYNgTcV2KZOQwr0tvc5zvhGFADAJnq9gOyzOuNt8lUzDLbTmkBFrJYYizE7Viqm3TbaLfVPXQbW9rj8eBmzKUZmKMmUS1z4IS6rL8j-W74OFHMalD-YX1oGLLv1_t6yiJgtyfhD5DbuWjKg3dSrBcXtohBexMiurOsRlW9t0rVWFVI_1V8mdrsq7-puMawTGzKuMugq5-6zcsjzhXSukb_y_P38MgNNvTl2fQvz-GUKEzUpq888oyyvsKOP3c_dH_Fd2YVw6bKrd5UH6WKB0e-1m45h5mDiPQ1W2qjGZ1qR0h6yGDx_VnFPH5oEMf2rLVGPc0ALvxewaQueFpRNowiX6v5ZqkNhwuopS2LaINIRTfB1XL3GxEfcjQjAofNSM-mnaun8F1YrGacGR6PHosR2GfvyItvu1n_Ej29_DY1pk2otd8K_57AEhwmX1-OVzL66fA2U4C64uRoMuK1oTFnSv9N_-ZUl6zHV328hj6OxxKIjQXVqMBMqjYJMUZHR3TfWUudLZ_BZkBWiEv7u8wJO34hMgYYpTSgE8JquL2XOquy_hR9jIw0fnopK9JxY2wrNoRj4x1hIe1qRYsmXw2rGt86_GErfSGHgbbbd-DlRD4eXTf9EVOdZcBpO2xmapv8KQo8ivGywF4MgxbSVNBzHu0fxRUV01ez7oy-w",
+          "host": "video-downloads.googleusercontent.com/ADGPM2kKmyt17zKBuedq8yx5jQ9WRpawTWFBi7YlGdSc6wFng9ahNHf_9pZp9Ob17qPqmLaGMOzIi41nRqdjeCgeHeYh8_Sw_OU_HX7TJ9rg3CYhhPjuZyoqCJDwuae3vvs7PwyQ8UxCJtdEf1N9ADWUzVpSIpW0okKSBv-F9Zvxv5SN7c_BIf3hGSc6lFdjrWPNyIE0e50gUsRIXbYivAlaFK_BzX9xd9a6PlzeIYHvYDhFgQ97xpN4m9nRgRJ-P__9lhVtlEU2bNsQFPzPupYd6YnWLBXvQY1LZjfFUAq1WR3bypLGetEBxG0wAkD_uAWc8XnATIu6OwZpsOpVwPj9k_1zhaaZtGO2h-MPN8K86h55_kg_PMAp01_FlgFelrl6WJDWioig1DerHSHB2nXMR4sqviiYP--V2fVidKtBOUGJ7mj_GwNc-02YL9u7yVMOmcdJxtVv7Pq58LghBrvQcRq9qSIyHMCSnzxUncFe6Ix709T2JAR0XrFaNfCd24ozw7TGl-zjNye9sNCpZLCqYedwDTsq-md7kXssHk7F4Sw1wCd0cT1IO08cXUKqeGEJPQsoGn1K8ub2tfQ4iM7jIQAq7DhS7EjfS_IR7loFPMp9JSTuBvE-0ipQlHVxa8eLu2_P-4OFAL3R4YMzzIzOY1WQF2xVHrOucM3KHiSH7N8--9EYTcQW0OCaXOBsoxGi7iylaYOGSS1CmVWBUB154fPbogy5C_kYbCtbnxiGPJb_GSdwkteT80G-3mOHESra-_duDR1K28ajuSfGKKSHfVt3IazpqGEPKnHUAWLVMd27LJaOIgTtb_O1x-YSJJhk6p7O0DBWSq8Uave9Klt6SXJYZBIHcIbywS3ZdMnf_Nkp-yQ0H2HzIxGxROOjd947CuaAt8mOpXZjrAJjViTFnVjkTBZvqIrkatTUnNW-WqfsIU-Qqi3422JIQgcnIZaF_Q3ap3fEo56GihCkP_9Wv6D4FnJLZy5VvoqFpILAhMXdRZjsA-nfJMaYmG5BUJTkjN7lJSnSMB-NQnoBE0i1_BMyImHqQmZt8AsrDdJlkD7BfmusbyQU2OgH42NE2t2dQ_38Lom16YcARwW8vt6-Np3FC2eA5YRuumqiQYCRusBfJUvvKFE7nkkvyUiyLm9u8IB_-mwPEdBe667DBDJqaPEmG1Xp_g",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1786,7 +1727,7 @@
           "title": "tv:1399:s1e1",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2n0cGHij6AebCcKvbr6r0AvyIBJj_OwhpXXMcokUymaVv5GEv8a3pj3_SswpkzjHjF8XXu_onFt0cQ16ORdg7Qq6X34Lgh1LUHoFBouk3fuFSXCGyIK7RL2SoWcAdSNhgOjla1ucvxrLuYSPSOYeiJ8Kr8FsWyVWudRx2wc5mKkf8eNdP10pEwVX4ux6GpjZhLFH9s4shbbfXnzM3bJvBWBO3Atk5FT3RO4cJas2XvlYfMsK3alDV23jtD8ceOGsnyh9M-remar4A9jneXzCqsJwNl2qRCCMr0wOZ4sNp5Fsqc2J8WZB3sve2ia1HNJsPzGL5qJXTTxxbgWO6DPtkbo83qrixfCSMcVRCuWEWCr1szmnmIFSnzvQwZNzeLPgSIfPFP1GFrptX7Ojw4MCoc6Eu9uGN1r1rr9xGbhEEeRebRFnd_tac86wWtQLA7bvOgkN9MJvSlM85R8hAIzNctRySUPGHEdv9nSyuSThzMnhkNQS4FaQItHDmM2j4D_CGjoZ4yPFMwL4_FfVQdIoj9ATa5aUQW-nOkt7i66zmtEPKrLsGvkQfqKENV0wdjhSwFeJEbzxk-lkv-I5sE322Yktm8aRPEmtVws_Rmxl9HmLAyQ6vU5TW5Iq7oUTgkVTSTQZpmwA1whTx19FPUGQ4NiAwtF68WY1n-KZD_xqsT6h5aO7dRCFLEfZm_B7AYrentXARjQmSa6tmsstPdK7rEiw0ji57enyCCo25LPAFKml5o_x3bLVfzTXcae-ids88L5ZA1Axxna79_38yz89yKxdr19AQg4EpPQyNttf3YY3FfJinMUQv7fMc3ahP7rwoEUPEiiHHG4A6uGV4eK_O2TCFHF9pgXYAwC0RSp8_VxHusINwXnWUTLsvF4fMRjZ0GhKbVRPtlkqJ80rs51ktrQwGPcG1AuyIdQ9ku93UlY2GPCz6OWFhBT6jyPGxgzQ42fYsfjY_4jpv-5mALzN7TtT6Kf2-XZAPpw4msJ8tHLHJyUuXmhCVCrUQXY1rmQKmllApj8lDmCwxK-GVV2Kmc-pT5QxHC0PpDDWdnZn7CTt0rGdqvuA3d7Z7JynKSI49TOUD0ScS8504dPQrmsT85Jv9V5gCv10XaNeRrm6nmMT5zSjfi7_JYgByzx3OQbUejaGgNI19YXoUJO06hVwVzxPW5NiQ",
+          "host": "video-downloads.googleusercontent.com/ADGPM2m98kanXZ2_oDU6u9K84nzmHKLih0AtXd4XWXaG3mtskCTjjDFQ-tx7ZT2KvaAIJKQoXDPk4Z9WRS4DwryrQ4XBcdNipOnX5o0V2-_3Vco_q89oQsnMuYaW9Mqcd-0UMD1yGLs_-oDn3xMuy6HiK486dAb04TLon8GqZO_MUHvSmyO8Yfm40CyPoWNkWRzjjM7Q3zYMTi4dhA6Luqrr9-xz6AmSPBewaOb7PO8UgCZ46sGR81v5CaT4CRVSJMZzlTaGPAjF9Hc5FMMQ-Pg5GGdsuE7ww0RxjIae0pGREDsVGr2HKUU9XKDZq8sdUiXbJIF4rJX43tn7AvNUn-UwVXTxI8fPzYETKFPKcs_1lzx31z6MiDuQsYg3fvj4fjB067agUuVI8PVrLj94vGNEzjyh6kYxRxaxz877T2TBrL_ChhA7w-q1FmOWWFJy0oAFrf6mniW2J7E2Ho-K9l_vY7HBpplWSj7vcZ09UuU0GDoZQbtLNH_ON4AV6nYkhvp-o53LZ3y_vAlJFfL7pO2Wd1hyQZKMBCdVgwTNrPTvc526x6FOF0WByrA1BRtEnlZmjENgn8MVdnt8_W-ZIkGof1qCp1Twhx1mnzwWiy0FVwEzdAXDYNwm-aJLbIeK7RCHe8WFg_5Z6AsJ0B-pvpiQ1PGY2y09hAYfq7O-Pje-2rDVWBXvnw9M5ubnySSFfdn-9KpAMvB01yWFxyk0jugeCzVaQgC9j4H0twgMms8E6t1s4zHDuXc8dgwpHvp-A08S_oOYiZcf2KrvKCDwLGgTQe9g9qPbCkryawKIJTfCrAeYEtnj2vzjjwF3qbTOlke1YCf-mrxJ3-DopRNmqyk2VPDgeSoWBSRWUbRTtXTcqxeydYiWIYsKtcviS_xgLqfU7yKGDhTUxoQMU5vQNuXlWxVFaIw2j80Y8bALKr74DjEgJ0SdMC1lvYqdSTny1BqEKqmuLyU8iIkX5fhfEQ1MzC7LUuCt3TyB1vLR1X5kFKjq4lCAeGfjYQiz_gCVUMqyHbi3FCvZ4lIhisiB3vMXS4sO2NiqrIq3d2JvPo1sYl7a4Ac9Wuzb1FbXVyoMkRASZ2gfveXKqmr6XDN91FvjtwyUiuOXnrsQiAUvSjEVuN4VobxxhVXR5mz6n0ys9cF9Nx0I-OTyxtJF6fEmKHMz9fNi8cHb1w",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1807,25 +1748,24 @@
           "type": "mkv",
           "host": "drive.hubfilesserver2.workers.dev/0d74af9ce06977d2f55aa660ba41a98e2366df71a61248531d11178511d67e5d269c0475ef2c8216c8560c2dc7ee075e::dbf9a523ddb8a1ab1ea041571cf56329/1398017832/Game%20of%20Thrones%20(2011)%20S01E01%201080p%20BluRay%2010bit%20HEVC%20[Hindi-Tamil-Telugu-Kannada%20DDP%202.0%20+%20English%20TrueHD%20Atmos%207.1]%20x265%20[Absinth-4kHDHUB.Com].mkv",
           "headers": [],
-          "valid": true,
+          "valid": false,
           "kind": "progressive",
-          "rangeIgnored": false,
           "steps": [
             {
               "step": "range",
-              "status": 206,
-              "contentType": "video/x-matroska",
-              "bytes": 262144
+              "status": 403,
+              "contentType": "text/html;charset=utf-8",
+              "bytes": 295
             }
           ],
-          "reason": null
+          "reason": "HTTP 403"
         },
         {
           "provider": "ref-4khdhub",
           "title": "tv:1399:s1e1",
           "quality": "1080p",
           "type": "http",
-          "host": "video-downloads.googleusercontent.com/ADGPM2kK0kP4t0lOF1glr6hlxH3zmVanNERKcVVtmLuqEGzOOoZpUIrYahaNOBXvDYXPO14JO8IBaLIxxeuQUsDkcQ7kou3-Y6zdkcuPFZXF-KOEFp16jgLXdSbXXTcw6WzM5KEFTRPYq6_d5ANqX2GvY7u8vmbx5BYbeH3ogaH9hJlmE35xo8n4ES49Y2GZWUcYhbeVts_7dgmR0Gon0SKfOxhlDsRaGoMNPJGWMbQ-O8mSxmT5S6hPU929f7AjxlYqF2AGOKtK-OCna1CUBigEyRr-DqUSyfDpaqqOR-zbVvvV18Ps2lPuM-nuKAi4CDZ6gTPSbLBxU76vbfp9hqxZlUptBybUeFgcmlSgXR3frjQg2CFFY215O3NNff5Coxje5duYlAvonyYJilIZYu75ryfOM8UBBoUu3slwFu_upbtlZKyEnWvijlX9TwkF6Q1W4xy7a_T-YJEN0Job2jo6coSqUk7je5xY7WN2ph_L9E0ppKHbzeIbQC-t4C2jFhRwQT3f8rHj6f9SLMXvF9TRDP3htrQk3bKJZHcpIaTjA8m5O-eBSDHqWT5iv2iCAhzqTv0ofP5ARWmLzTpLcVI7hrn-BXsV3wd2NN3EWU8Y7aqmxEpsdJvvxRT43kbiahW0DRODNHMBtGlz_BbQeq1WFfUdVmZIhzCLXLzq4dHYiFjN_ranExC_eB-6QdgjoeAe21T_yejvjMaazDgDqAalGUZIg7TF0Azjnh-BEABIYI-ISU9K2rZD0NyUOIDLSym_97QAAG-46L55m6LC0qKq0MHRyXJuhPRVhsE2VBnOocnpEXHXleOHf5--PUR8TGYJakdkQ6MDdu0cWWr--HnJV7YwAZ2JCzgjZTtMDWohMH5xcpS75N5zJ7aJ8dylFbKvC87_WN1W1o6UH-w7ymaRi8EeoX4t7qVzzgX9gvyq_2OOp1wcdy6Ef-ITSAozS1C1jXf7ji55GRJ9vY8tt5gWLaJmM8Enme5BeaiKByYh9rfkVbYb5AMZW8ZT0_Og0W2galpyrQ6vWmgwEjLYfcy8shmuBjHuVAXDWA8B7hMr9-IvEUzdO76Y7yv8u10IUEEbM-MCviLJo3e4M1Nhrkpp3FALf9kboJ_YLQeQKjdbrujoI4jSjh9QVmgYJcmg6UpnmFK215jFWpCPRCMhCXsY38n5vI2jUQ",
+          "host": "video-downloads.googleusercontent.com/ADGPM2muwi1MJtx48ahfivs-h68Fzc3xNUBXnwxeP21MS-df1BLVJOqpSAWdMtqd7XnB_aWTJkPBhZpfBgIFwh5xMRUJR4CC8ClLWFrgMqh4sWdVln8C5jT7wzOY-ozEA35V7-J3XcmqRgC1MH6DeS6gsja_PwwJdOjHXRpHtSaO9FTnZLu4_V1ChVrSwyuEeKhVeEvd5ty7MBtdQGmrmWWYeP-WjI7B4cxKzLzGxaahnkKFLSb9uaycUyY7s-GfKqlVuzb70WOq0wKk3QPWy8MxJIZw5NSpo67Esk8QZB6Cb8OU0yghkc2cfGJ7SvjnbHm-C1mHTt9zfU4TN-p7cRwBGg0fMwUy3HibjhQwAMeIEwZoy5YypoJNJFsSXaF5RAeT4nmcxe4MD6x_TzggSjBeTC5NqCs_TxZ0gVPES6AsTpwb-h5Kb74JUKg59K97kkVqTk46yFkk3cAnNqQmgJ7PRyA5fMre1Sgai89Ig6rjjvbm8JXFkcQC8TvcoSRC39rb2r2_0RktUucYZz8Ov6JiHvgZXHGutL-AmXnaN59Xr_qkX_eCu3aMbAnvxWaAEHYRqXImVHUuHvlzClw8YVHPc-BLLMplcJbfibCndCVvLgKAtlyCHp-lY-b8xBR8mLrfRpl4ATF7xwfuA4NKmKm72T6SV7VWai0mg6YMF9Ny-XbUj6VKKAkLXUntQV7-LvMcoeMAq4iIhHXhLWHtU7ogyBgtFgglS-a2FMHxpxK4E7OcooRv0S7ZU2bOsKrC6w0wbQeuW3uYsEVpNFkZaGPZF9FdjRRpHDsy-5cBpLG_VLLqwRmKwtGnKqqSZTzGa6XSfmqsoPf0bFP0UdMG7atBal9w6Rw-FxvISC_mjq6eKB4r9cNDsayDc_yh7AhPcameSMujDPJ0drhiQhdzPmXZCHjifnQrkfpFAGApYBl2FDklOgsjCtNC3T1qvD2PNSzfeceoOgg2Zahldr5sSyUMemfDnXbbILzGGie7Z7Ddeg1DG1bFC0qwRL96kOy2CdjoxV8d4seGuiE8gvL53UgBpLcOBplpxP27XEn7lStTo1QHIvAboUVg1DUkENdDKgdLczSqCsN6XeLBUHolvdd3sGa4nUFH8Ac78LU6Gyw-vxHAJd-0jDFxlnnhQIUIynu5JUqJ4O_U4esmGpUn8SNt0DnffvlZLg",
           "headers": [],
           "valid": false,
           "kind": "progressive",
@@ -1838,6 +1778,93 @@
             }
           ],
           "reason": "HTTP This operation was aborted"
+        },
+        {
+          "provider": "ref-castletv",
+          "title": "tv:1399:s1e1",
+          "quality": "1080p",
+          "type": "hls",
+          "host": "img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "kind": "hls",
+          "steps": [
+            {
+              "step": "master",
+              "status": 200,
+              "contentType": "application/vnd.apple.mpegurl",
+              "bytes": 111517
+            }
+          ],
+          "reason": "image playlist"
+        },
+        {
+          "provider": "ref-castletv",
+          "title": "tv:1399:s1e1",
+          "quality": "1080p",
+          "type": "hls",
+          "host": "img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/480/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "kind": "hls",
+          "steps": [
+            {
+              "step": "master",
+              "status": 200,
+              "contentType": "application/vnd.apple.mpegurl",
+              "bytes": 109352
+            }
+          ],
+          "reason": "image playlist"
+        },
+        {
+          "provider": "ref-castletv",
+          "title": "tv:1399:s1e1",
+          "quality": "1080p",
+          "type": "hls",
+          "host": "img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "kind": "hls",
+          "steps": [
+            {
+              "step": "master",
+              "status": 200,
+              "contentType": "application/vnd.apple.mpegurl",
+              "bytes": 111517
+            }
+          ],
+          "reason": "image playlist"
         },
         {
           "provider": "ref-castletv",
@@ -1902,6 +1929,35 @@
           "title": "tv:1399:s1e1",
           "quality": "1080p",
           "type": "hls",
+          "host": "img1.fcxmb.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/720/index_266.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "kind": "hls",
+          "steps": [
+            {
+              "step": "master",
+              "status": 200,
+              "contentType": "application/vnd.apple.mpegurl",
+              "bytes": 111517
+            }
+          ],
+          "reason": "image playlist"
+        },
+        {
+          "provider": "ref-castletv",
+          "title": "tv:1399:s1e1",
+          "quality": "1080p",
+          "type": "hls",
           "host": "img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/480/index_287.m3u8",
           "headers": [
             "User-Agent",
@@ -1927,39 +1983,10 @@
           "reason": "image playlist"
         },
         {
-          "provider": "ref-castletv",
-          "title": "tv:1399:s1e1",
-          "quality": "1080p",
-          "type": "hls",
-          "host": "img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/720/index_287.m3u8",
-          "headers": [
-            "User-Agent",
-            "Accept",
-            "Accept-Language",
-            "Accept-Encoding",
-            "Connection",
-            "Sec-Fetch-Dest",
-            "Sec-Fetch-Mode",
-            "Sec-Fetch-Site",
-            "DNT"
-          ],
-          "valid": false,
-          "kind": "hls",
-          "steps": [
-            {
-              "step": "master",
-              "status": 200,
-              "contentType": "application/vnd.apple.mpegurl",
-              "bytes": 111517
-            }
-          ],
-          "reason": "image playlist"
-        },
-        {
           "provider": "ref-dahmermovies",
           "title": "tv:1399:s1e1",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -1983,7 +2010,7 @@
           "provider": "ref-dahmermovies",
           "title": "tv:1399:s1e1",
           "quality": "2160p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",
@@ -2007,7 +2034,7 @@
           "provider": "ref-dahmermovies",
           "title": "tv:1399:s1e1",
           "quality": "1080p",
-          "type": "mkv",
+          "type": "http",
           "host": "p.111477.xyz/bulk",
           "headers": [
             "User-Agent",

@@ -32,25 +32,27 @@ function extractTokenData(html) {
     return { token, expires, playlist };
 }
 
-function parsePlaylist(content, masterUrl, pageApiUrl) {
-    const sources = [];
+/**
+ * The master playlist is the source: it already carries every rendition, so one
+ * URL with `type: 'hls'` is what the player needs. Null when the body has no
+ * STREAM-INF line, i.e. it is not a master.
+ */
+function parseMaster(content, masterUrl, pageApiUrl) {
     const subtitles = [];
-
     for (const line of content.split('\n')) {
-        if (line.startsWith('#EXT-X-MEDIA:TYPE=SUBTITLES')) {
-            const url = line.match(/URI="([^"]+)"/)?.[1];
-            if (!url) continue;
-            subtitles.push({ url, lang: line.match(/NAME="([^"]+)"/)?.[1] ?? 'unknown', format: 'vtt' });
-        }
+        if (!line.startsWith('#EXT-X-MEDIA:TYPE=SUBTITLES')) continue;
+        const url = line.match(/URI="([^"]+)"/)?.[1];
+        if (!url) continue;
+        subtitles.push({ url, lang: line.match(/NAME="([^"]+)"/)?.[1] ?? 'unknown', format: 'vtt' });
     }
 
     let bestResolution = 0;
     for (const match of content.matchAll(/#EXT-X-STREAM-INF:[^\n]*RESOLUTION=\d+x(\d+)/g)) {
         bestResolution = Math.max(bestResolution, parseInt(match[1], 10));
     }
-    if (bestResolution === 0) return { sources, subtitles };
+    if (bestResolution === 0) return null;
 
-    sources.push({
+    return {
         name: `Vixsrc - ${bestResolution}p`,
         url: masterUrl,
         // The master is an HLS playlist on a path without an .m3u8 suffix.
@@ -58,8 +60,7 @@ function parsePlaylist(content, masterUrl, pageApiUrl) {
         quality: `${bestResolution}p`,
         headers: { Referer: pageApiUrl, 'User-Agent': VIXSRC_HEADERS['User-Agent'] },
         subtitles,
-    });
-    return { sources, subtitles };
+    };
 }
 
 export async function getVixsrcStreams(media) {
@@ -95,6 +96,6 @@ export async function getVixsrcStreams(media) {
     });
     if (!playlist.ok) throw new Error(`vixsrc playlist HTTP ${playlist.status}`);
 
-    const { sources } = parsePlaylist(playlist.text, masterUrl, apiUrl);
-    return sources;
+    const source = parseMaster(playlist.text, masterUrl, apiUrl);
+    return source ? [source] : [];
 }
