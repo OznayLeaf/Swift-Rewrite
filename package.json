@@ -18,6 +18,7 @@
     "matrix:web": "node scripts/provider-matrix.mjs web",
     "matrix:allowlist": "node scripts/provider-matrix.mjs allowlist",
     "audit:reference": "node scripts/reference-audit.mjs",
+    "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },
   "dependencies": {

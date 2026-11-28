@@ -62,6 +62,7 @@ npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
 npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
 npm run verify:streams    # fetch every source: HLS master, child playlist, first segment
+npm run playback:web      # play the sources in headless Chromium (hls.js), controls first
 node scripts/android-matrix.mjs   # read the device spike out of logcat -> matrix.android.json
 ```
 

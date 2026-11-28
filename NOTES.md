@@ -46,6 +46,9 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D14** | **The audit rules live in `core/audit.mjs`, imported by `core/build.mjs` and `scripts/reference-audit.mjs`** | Task 3 asked for the reference adapters to be judged "with the same allowlist as core/build.mjs". Two copies of a rule list drift; one shared module cannot. Authored as a pure move: the rebuilt pinned bundle is **byte-identical** to the committed one, which is the proof the extraction changed nothing. `auditRequires` was added because the reference resolvers are CommonJS and the ESM import rule cannot see `require(...)` at all.
 - **D15** | **The browser spike is driven by Playwright installed in the system temp directory, and the reference-adapter measurements use throwaway checkouts under `core/.vendor/`** | Neither is a dependency the app ships or a file the repository tracks. Playwright is what was asked for; `core/out/` stays the only committed build output. The CinePro `dev` checkout and the TMDB-Embed-API checkout are gitignored inputs, used once and reported, never wired into the build.
 - **D16** | **The SubtleLite PBKDF2/HMAC failure is recorded as a defect to fix in Phase 7, not fixed in Phase 0** | On Hermes `PBKDF2` and `HMAC` throw `expected hash wrapped by utils.createHasher`: the shim passes the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher built by `utils.createHasher`. **Fixed** in the reference-adapter task (§4.7): the hashers are passed as hasher objects and the `node-crypto` shim gained `setAutoPadding`. AES-CBC, AES-GCM and SHA-256 work and are fast, so the portable core still loads and every provider still runs; only tulnex's and vidzee's decryption paths would fail. Fixing it now would change the measured Phase 0 artefact after the numbers were taken, and no provider returns sources yet to exercise it. It is the first task of the engine runtime work (§5).
+- **D17** | **The reference app's resolver adapters become first-class providers in the portable core, as `ref-*`** | §4.7: rewritten to ESM + `fetch` (axios, `https`/`http`, `fs`, `path`, `url` and cheerio are gone; `core/adapters/lib/html.js` replaces the four cheerio selectors), wrapped one `BaseProvider` per adapter (`core/providers/reference.js`), registered from `core/adapters/index.js`, and the TMDb lookups replaced by the media object the engine already has. Seven pass the audit and are in the bundle; four are recorded dead with their evidence and left out, because recovering them would mean new site-specific scraping. The `ref-` prefix keeps them apart from CinePro's own `vixsrc`/`Videasy`.
+- **D18** | **Phase 7 needs a native (Kotlin) PBKDF2; AES and HMAC stay in JS** | §4.8 measured every `lite` operation on its own: SHA-256 2 ms, HMAC-SHA512 7 ms, AES-GCM 11 ms, AES-CBC 64 KiB 65 ms — 6-200× under the §16.4 400 ms threshold — while PBKDF2 costs ~89 µs per SHA-256 iteration and ~344 µs per SHA-512 one (5k: 453 ms, 50k: 4.5 s, 100k: 34.4 s). Hermes has no JIT, so this is not a debug-build artefact, and the Phase 0 conclusion that said otherwise rested on a call that threw. Phase 7 exposes native PBKDF2 behind the same `SubtleLite` interface and keeps the pure-JS path for web and Node.
+- **D19** | **The web target plays HLS through hls.js; today only CastleTV and VixSrc are playable there** | §4.8: with hls.js 1.7.4 and both controls playing, `ref-castletv` resolved *and* played 6/6 sources in headless Chromium (0.8-6.1 s) and `ref-vixsrc` played 6/6 when the URL was seeded from the host (the page cannot fetch VixSrc's API itself). StreamFlix resolves but its file is a format error, OneTouchTV's manifest needs a `Referer` that hls.js cannot send, and 4KHDHub/DahmerMovies/VidLink are CORS-blocked or serve an HTML/429 body instead of media. So the web build needs an HLS player module and a per-adapter browser allowlist — not a proxy.
 
 ---
 
@@ -204,9 +207,11 @@ module. Screenshot of this exact run: `docs/phase0-android-spike.png`.
 | SHA-256 digest 1 KiB | 92 ms | 2 ms | 4 ms | under |
 
 The six benchmarks run concurrently (`Promise.all`), so each reported number is the wall
-clock of the whole batch; no single step can be slower than the figure shown. Every step is
-roughly 4× under the threshold on Hermes and 60× under it in Chrome, so the Kotlin crypto
-module is **not** needed.
+clock of the whole batch — and that is the flaw: the batch is dominated by its slowest
+member, so no row says anything about its own operation. **This paragraph is superseded by
+§4.8.** In particular the three `FAILED` rows threw immediately, so their 88-94 ms measured an
+argument check rather than PBKDF2 or HMAC; measured properly, PBKDF2 is 453 ms at 5k and
+34.4 s at 100k on the same device, which is what D18 acts on.
 
 The three failures are a defect in the shim, not a performance problem: `SubtleLite` passes
 the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher created by
@@ -287,14 +292,9 @@ provider layer that has never served a frame is not a proven provider layer.
 `node-crypto` shim's `createDecipheriv` gained `setAutoPadding` (CastleTV calls it). All six
 crypto benches complete on the emulator (`ok: true`); the three Phase 0 failures are gone.
 
-Their *timings* on the emulator read ~34.5 s per operation, identical across six operations
-of wildly different sizes, and identical whether the benches run concurrently or one after
-another. The same shim code in Node (`esbuild` + `import` of
-`core/shims/subtle-lite.ts`) takes **0.9 ms** for a 1 KiB SHA-256 digest, **57 ms** for
-PBKDF2 50k and **2.6 ms** for 64 KiB AES-CBC, so the emulator figure is the environment
-(Hermes x86_64, debug build, Metro attached, no JIT), not the hashers: CastleTV resolves 10
-sources in ~1.0 s on the same device. Re-measuring on a release build is an open Phase 1
-item; it does not affect correctness.
+Their timings were initially misread — six operations all reading ~34.5 s was the bench, not
+the hashers; §4.8 isolates it and records the real per-operation numbers and what they force
+(D18).
 
 **Step 2 — the rewrites.** Every adapter is now plain ESM + `fetch`; the audit in
 `core/audit.mjs` passes for all seven live ones. Endpoints and request order are unchanged.
@@ -405,13 +405,66 @@ with no proxy: CastleTV's stream needs nine headers (User-Agent, Accept, Accept-
 Accept-Encoding, Connection, the three `Sec-Fetch-*` and DNT) and VixSrc's needs `Referer`
 plus `User-Agent`; both played their first frame on the emulator carrying exactly those
 headers, and the host-side verifier fetched the same playlists and segments with them.
+### 4.8 Crypto timing settled; browser playback measured (2026-11-28)
+
+**The 34.5 s was the harness, with one genuine cost behind it.** The bench built all six
+promises in one array literal inside `Promise.all`, so every operation started at the same
+instant. Lite's PBKDF2 blocks the JS thread synchronously, so the other five completions sat in
+the microtask queue behind it and each reported the wall clock of the whole batch. The earlier
+"sequential" attempt changed nothing for the same reason: the array literal had already started
+the work. Each bench is now a thunk created only when its turn comes, with a no-op control and
+PBKDF2 at 5k/50k/100k to check that the cost scales with the work.
+
+Emulator, x86_64, debug build, `subtle: lite` (`core/out/matrix.android.json`, `controls.crypto`):
+
+| Operation | run 1 | run 2 |
+|---|---|---|
+| no-op (harness overhead) | 17 ms | 14 ms |
+| SHA-256 digest 1 KiB | **2 ms** | **3 ms** |
+| HMAC-SHA512 sign 1 KiB | **7 ms** | **6 ms** |
+| AES-GCM encrypt+decrypt 4 KiB | **11 ms** | **13 ms** |
+| AES-CBC encrypt+decrypt 64 KiB | **65 ms** | **66 ms** |
+| PBKDF2 5,000 SHA-256 | 442 ms | 453 ms |
+| PBKDF2 50,000 SHA-256 | 4,415 ms | 4,467 ms |
+| PBKDF2 100,000 SHA-512 | 33,303 ms | 34,431 ms |
+
+SHA-256 PBKDF2 costs 89-90 µs per iteration at both 5k and 50k — perfectly linear, so that is
+real hashing and not overhead — and the 100k row is SHA-512, whose larger blocks cost ~3.9×
+more per iteration. The symmetric operations are 2-66 ms, 6-200× under the §16.4 400 ms
+threshold; PBKDF2 is over the threshold before its first thousand iterations and ~86× over it
+at 100k. Two runs agree within a few percent. The same shim code in
+Node (`esbuild` + `import` of `core/shims/subtle-lite.ts`) takes 0.9 ms for the digest, 57 ms
+for PBKDF2 50k and 2.6 ms for 64 KiB AES-CBC, so Hermes is ~77× slower on PBKDF2 than V8.
+Hermes has no JIT, so a release build will not move this number; only native code will.
+CastleTV needs AES-CBC only (65 ms) and resolves 10 sources in ~1.0 s on the same device, which
+is why nothing looked slow until PBKDF2 was measured on its own.
+
+**Browser playback.** `node scripts/playback-web.mjs` (`playback:web`): hls.js 1.7.4 served
+from a local copy over a loopback origin, headless Chromium, autoplay allowed, controls first so
+a "nothing plays" result cannot be blamed on the harness or the machine.
+
+| Candidate | Result |
+|---|---|
+| control: HLS (mux test stream) through hls.js | **PLAYED**, 979 ms |
+| control: MP4 (MDN flower) | **PLAYED**, 615 ms |
+| `ref-castletv`, resolved *inside the browser*, then played | **6/6 played** (0.8-6.1 s) |
+| `ref-vixsrc`, URL seeded from the host, played in the browser | **6/6 played** (0.2-6.7 s) |
+| `ref-streamflix` | resolves 1 source, but the file is a format error (error 4) |
+| `ref-onetouchtv` | resolves 1 source, hls.js `manifestLoadError` HTTP 403 — the stream needs a `Referer` a page cannot set |
+| `ref-4khdhub` | 0 — resolution is CORS-blocked, and its files are MKV |
+| `ref-dahmermovies`, `ref-vidlink` | 0 — no resolution in the browser; the seeded URLs answer with an HTML page and a 429 body, which `<video>` rejects as error 4 |
+
+Chromium's `canPlayType` answers `maybe` for `application/vnd.apple.mpegurl` but that is not a
+player on this build, so every HLS row above went through hls.js. CastleTV is the one adapter
+that works end to end in a browser with no help; VixSrc needs its API reached from somewhere
+that is not CORS-bound. Recorded as **D19**.
 ---
 
 ## 5. Pending work and deliberate omissions
 
-1. ~~**`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16).~~ Done — fixed and re-measured
-   on the emulator, §4.7. The remaining question is the duration of a `lite` operation on a
-   release build, not its correctness.
+1. ~~**`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16).~~ Done — fixed (§4.7) and then
+   measured per operation (§4.8). PBKDF2 turns out to be far too slow in pure JS, so the
+   open item is now the native module in D18, not the defect.
 2. ~~**`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12).~~ Done
    — three adapters played a first frame on the emulator with `source.headers` applied to the
    manifest and every segment, §4.7. D12 is closed.
@@ -441,5 +494,6 @@ headers, and the host-side verifier fetched the same playlists and segments with
 | Dev build compiles for **all four ABIs** on Windows | pass (§4.4, 232,950,812 B APK, 8m 11s) |
 | Dev build boots on a device and runs the spike | pass (emulator, `docs/phase0-android-spike.png`) |
 | Web build boots in a browser, desktop and phone viewport | pass (1440x900 and 390x844, 0 page errors) |
-| Crypto correct on all six operations | pass after D16 (§4.7). The emulator reports ~34.5 s per operation and Node reports 0.9-57 ms for the same shim code, so the §16.4 threshold is unresolved on a debug/Hermes build and is re-measured in Phase 1 |
+| Browser playback | measured (§4.8): with hls.js, CastleTV plays 6/6 in headless Chromium and VixSrc 6/6 when seeded; the other five cannot play there yet (D19) |
+| Crypto measured per operation against the §16.4 400 ms threshold | measured (§4.8): SHA-256 3 ms, HMAC 6 ms, AES-GCM 13 ms, AES-CBC 66 ms — all pass; PBKDF2 453 ms at 5k and 34.4 s at 100k — fails, so Phase 7 needs native PBKDF2 (D18) |
 | No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle, 3 of them played a frame on the emulator (§4.7) |

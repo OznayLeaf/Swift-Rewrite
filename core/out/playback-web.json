@@ -1,0 +1,322 @@
+{
+  "generatedAt": "2026-11-28T10:24:15.992Z",
+  "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "origin": "http://127.0.0.1:57194",
+  "nativeSupport": {
+    "hls": "maybe",
+    "mp4": "probably",
+    "mkv": "maybe",
+    "webm": "probably"
+  },
+  "hlsJs": "1.7.4",
+  "obtained": [
+    {
+      "id": "movie:550",
+      "provider": "ref-castletv",
+      "sources": 2
+    },
+    {
+      "id": "movie:550",
+      "provider": "ref-streamflix",
+      "sources": 1
+    },
+    {
+      "id": "movie:27205",
+      "provider": "ref-castletv",
+      "sources": 2
+    },
+    {
+      "id": "movie:27205",
+      "provider": "ref-onetouchtv",
+      "sources": 1
+    },
+    {
+      "id": "movie:27205",
+      "provider": "ref-streamflix",
+      "sources": 1
+    },
+    {
+      "id": "tv:1399:s1e1",
+      "provider": "ref-castletv",
+      "sources": 2
+    }
+  ],
+  "results": [
+    {
+      "group": "control",
+      "label": "control: HLS (mux test stream)",
+      "type": "hls",
+      "played": true,
+      "ms": 979,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "control",
+      "label": "control: MP4 (MDN flower)",
+      "type": "mp4",
+      "played": true,
+      "ms": 615,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "movie:550",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 1317,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "movie:550",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 811,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-streamflix",
+      "media": "movie:550",
+      "label": "ref-streamflix Auto",
+      "type": "mkv",
+      "played": false,
+      "ms": 33,
+      "reason": "video error 4 (MEDIA_ELEMENT_ERROR: Format error)"
+    },
+    {
+      "group": "browser-obtained",
+      "media": "movie:550",
+      "providers": [
+        {
+          "id": "ref-castletv",
+          "sources": 10
+        },
+        {
+          "id": "ref-streamflix",
+          "sources": 1
+        }
+      ]
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "movie:27205",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 6115,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "movie:27205",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 928,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-onetouchtv",
+      "media": "movie:27205",
+      "label": "ref-onetouchtv Auto",
+      "type": "hls",
+      "played": false,
+      "ms": 1255,
+      "reason": "hls.js networkError/manifestLoadError HTTP 403"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-streamflix",
+      "media": "movie:27205",
+      "label": "ref-streamflix Auto",
+      "type": "mkv",
+      "played": false,
+      "ms": 31,
+      "reason": "video error 4 (MEDIA_ELEMENT_ERROR: Format error)"
+    },
+    {
+      "group": "browser-obtained",
+      "media": "movie:27205",
+      "providers": [
+        {
+          "id": "ref-castletv",
+          "sources": 4
+        },
+        {
+          "id": "ref-onetouchtv",
+          "sources": 1
+        },
+        {
+          "id": "ref-streamflix",
+          "sources": 1
+        }
+      ]
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "tv:1399:s1e1",
+      "label": "ref-castletv 1080p",
+      "type": "hls",
+      "played": true,
+      "ms": 1351,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-resolved",
+      "provider": "ref-castletv",
+      "media": "tv:1399:s1e1",
+      "label": "ref-castletv 1080p",
+      "type": "hls",
+      "played": true,
+      "ms": 1419,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "browser-obtained",
+      "media": "tv:1399:s1e1",
+      "providers": [
+        {
+          "id": "ref-castletv",
+          "sources": 4
+        }
+      ]
+    },
+    {
+      "group": "seeded",
+      "label": "ref-4khdhub 2160p",
+      "type": "http",
+      "played": false,
+      "ms": 2850,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 217,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-dahmermovies 2160p",
+      "type": "http",
+      "played": false,
+      "ms": 167,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-streamflix Auto",
+      "type": "mkv",
+      "played": false,
+      "ms": 28,
+      "reason": "video error 4 (MEDIA_ELEMENT_ERROR: Format error)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vidlink 720p",
+      "type": "mp4",
+      "played": false,
+      "ms": 205,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vixsrc 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 2521,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-castletv 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 207,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-dahmermovies 2160p",
+      "type": "http",
+      "played": false,
+      "ms": 52,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-streamflix Auto",
+      "type": "mkv",
+      "played": false,
+      "ms": 1404,
+      "reason": "video error 4 (MEDIA_ELEMENT_ERROR: Format error)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vidlink 1080p",
+      "type": "mp4",
+      "played": false,
+      "ms": 65,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vixsrc 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 1993,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-4khdhub 2160p",
+      "type": "http",
+      "played": false,
+      "ms": 2354,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-castletv 1080p",
+      "type": "hls",
+      "played": true,
+      "ms": 1345,
+      "reason": "decoded a frame (loadeddata)"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-dahmermovies 2160p",
+      "type": "http",
+      "played": false,
+      "ms": 53,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vidlink 2160p",
+      "type": "mp4",
+      "played": false,
+      "ms": 64,
+      "reason": "video error 4"
+    },
+    {
+      "group": "seeded",
+      "label": "ref-vixsrc 720p",
+      "type": "hls",
+      "played": true,
+      "ms": 6698,
+      "reason": "decoded a frame (loadeddata)"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:49:31.949Z",
+  "generatedAt": "2026-11-28T10:30:10.115Z",
   "platform": "android",
   "runtime": "Hermes (Android emulator), debug build over Metro",
   "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
@@ -8,38 +8,50 @@
     "subtle": "lite",
     "crypto": [
       {
-        "name": "PBKDF2 50000 SHA-256",
-        "ms": 34576,
+        "name": "no-op (harness overhead)",
+        "ms": 14,
+        "ok": true,
+        "detail": "ok"
+      },
+      {
+        "name": "SHA-256 digest 1 KiB",
+        "ms": 3,
         "ok": true,
         "detail": "32 bytes"
       },
       {
-        "name": "PBKDF2 100000 SHA-512",
-        "ms": 34575,
+        "name": "HMAC SHA-512 sign 1 KiB",
+        "ms": 6,
         "ok": true,
-        "detail": "32 bytes"
+        "detail": "64 bytes"
       },
       {
         "name": "AES-CBC encrypt+decrypt 64 KiB",
-        "ms": 34581,
+        "ms": 66,
         "ok": true,
         "detail": "65552 bytes ciphertext"
       },
       {
         "name": "AES-GCM encrypt+decrypt 4 KiB",
-        "ms": 34579,
+        "ms": 13,
         "ok": true,
         "detail": "4112 bytes ciphertext"
       },
       {
-        "name": "HMAC SHA-512 sign 1 KiB",
-        "ms": 34578,
+        "name": "PBKDF2 5000 SHA-256",
+        "ms": 453,
         "ok": true,
-        "detail": "64 bytes"
+        "detail": "32 bytes"
       },
       {
-        "name": "SHA-256 digest 1 KiB",
-        "ms": 34578,
+        "name": "PBKDF2 50000 SHA-256",
+        "ms": 4467,
+        "ok": true,
+        "detail": "32 bytes"
+      },
+      {
+        "name": "PBKDF2 100000 SHA-512",
+        "ms": 34431,
         "ok": true,
         "detail": "32 bytes"
       }
@@ -110,7 +122,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1033,
+          "ms": 1198,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -142,7 +154,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 2047,
+          "ms": 1231,
           "errorClass": null,
           "error": "PROVIDER_ERROR: fetch failed: javax.net.ssl.SSLHandshakeException: connection closed",
           "diagnostics": [
@@ -159,7 +171,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 698,
+          "ms": 630,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
           "diagnostics": [
@@ -176,7 +188,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 555,
+          "ms": 411,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -193,7 +205,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 7183,
+          "ms": 2560,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -208,7 +220,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 765,
+          "ms": 878,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -225,9 +237,9 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 567,
-          "errorClass": null,
-          "error": "no sources",
+          "ms": 8015,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
           "diagnostics": [],
           "sources": 0,
           "subtitles": 0,
@@ -240,7 +252,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 821,
+          "ms": 1133,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -257,7 +269,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8016,
+          "ms": 8020,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -272,7 +284,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8012,
+          "ms": 8014,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -287,7 +299,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1986,
+          "ms": 1993,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -302,7 +314,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 790,
+          "ms": 1288,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -319,7 +331,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 942,
+          "ms": 1232,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -336,7 +348,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1486,
+          "ms": 1697,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -353,7 +365,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 7986,
+          "ms": 6589,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -397,7 +409,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 2215,
+          "ms": 2734,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -451,7 +463,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 1060,
+          "ms": 1565,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -466,28 +478,28 @@
           "sample": [
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "1080p",
               "streamable": true,
               "needsHeaders": true
@@ -500,7 +512,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 693,
+          "ms": 595,
           "errorClass": null,
           "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
           "diagnostics": [
@@ -517,7 +529,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 1785,
+          "ms": 2179,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -542,7 +554,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 1372,
+          "ms": 1562,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -581,7 +593,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 1475,
+          "ms": 1633,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -643,7 +655,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 597,
+          "ms": 680,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -675,7 +687,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 850,
+          "ms": 855,
           "errorClass": null,
           "error": "PROVIDER_ERROR: fetch failed: javax.net.ssl.SSLHandshakeException: connection closed",
           "diagnostics": [
@@ -692,11 +704,11 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 353,
+          "ms": 514,
           "errorClass": null,
-          "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 404",
           "diagnostics": [
-            "PROVIDER_ERROR: Icefy: API request failed with status 500"
+            "PROVIDER_ERROR: Icefy: API request failed with status 404"
           ],
           "sources": 0,
           "subtitles": 0,
@@ -709,10 +721,12 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8014,
-          "errorClass": "timeout",
-          "error": "timed out after 8000 ms",
-          "diagnostics": [],
+          "ms": 195,
+          "errorClass": null,
+          "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
+          "diagnostics": [
+            "PROVIDER_ERROR: Peachify: all peachify servers returned no sources"
+          ],
           "sources": 0,
           "subtitles": 0,
           "headers": [],
@@ -724,7 +738,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1975,
+          "ms": 1891,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -739,7 +753,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 420,
+          "ms": 332,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -756,9 +770,9 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 242,
-          "errorClass": null,
-          "error": "no sources",
+          "ms": 8025,
+          "errorClass": "timeout",
+          "error": "timed out after 8000 ms",
           "diagnostics": [],
           "sources": 0,
           "subtitles": 0,
@@ -771,7 +785,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 588,
+          "ms": 520,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -788,7 +802,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8018,
+          "ms": 8019,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -818,7 +832,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 1359,
+          "ms": 1294,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -833,7 +847,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 579,
+          "ms": 587,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -850,7 +864,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 601,
+          "ms": 521,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -867,7 +881,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 853,
+          "ms": 938,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -884,7 +898,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 5242,
+          "ms": 5217,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -900,7 +914,7 @@
               "needsHeaders": false
             },
             {
-              "host": "frosty-star-a866.xatem334794489.workers.dev",
+              "host": "files.dolic45578.workers.dev",
               "type": "mkv",
               "quality": "2160p",
               "streamable": true,
@@ -914,7 +928,7 @@
               "needsHeaders": false
             },
             {
-              "host": "spring-resonance-3bff.watacoy4847661.workers.dev",
+              "host": "lively-cherry-e664.xinasic6966974.workers.dev",
               "type": "mkv",
               "quality": "2160p",
               "streamable": true,
@@ -928,12 +942,12 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 1723,
+          "ms": 1555,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
           "sources": 4,
-          "subtitles": 2,
+          "subtitles": 1,
           "headers": [
             "accept",
             "accept-encoding",
@@ -982,7 +996,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 615,
+          "ms": 949,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -997,28 +1011,28 @@
           "sample": [
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
@@ -1031,7 +1045,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 6463,
+          "ms": 1096,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1057,7 +1071,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 52,
+          "ms": 34,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1082,7 +1096,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 911,
+          "ms": 892,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1121,7 +1135,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 999,
+          "ms": 959,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1183,7 +1197,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 671,
+          "ms": 580,
           "errorClass": null,
           "error": "PROVIDER_ERROR: CineSu: Stream URL is not accessible",
           "diagnostics": [
@@ -1230,11 +1244,11 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 514,
+          "ms": 360,
           "errorClass": null,
-          "error": "PROVIDER_ERROR: Icefy: API request failed with status 404",
+          "error": "PROVIDER_ERROR: Icefy: API request failed with status 500",
           "diagnostics": [
-            "PROVIDER_ERROR: Icefy: API request failed with status 404"
+            "PROVIDER_ERROR: Icefy: API request failed with status 500"
           ],
           "sources": 0,
           "subtitles": 0,
@@ -1247,7 +1261,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 193,
+          "ms": 197,
           "errorClass": null,
           "error": "PROVIDER_ERROR: Peachify: all peachify servers returned no sources",
           "diagnostics": [
@@ -1264,7 +1278,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 3395,
+          "ms": 3221,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -1279,7 +1293,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 339,
+          "ms": 381,
           "errorClass": null,
           "error": "PROVIDER_ERROR: MafiaEmbed: Failed to retrieve session cookie",
           "diagnostics": [
@@ -1296,7 +1310,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 184,
+          "ms": 207,
           "errorClass": null,
           "error": "no sources",
           "diagnostics": [],
@@ -1311,7 +1325,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 402,
+          "ms": 454,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidApi: HTTP error: 404",
           "diagnostics": [
@@ -1343,7 +1357,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 8017,
+          "ms": 8016,
           "errorClass": "timeout",
           "error": "timed out after 8000 ms",
           "diagnostics": [],
@@ -1358,7 +1372,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 531,
+          "ms": 517,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidRock: Failed to fetch page",
           "diagnostics": [
@@ -1375,7 +1389,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 519,
+          "ms": 446,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidSrc: Invalid or expired token. Note that VidSrc blocks all kinds of VPN IPs, so if you are using one, try disabling it and see if that helps.",
           "diagnostics": [
@@ -1392,7 +1406,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 479,
+          "ms": 453,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VidZee: Failed to fetch decryption key",
           "diagnostics": [
@@ -1409,7 +1423,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 918,
+          "ms": 3197,
           "errorClass": null,
           "error": "PROVIDER_ERROR: VixSrc: Failed to fetch playlist",
           "diagnostics": [
@@ -1425,15 +1439,44 @@
           "name": "4KHDHub",
           "enabled": true,
           "supported": true,
-          "ok": false,
-          "ms": 8011,
-          "errorClass": "timeout",
-          "error": "timed out after 8000 ms",
+          "ok": true,
+          "ms": 7010,
+          "errorClass": null,
+          "error": null,
           "diagnostics": [],
-          "sources": 0,
+          "sources": 10,
           "subtitles": 0,
           "headers": [],
-          "sample": []
+          "sample": [
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "still-recipe-8ec8.pibigoj4497600.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "video-downloads.googleusercontent.com",
+              "type": "http",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            },
+            {
+              "host": "netflix.fakegij908.workers.dev",
+              "type": "mkv",
+              "quality": "2160p",
+              "streamable": true,
+              "needsHeaders": false
+            }
+          ]
         },
         {
           "id": "ref-castletv",
@@ -1441,11 +1484,11 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 4433,
+          "ms": 4445,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
-          "sources": 5,
+          "sources": 3,
           "subtitles": 3,
           "headers": [
             "accept",
@@ -1460,20 +1503,6 @@
           ],
           "sample": [
             {
-              "host": "img1.fcxmb.com",
-              "type": "hls",
-              "quality": "1080p",
-              "streamable": true,
-              "needsHeaders": true
-            },
-            {
-              "host": "img1.hscow.com",
-              "type": "hls",
-              "quality": "1080p",
-              "streamable": true,
-              "needsHeaders": true
-            },
-            {
               "host": "img1.hscow.com",
               "type": "hls",
               "quality": "1080p",
@@ -1482,6 +1511,13 @@
             },
             {
               "host": "img1.fcxmb.com",
+              "type": "hls",
+              "quality": "1080p",
+              "streamable": true,
+              "needsHeaders": true
+            },
+            {
+              "host": "img1.hscow.com",
               "type": "hls",
               "quality": "1080p",
               "streamable": true,
@@ -1495,7 +1531,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 6643,
+          "ms": 6859,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1510,21 +1546,21 @@
           "sample": [
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "2160p",
               "streamable": true,
               "needsHeaders": true
             },
             {
               "host": "p.111477.xyz",
-              "type": "mkv",
+              "type": "http",
               "quality": "1080p",
               "streamable": true,
               "needsHeaders": true
@@ -1537,7 +1573,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 200,
+          "ms": 208,
           "errorClass": null,
           "error": "PROVIDER_ERROR: OneTouchTV: no sources returned",
           "diagnostics": [
@@ -1554,7 +1590,7 @@
           "enabled": true,
           "supported": true,
           "ok": false,
-          "ms": 3420,
+          "ms": 3220,
           "errorClass": null,
           "error": "PROVIDER_ERROR: StreamFlix: no sources returned",
           "diagnostics": [
@@ -1571,7 +1607,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 860,
+          "ms": 788,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1617,7 +1653,7 @@
           "enabled": true,
           "supported": true,
           "ok": true,
-          "ms": 3376,
+          "ms": 3204,
           "errorClass": null,
           "error": null,
           "diagnostics": [],
@@ -1643,6 +1679,6 @@
   "summary": {
     "providers": 24,
     "withSources": 7,
-    "bestMs": 52
+    "bestMs": 34
   }
 }

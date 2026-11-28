@@ -79,7 +79,13 @@ async function runCryptoBench(): Promise<BenchResult[]> {
         return out;
     };
 
-    const pbkdf2 = (iterations: number, hash: string) =>
+    // Every bench is a thunk: it must start only when it is its turn. Building the
+    // promises first (which `Promise.all([...])` and an array literal both do)
+    // starts all of them at once, and because lite's PBKDF2 blocks the JS thread
+    // synchronously, every other completion queues behind it and reports the batch
+    // wall clock. That is the only reason six different operations all read
+    // 34.5 s on the emulator — the numbers said nothing about the hashers.
+    const pbkdf2 = (iterations: number, hash: string) => () =>
         timed(`PBKDF2 ${iterations} ${hash}`, async () => {
             const base = await subtle.importKey('raw', enc('swift'), { name: 'PBKDF2' }, false, ['deriveKey']);
             const derived = await subtle.deriveKey(
@@ -93,7 +99,10 @@ async function runCryptoBench(): Promise<BenchResult[]> {
             return `${raw.length} bytes`;
         });
 
-    const aes = timed('AES-CBC encrypt+decrypt 64 KiB', async () => {
+    const noop = () => timed('no-op (harness overhead)', async () => 'ok');
+
+    const aes = () =>
+        timed('AES-CBC encrypt+decrypt 64 KiB', async () => {
         const key = await subtle.importKey('raw', bytes(32), { name: 'AES-CBC' }, false, ['encrypt', 'decrypt']);
         const iv = bytes(16);
         const plain = bytes(64 * 1024);
@@ -103,7 +112,8 @@ async function runCryptoBench(): Promise<BenchResult[]> {
         return `${cipher.byteLength} bytes ciphertext`;
     });
 
-    const aesGcm = timed('AES-GCM encrypt+decrypt 4 KiB', async () => {
+    const aesGcm = () =>
+        timed('AES-GCM encrypt+decrypt 4 KiB', async () => {
         const key = await subtle.importKey('raw', bytes(32), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
         const iv = bytes(12);
         const plain = bytes(4096);
@@ -113,24 +123,36 @@ async function runCryptoBench(): Promise<BenchResult[]> {
         return `${cipher.byteLength} bytes ciphertext`;
     });
 
-    const hmac = timed('HMAC SHA-512 sign 1 KiB', async () => {
+    const hmac = () =>
+        timed('HMAC SHA-512 sign 1 KiB', async () => {
         const key = await subtle.importKey('raw', bytes(32), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
         const signature = await subtle.sign('HMAC', key, bytes(1024));
         return `${signature.byteLength} bytes`;
     });
 
-    const digest = timed('SHA-256 digest 1 KiB', async () => {
+    const digest = () =>
+        timed('SHA-256 digest 1 KiB', async () => {
         const out = await subtle.digest('SHA-256', bytes(1024));
         return `${out.byteLength} bytes`;
     });
 
-    // Sequential on purpose. Lite's hashers are pure JS, so a 100k-iteration
-    // PBKDF2 blocks the JS thread: run in parallel (Promise.all) every other
-    // bench resolves behind that block and reports the block's duration, which
-    // is what made six different operations all read 34.7 s on the emulator.
+    // Cheap first, PBKDF2 last: the run takes as long as the slowest hasher, and
+    // 5k/50k/100k side by side show whether the cost really scales with iterations.
+    const order = [
+        noop,
+        digest,
+        hmac,
+        aes,
+        aesGcm,
+        pbkdf2(5000, 'SHA-256'),
+        pbkdf2(50000, 'SHA-256'),
+        pbkdf2(100000, 'SHA-512'),
+    ];
     const benches: BenchResult[] = [];
-    for (const bench of [pbkdf2(50000, 'SHA-256'), pbkdf2(100000, 'SHA-512'), aes, aesGcm, hmac, digest]) {
-        benches.push(await bench);
+    for (const bench of order) {
+        benches.push(await bench());
+        // Let the screen paint between measurements.
+        await new Promise((resolve) => setTimeout(resolve, 16));
     }
     return benches;
 }
