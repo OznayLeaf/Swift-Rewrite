@@ -18,6 +18,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 
+// Audit rules live in core/audit.mjs so the reference-adapter audit
+// (scripts/reference-audit.mjs) is judged by exactly the same allowlist.
+import { auditImports as auditSource } from './audit.mjs';
+
 const CORE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(CORE_DIR, '..');
 const VENDOR_DIR = path.join(CORE_DIR, '.vendor', 'core');
@@ -29,24 +33,6 @@ const CINEPRO_COMMIT = '98ba005f75d2675877774f5a676b3bc1c4150c27';
 const FRAMEWORK_RANGE = '^1.1.19';
 
 const log = (...args) => console.log('[core]', ...args);
-
-/** Imports a portable provider may use. Anything else fails the audit. */
-const ALLOWED_BARE = new Set(['@omss/framework', 'crypto', 'crypto-js', 'cheerio/slim']);
-
-/** Node-only or server-only surface that must never reach the bundle. */
-const BANNED = [
-    { rule: 'fs', re: /from\s+['"](node:)?fs(\/promises)?['"]/ },
-    { rule: 'net/tls/dns', re: /from\s+['"](node:)?(net|tls|dns|http|https|http2)['"]/ },
-    { rule: 'child_process', re: /from\s+['"](node:)?child_process['"]|require\(['"]child_process['"]\)/ },
-    { rule: 'worker_threads', re: /worker_threads/ },
-    { rule: 'zlib/stream/os/path/vm', re: /from\s+['"](node:)?(zlib|stream|os|path|vm|cluster|dgram)['"]/ },
-    { rule: 'dotenv', re: /from\s+['"]dotenv['"]/ },
-    { rule: 'fastify', re: /from\s+['"]fastify['"]|@fastify\// },
-    { rule: 'ioredis', re: /from\s+['"]ioredis['"]/ },
-    { rule: 'cheerio (full)', re: /from\s+['"]cheerio['"]/ },
-    { rule: 'browser automation', re: /puppeteer|playwright|selenium|jsdom/i },
-    { rule: 'native addon', re: /\.node['"]|node-gyp|binding\.gyp/ },
-];
 
 async function listFiles(dir) {
     const out = [];
@@ -88,18 +74,7 @@ async function ensureVendor() {
 }
 
 function auditImports(source, file) {
-    const reasons = [];
-    const importRe = /(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/g;
-    for (const match of source.matchAll(importRe)) {
-        const specifier = match[1];
-        if (specifier.startsWith('.') || specifier.startsWith('/')) continue;
-        if (ALLOWED_BARE.has(specifier)) continue;
-        reasons.push(`imports '${specifier}' in ${path.relative(VENDOR_DIR, file)}`);
-    }
-    for (const { rule, re } of BANNED) {
-        if (re.test(source)) reasons.push(`${rule} in ${path.relative(VENDOR_DIR, file)}`);
-    }
-    return reasons;
+    return auditSource(source, path.relative(VENDOR_DIR, file));
 }
 
 async function discoverProviders() {

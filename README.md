@@ -16,15 +16,32 @@ Rust + Slint app as read-only material.
 
 ## Status
 
-**Phase 0** (scaffold + engine feasibility spike). The app currently shows one
-diagnostic screen; the shell, pages and player arrive in later phases. See
-`NOTES.md` for the measured spike results and every decision.
+**Phase 0** (scaffold + engine feasibility spike) is complete and measured on Node,
+headless Chromium and the Android emulator. The app currently shows one diagnostic
+screen; the shell, pages and player arrive in later phases. See `NOTES.md` for the
+spike results and every decision.
 
 ## Requirements
 
 - Node 24, npm 11
 - Android SDK + an emulator or device (for the Android target)
 - No global Expo CLI: use `npx expo`
+
+### Windows
+
+The New Architecture's C++ object paths can exceed the 260-character limit. The fix is
+committed as a config plugin (`plugins/withAndroidCmakeVersion.js`), which pins CMake
+3.31.6 for Android builds on Windows; `android/` stays generated and survives
+`prebuild --clean`. It needs two things from the machine, both already the default on
+Windows 11:
+
+1. **Long paths enabled** — `LongPathsEnabled = 1` under
+   `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`.
+2. **CMake 3.31.6 in the SDK** — `sdkmanager "cmake;3.31.6"` (it ships ninja 1.12.1;
+the SDK's default CMake 3.22.1 ships ninja 1.10.2, which is not long-path aware).
+
+Root cause and measurements: `NOTES.md` 4.4. macOS and Linux are unaffected and are
+not pinned to that CMake.
 
 ## Commands
 
@@ -41,6 +58,7 @@ npm run core              # build the portable CinePro core into core/out/
 npm run matrix:node       # provider matrix in Node (unrestricted baseline)
 npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
 npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
+npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
 ```
 
 `npm run core` vendors CinePro at the pinned commit into `core/.vendor/`
@@ -58,10 +76,13 @@ index.ts                  entry -> registerRootComponent(App)
 src/app/App.tsx           root component (Phase 1: Shell)
 src/engine/               spike runner + Phase 0 screen
 core/build.mjs            vendor -> audit -> shim -> bundle
+core/audit.mjs            the portability allowlist shared by both audits
 core/shims/               @omss/framework, crypto and globals replacements
-core/out/                 generated bundle, manifest, matrices, allowlist
-scripts/                  provider matrix harness
+core/out/                 generated bundle, manifest, matrices, allowlist, audits
+plugins/                  config plugins applied during prebuild
+scripts/                  provider matrix + reference resolver audit
 reference/                the original app (read-only)
+docs/                     screenshots used as evidence in NOTES.md
 ```
 
 ## Credentials

@@ -16,7 +16,8 @@
     "matrix": "node scripts/provider-matrix.mjs all",
     "matrix:node": "node scripts/provider-matrix.mjs node",
     "matrix:web": "node scripts/provider-matrix.mjs web",
-    "matrix:allowlist": "node scripts/provider-matrix.mjs allowlist"
+    "matrix:allowlist": "node scripts/provider-matrix.mjs allowlist",
+    "audit:reference": "node scripts/reference-audit.mjs"
   },
   "dependencies": {
     "@noble/ciphers": "^2.4.0",

@@ -31,6 +31,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         favicon: './assets/images/favicon.png',
     },
     plugins: [
+        // Windows only: newer CMake/ninja so arm64 object paths fit (NOTES.md 4.4).
+        './plugins/withAndroidCmakeVersion',
         [
             'expo-splash-screen',
             {

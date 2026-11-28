@@ -1,0 +1,171 @@
+{
+  "generatedAt": "2026-11-28T08:44:13.878Z",
+  "allowlist": "core/audit.mjs (ALLOWED_BARE + BANNED, same as core/build.mjs)",
+  "files": [
+    {
+      "file": "eval.cjs",
+      "bytes": 8737,
+      "esmReasons": [],
+      "cjsReasons": [
+        "requires 'node:path' in eval.cjs",
+        "requires 'node:fs' in eval.cjs"
+      ],
+      "pass": false
+    },
+    {
+      "file": "index.cjs",
+      "bytes": 39403,
+      "esmReasons": [],
+      "cjsReasons": [],
+      "pass": true
+    }
+  ],
+  "adapters": [
+    {
+      "id": "castletv",
+      "module": "../.vendor/tmdb-embed-api/providers/castletv.js",
+      "exportName": "getCastletvStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/castletv.js",
+      "audit": {
+        "state": "pass",
+        "reasons": []
+      }
+    },
+    {
+      "id": "4khdhub",
+      "module": "../.vendor/tmdb-embed-api/providers/4khdhub.js",
+      "exportName": "get4KHDHubStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/4khdhub.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'https' in 4khdhub",
+          "requires 'http' in 4khdhub",
+          "requires 'url' in 4khdhub",
+          "requires 'cheerio' in 4khdhub",
+          "requires 'fs' in 4khdhub",
+          "requires 'path' in 4khdhub"
+        ]
+      }
+    },
+    {
+      "id": "hdghartv",
+      "module": "../.vendor/tmdb-embed-api/providers/hdghartv.js",
+      "exportName": "getHdghartvStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/hdghartv.js",
+      "audit": {
+        "state": "pass",
+        "reasons": []
+      }
+    },
+    {
+      "id": "dahmermovies",
+      "module": "../.vendor/tmdb-embed-api/providers/dahmermovies.js",
+      "exportName": "getDahmermoviesStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/dahmermovies.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'axios' in dahmermovies"
+        ]
+      }
+    },
+    {
+      "id": "vixsrc",
+      "module": "../.vendor/tmdb-embed-api/providers/vixsrc.js",
+      "exportName": "getVixsrcStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/vixsrc.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'axios' in vixsrc"
+        ]
+      }
+    },
+    {
+      "id": "vidlink",
+      "module": "../.vendor/tmdb-embed-api/providers/vidlink.js",
+      "exportName": "getVidlinkStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/vidlink.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'axios' in vidlink"
+        ]
+      }
+    },
+    {
+      "id": "videasy",
+      "module": "../.vendor/tmdb-embed-api/providers/videasy.js",
+      "exportName": "getVideasyStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/videasy.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'axios' in videasy"
+        ]
+      }
+    },
+    {
+      "id": "onetouchtv",
+      "module": "../.vendor/tmdb-embed-api/providers/onetouchtv.js",
+      "exportName": "getOnetouchtvStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/onetouchtv.js",
+      "audit": {
+        "state": "pass",
+        "reasons": []
+      }
+    },
+    {
+      "id": "streamflix",
+      "module": "../.vendor/tmdb-embed-api/providers/streamflix.js",
+      "exportName": "getStreamflixStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/streamflix.js",
+      "audit": {
+        "state": "fail",
+        "reasons": [
+          "requires 'axios' in streamflix"
+        ]
+      }
+    },
+    {
+      "id": "vaplayer",
+      "module": "../.vendor/tmdb-embed-api/providers/vaplayer.js",
+      "exportName": "getVaplayerStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/vaplayer.js",
+      "audit": {
+        "state": "pass",
+        "reasons": []
+      }
+    },
+    {
+      "id": "zxcstreams",
+      "module": "../.vendor/tmdb-embed-api/providers/zxcstreams.js",
+      "exportName": "getZxcstreamsStreams",
+      "implementationPresent": true,
+      "path": "core/.vendor/tmdb-embed-api/providers/zxcstreams.js",
+      "audit": {
+        "state": "pass",
+        "reasons": []
+      }
+    }
+  ],
+  "summary": {
+    "committedFiles": 2,
+    "filesPassing": 1,
+    "adaptersRegistered": 11,
+    "adaptersWithImplementation": 11,
+    "adaptersAuditable": 11,
+    "adaptersPassing": 5
+  }
+}

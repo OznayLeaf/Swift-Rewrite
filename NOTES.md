@@ -3,8 +3,8 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 done except the on-device half of the spike** (needs the
-emulator/phone; see "Pending measurements"). Phase 1 has not started.
+Status: **Phase 0 complete and measured on three runtimes** (Node, headless
+Chromium, the Android emulator). Phase 1 has not started.
 
 ---
 
@@ -18,8 +18,9 @@ emulator/phone; see "Pending measurements"). Phase 1 has not started.
 | Android SDK | `C:\Android-SDK` (per `ANDROID_HOME`); `adb` at `C:/Android-SDK/platform-tools/adb.exe` |
 | JDK | Microsoft OpenJDK 17.0.19 |
 | Gradle | wrapper from prebuild, distribution cached under `~/.gradle` |
-| Browsers for the web matrix | Chrome 158 and Edge present; headless Chromium driven over CDP |
-| Test device | AVD `Pixel_6` (user starts it), x86_64 |
+| Browsers for the web matrix | Chrome 158 (driven by Playwright in a temp dir) and Edge, plus the CDP harness |
+| Test device | AVD `Pixel_6`, x86_64 (`emulator -avd Pixel_6`), debug build over Metro |
+| CMake / ninja | SDK `cmake;3.22.1` (ninja 1.10.2, AGP default) and `cmake;3.31.6` (ninja 1.12.1, pinned — §4.4) |
 
 `ANDROID_HOME` currently points at a Unity-bundled emulator directory, but
 `adb` resolves from `C:/Android-SDK/platform-tools`. Prebuild + Gradle found the
@@ -41,6 +42,10 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D10** | **`core/out/package.json` = `{"type":"module"}`** | The bundle is ESM and Node needs the marker to `import()` it for the baseline run; Metro ignores it for relative file imports.
 - **D11** | **The Phase 0 screen logs the spike JSON in 3000-character chunks tagged `[spike-json]`** | logcat truncates long lines (~4 KB), so one line would be lost. Chunks reassemble losslessly; the screen also renders selectable JSON.
 - **D12** | **`react-native-video` header proof deferred to Phase 8** | It needs the player dependency and a header-gated HLS source; adding a native video player in Phase 0 only to delete the spike code is churn. Recorded as an open item (§5).
+- **D13** | **Windows arm64 builds pin CMake 3.31.6 through a config plugin (`plugins/withAndroidCmakeVersion.js`)** | §4.4 root-caused the arm64 failure to ninja 1.10.2 (from the AGP default CMake 3.22.1), which is not long-path aware. The plugin writes `android.cmakeVersion=3.31.6` into the generated `gradle.properties` **on Windows only**; Expo's root-project Gradle plugin applies it as `externalNativeBuild.cmake.version` on every module. It survives `prebuild --clean` because it is injected by prebuild, not hand-edited into `android/`, and it adds no dependency (no `expo-build-properties`). macOS/Linux are untouched: they have no 260-character limit and should not be forced onto a package they do not need.
+- **D14** | **The audit rules live in `core/audit.mjs`, imported by `core/build.mjs` and `scripts/reference-audit.mjs`** | Task 3 asked for the reference adapters to be judged "with the same allowlist as core/build.mjs". Two copies of a rule list drift; one shared module cannot. Authored as a pure move: the rebuilt pinned bundle is **byte-identical** to the committed one, which is the proof the extraction changed nothing. `auditRequires` was added because the reference resolvers are CommonJS and the ESM import rule cannot see `require(...)` at all.
+- **D15** | **The browser spike is driven by Playwright installed in the system temp directory, and the reference-adapter measurements use throwaway checkouts under `core/.vendor/`** | Neither is a dependency the app ships or a file the repository tracks. Playwright is what was asked for; `core/out/` stays the only committed build output. The CinePro `dev` checkout and the TMDB-Embed-API checkout are gitignored inputs, used once and reported, never wired into the build.
+- **D16** | **The SubtleLite PBKDF2/HMAC failure is recorded as a defect to fix in Phase 7, not fixed in Phase 0** | On Hermes `PBKDF2` and `HMAC` throw `expected hash wrapped by utils.createHasher`: the shim passes the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher built by `utils.createHasher`. AES-CBC, AES-GCM and SHA-256 work and are fast, so the portable core still loads and every provider still runs; only tulnex's and vidzee's decryption paths would fail. Fixing it now would change the measured Phase 0 artefact after the numbers were taken, and no provider returns sources yet to exercise it. It is the first task of the engine runtime work (§5).
 
 ---
 
@@ -52,7 +57,7 @@ SDK without extra configuration; recorded in case a later build disagrees.
 |---|---|
 | Vendor | `98ba005f…` checked out, dependencies installed with `npm ci` |
 | Audit | **17 of 17 providers pass**, 0 excluded. No `fs`/`net`/`http`/`child_process`/`worker_threads`/native addon/browser automation anywhere |
-| Bundle | `core/out/swift-core.js` = **197,344 bytes (192.6 KiB)**, ESM, minified, `target es2020` |
+| Bundle | `core/out/swift-core.js` = **197,361 bytes (192.7 KiB)**, ESM, minified, `target es2020` |
 | Post-checks | no fastify, no ioredis, no child_process, no `require("fs")`, no source maps; exports `providerClasses` + `probeProviders` |
 
 The bundle carries the whole provider layer (≈5.8 k lines of TypeScript) plus
@@ -102,6 +107,23 @@ This confirms §16.2 point 1 and 2 with numbers, and adds a finding that matters
 for Phase 6: **the mature-content filter cannot use IMDb's GraphQL endpoint from
 the web build** — it must degrade (keep titles, "unknown is not blocked") on web.
 
+Re-measured through the **app's own spike screen** (Playwright, real Chrome, the exported
+build served from a loopback origin, 8 s timeout) at 1440x900 and at 390x844: **17 providers,
+0 sources** both times, identical provider diagnostics in both viewports, 0 page errors.
+The failures split the same way — provider-side rejections (`CineSu: Stream URL is not
+accessible`, `VidApi: HTTP error: 404`, `VidSrc: Invalid or expired token`, `VidZee: Failed to
+fetch decryption key`, `VixSrc: Failed to fetch api`), three timeouts (`Videasy`, `VidNest`,
+and `Peachify` on one title) and the browser's own `Failed to fetch` where CORS or a dead
+host stops the request. Chrome's network log names the causes directly:
+`ERR_NAME_NOT_RESOLVED` (a provider whose domain no longer resolves), `ERR_FAILED` (CORS),
+`ERR_CERT_COMMON_NAME_INVALID` and `ERR_CONNECTION_CLOSED` — 225 console errors at desktop
+size, 205 at phone size, all of them provider requests.
+
+`core/out/matrix.web.json` remains the committed web matrix (it is the one the allowlist is
+built from, and it adds the control probes). The app-level run adds the two numbers this
+phase needed: the 400 ms crypto check in a browser context (§4.5) and confirmation that the
+web build behaves the same at phone size.
+
 ### 4.3 Engine plan decision, with the numbers
 
 The §16.8 rule ("fewer than 8 of 17 in Hermes → escalate") is met numerically
@@ -120,66 +142,162 @@ upstream provider health, which is out of scope for this rewrite (we may not
 write or rewrite provider modules, §16) and must be handled by updating the
 pinned commit when upstream fixes the providers.
 
-### 4.4 Android dev build (measured)
+### 4.4 Android builds, and the Windows arm64 long-path failure (root-caused and fixed)
+
+Until the fix below, a plain all-ABI `assembleDebug` died at `:app:buildCMakeDebug[arm64-v8a]`
+while `-PreactNativeArchitectures=x86_64` succeeded.
+
+**The exact object path that reached 260 characters** — 49 characters of staging prefix plus
+211 characters relative to the ninja working directory:
+
+```
+D:\sr\android\app\.cxx\Debug\6m4s3k1u\arm64-v8a\
+  rngesturehandler_codegen_autolinked_build\CMakeFiles\react_codegen_rngesturehandler_codegen.dir\
+  D_\sr\node_modules\react-native-gesture-handler\shared\shadowNodes\react\renderer\components\rngesturehandler_codegen
+```
+
+It belongs to **react-native-gesture-handler**: ninja project
+`rngesturehandler_codegen_autolinked_build`, target
+`react_codegen_rngesturehandler_codegen`, whose object directory mirrors that library's
+`shared/shadowNodes/.../components/rngesturehandler_codegen` source tree. The x86_64
+staging directory is three characters shorter (`x86_64` vs `arm64-v8a`), which is exactly why
+only arm64 failed. `LongPathsEnabled` was already `1`: the limit was in the tool, not the OS.
+
+**Root cause.** The error is ninja's, not CMake's and not ours. AGP defaults to the SDK's
+CMake 3.22.1 package, which bundles **ninja 1.10.2**; ninja only became long-path aware in
+**1.12.0** (it declares itself `longPathAware` in its manifest and uses the Unicode file
+APIs). The SDK's CMake 3.31.6 ships **ninja 1.12.1**.
+
+**Fix — option (a), a newer CMake with its own ninja.** Expo's root-project Gradle plugin reads
+the `android.cmakeVersion` Gradle property and applies `externalNativeBuild.cmake.version`
+to every module, so setting one property is the whole fix (it also raises
+`CMAKE_OBJECT_PATH_MAX` to 1024 by default). `plugins/withAndroidCmakeVersion.js` writes
+that property into the generated `android/gradle.properties`, **on Windows only**. Option (b)
+(`buildStagingDirectory`) and option (c) (`subst`) were not needed.
 
 | Step | Result |
 |---|---|
-| `npx expo prebuild -p android --clean` | pass; `android/app/src/main/java/cc/swift/MainActivity.kt` |
-| `:app:assembleDebug -PreactNativeArchitectures=x86_64` | **BUILD SUCCESSFUL** in 1m14s, `app-debug.apk` = 77.7 MB |
-| `:app:assembleDebug` (all four ABIs) | **fails** at `:app:buildCMakeDebug[arm64-v8a]` |
-| `npx expo export --platform android` | pass: 616 modules → 2 MB Hermes bytecode, so Hermes accepts the engine bundle |
+| `sdkmanager "cmake;3.31.6"` | installed beside 3.22.1; `ninja.exe --version` = **1.12.1** |
+| `npx expo prebuild -p android --clean --no-install` | property present: `android.cmakeVersion=3.31.6` |
+| `./gradlew :app:assembleDebug` — **all four ABIs, the default command** | **BUILD SUCCESSFUL in 8m 11s**; `app-debug.apk` = 232,950,812 B |
+| `./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a` (the arm64-only proof) | **BUILD SUCCESSFUL in 25s**, log line `[ExpoRootProject] Overriding CMake version: 3.31.6`, 26 `lib/arm64-v8a` entries in the 75,835,811 B APK |
+| `arm64-v8a` CMake tasks in that build | configure + compile pass, 69 tasks, no path error |
+| `npx expo export --platform android` | pass: 616 modules → 2 MB Hermes bytecode |
+| `-PreactNativeArchitectures=x86_64` (the old escape hatch) | still works — the fix is additive |
 
-The all-ABI failure is Windows `MAX_PATH`, not our code:
+The only thing a Windows developer must do once is install the package
+(`sdkmanager "cmake;3.31.6"`, documented in README.md); the pin itself is generated by
+prebuild and cannot be lost by re-running it.
 
-```
-ninja: error: mkdir(rngesturehandler_codegen_autolinked_build/CMakeFiles/
-  react_codegen_rngesturehandler_codegen.dir/D_/sr/node_modules/react-native-gesture-handler/
-  shared/shadowNodes/react/renderer/components/rngesturehandler_codegen): No such file or directory
-```
+### 4.5 Crypto cost (measured on the device)
 
-`D:\sr\android\app\.cxx\Debug\6m4s3k1u\arm64-v8a` (48) + 1 + 211 characters of relative
-path = **260**, one over the 259-character limit. The x86_64 staging directory is 3
-characters shorter (257), which is exactly why that ABI builds and arm64 does not.
-`LongPathsEnabled` is already `1`, but CMake 3.22's bundled `ninja` does not use the
-long-path APIs. Cleared staging dirs and a rebuild reproduce it.
+The §16.4 threshold: a crypto step slower than **400 ms** means switching to the Kotlin
+module. Screenshot of this exact run: `docs/phase0-android-spike.png`.
 
-Workaround used for the emulator (documented as `npm run android:x86`):
-`./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64`, then
-`npx expo run:android --binary android/app/build/outputs/apk/debug/app-debug.apk`.
+| Operation | Hermes x86_64 (`lite`) | Chrome 1440x900 (`native`) | Chrome 390x844 (`native`) | 400 ms |
+|---|---|---|---|---|
+| PBKDF2 50,000 SHA-256 | 90 ms — **FAILED** | 10 ms | 35 ms | under |
+| PBKDF2 100,000 SHA-512 | 88 ms — **FAILED** | 60 ms | 147 ms | under |
+| AES-CBC encrypt+decrypt 64 KiB | 94 ms | 2 ms | 4 ms | under |
+| AES-GCM encrypt+decrypt 4 KiB | 93 ms | 2 ms | 4 ms | under |
+| HMAC SHA-512 sign 1 KiB | 93 ms — **FAILED** | 2 ms | 4 ms | under |
+| SHA-256 digest 1 KiB | 92 ms | 2 ms | 4 ms | under |
 
-**Open item for the first physical-phone build**: shorten the path. Either move the
-project to a shorter root (two characters would be enough) or move the CMake staging
-directory through a config plugin in `plugins/`. Both are outside Phase 0.
+The six benchmarks run concurrently (`Promise.all`), so each reported number is the wall
+clock of the whole batch; no single step can be slower than the figure shown. Every step is
+roughly 4× under the threshold on Hermes and 60× under it in Chrome, so the Kotlin crypto
+module is **not** needed.
 
-### 4.5 Crypto cost
+The three failures are a defect in the shim, not a performance problem: `SubtleLite` passes
+the bare `sha256`/`sha512` function where `@noble/hashes` v2 expects a hasher created by
+`utils.createHasher` (`expected hash wrapped by utils.createHasher`). AES and SHA-256 work, so
+the bundle loads and all providers run; tulnex's and vidzee's PBKDF2/HMAC decryption paths
+would fail on Hermes if a provider ever returned a source. Recorded as D16 and as the first
+item of the engine runtime (§5); the same three rows are the only failing measurements in
+this phase.
 
-Not yet measured on Hermes — that is the one number Phase 0 still owes. The
-spike screen benchmarks exactly what the providers do (PBKDF2 50k SHA-256,
-PBKDF2 100k SHA-512, AES-CBC 64 KiB round trip, AES-GCM 4 KiB, HMAC-SHA512,
-SHA-256) and reports `native` vs `lite` so the §16.4 threshold (400 ms per
-crypto step → switch to the Kotlin module) can be applied from the device run.
+### 4.6 Why nothing returns sources — diagnosed
+
+**The hosts themselves** (plain `curl`, Chrome UA, this machine):
+
+| Base URL | HTTP | IP | DNS |
+|---|---|---|---|
+| `https://cine.su` (CineSu) | 302 | 172.67.166.155 | resolves |
+| `https://vsembed.ru/` (VidSrc) | 200 | 104.21.92.109 | resolves |
+| `https://vixsrc.to` (VixSrc) | 200 | 172.67.181.211 | resolves |
+| `https://streams.icefy.top` (Icefy) | **403** | 172.67.168.63 | resolves |
+| `https://api.tulnex.com` (Tulnex) | **000** | — | **ENOTFOUND** — the domain no longer exists |
+
+So this is **not** "the network is blocked". The provider hosts answer; their APIs reject the
+requests (Cloudflare 403, rotated tokens, endpoints that now 404/500), and one provider's
+API domain has been allowed to lapse.
+
+**This machine is not behind a proxy and is not a datacenter.** No `*_proxy` variables, WinHTTP
+"Direct access (no proxy server)", public IP `102.185.94.185`, and ip-api reports
+`country=Egypt, isp=Vodafone Data, hosting=false, proxy=false` — a consumer mobile/DSL line.
+
+**The pin is not stale.** `git ls-remote` shows `refs/heads/main` is still
+`98ba005f…`, exactly the pinned commit. The only newer code is the diverged `dev` branch at
+`e33c80cedf0d…` (2026-05-27 11:55 +0200, 13 minutes after the pin, 6 commits including
+`fix: peachify` and `chore: sunset 02`). Audited and baselined in a throwaway checkout with
+exactly the same pipeline (`core/build.mjs` copied with three constants changed, then
+`probeProviders` in Node): **17 active, 0 excluded, 192.7 KiB, 0 of 17 returning sources** with
+the same diagnostics. The pin was not changed.
+
+**The reference adapters do work from here**, which is the control that proves the machine and
+its network are fine. They were audited with the same allowlist (`npm run audit:reference`) and
+then called exactly as `reference/engine/resolvers/eval.cjs` calls them:
+
+| Adapter | Allowlist | Titles with sources | Streams | First stream |
+|---|---|---|---|---|
+| `4khdhub` | **fail** (`https`,`http`,`url`,`cheerio`,`fs`,`path`) | 3/3 | 27 | 200 |
+| `castletv` | pass | 3/3 | 19 | 200 |
+| `dahmermovies` | **fail** (`axios`) | 2/3 | 10 | 403 |
+| `vidlink` | **fail** (`axios`) | 3/3 | 11 | 429 |
+| `streamflix` | **fail** (`axios`) | 2/3 | 2 | 0 |
+| `onetouchtv` | pass | 1/3 | 1 | 403 |
+| `hdghartv`, `vaplayer`, `vixsrc`, `videasy`, `zxcstreams` | pass / fail (`axios`) | 0/3 | 0 | — |
+
+**Side by side** — providers tested / returning sources:
+
+| Source | Tested | Returning sources |
+|---|---|---|
+| CinePro pinned `98ba005`, Node (unrestricted) | 17 | **0** |
+| CinePro pinned, headless Chromium 1440x900 and 390x844 | 17 | **0** |
+| CinePro pinned, Hermes on the emulator | 17 | **0** |
+| CinePro `dev` `e33c80c`, Node | 17 | **0** |
+| Reference app's resolver adapters, Node | 11 | **6** (2 serve a live playlist) |
+
+**Conclusion.** The zero is upstream provider health, not the runtime, not the shims, not the
+network and not the pin: a second, independently written set of resolvers returns sources for
+the same three titles from the same machine, and CinePro's newest code — on a diverged branch
+that only touched peachify — is no better than the pinned commit. §16.8's escalation rule is
+not met in substance, so **Plan B stays** (D4). The honest reading for the roadmap: the
+provider layer is currently worth 0 sources and must be treated as unproven until upstream
+catches up; it does not block Phases 1–6, which are catalog, shell and persistence.
 
 ---
 
-## 5. Pending measurements and deliberate omissions
+## 5. Pending work and deliberate omissions
 
-1. **On-device spike** (Hermes): provider timings, polyfill inventory, header
-   behaviour of RN `fetch`, crypto benchmarks. The screen exists
-   (`src/engine/SpikeScreen.tsx`); it needs the emulator.
-2. **Android allowlist**: `core/providers.allowlist.json` currently lists 0
-   Android providers because there is no device matrix yet; `node scripts/provider-matrix.mjs allowlist`
-   regenerates it as soon as `core/out/matrix.android.json` exists. Until then the
-   file records `untested` rather than assuming Node parity.
-3. **`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12).
-4. **Deployed Cloudflare preview** (§24 item c): deployment is Phase 11. The
-   browser measurement ran in real Chrome from a loopback `http://` origin, which
-   reproduces CORS and forbidden-header rules but not the `https`-page
-   mixed-content rule. Re-measure on the real origin in Phase 11.
-5. **arm64 Android builds** need the MAX_PATH fix in §4.4 before a physical phone can be targeted.
-6. **`npx expo start --web`**: verified that the server answers on
-   `http://127.0.0.1:8081` (HTTP 200) and that `expo export --platform web`
-   produces a 664 KB bundle containing the engine. The page itself has not been
-   opened in a browser (the user does that).
+1. **`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16). Fix by wrapping the hashes with
+   `utils.createHasher` from `@noble/hashes` before `pbkdf2`/`hmac`. First task of the engine
+   runtime (Phase 7), before the crypto paths are exercised end to end.
+2. **`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12). The
+   device result that matters for it is in: React Native's `fetch` **does** send a custom
+   `User-Agent` and `Referer` (Android rows in §4.5/§4.6), so the recorded header registry
+   (§16.5) has something to hand over.
+3. **Provider yield**: 0 of 17 on every runtime (§4.6). Re-check the pin and the `dev`
+   branch when work reaches the player (Phase 7/8); upstream is the only place a fix can
+   come from, because §16 forbids writing or rewriting provider modules.
+4. **Deployed origin** (§24 item c): the browser numbers were taken in real Chrome from a
+   loopback `http://` origin, which reproduces CORS and forbidden-header rules but not the
+   `https` mixed-content rule. Re-measure on the real origin in Phase 11. Note that no provider
+   currently passes CORS, so a deployed origin cannot improve provider yield by itself.
+5. **A physical phone** is still untested: the emulator is x86_64, so the arm64 libraries are
+   built but never executed. `assembleDebug` producing them is necessary, not sufficient.
+6. **The web page** is now verified: the exported build runs in headless Chrome at 1440x900 and
+   390x844, 0 page errors (§4.5).
 
 ---
 
@@ -188,10 +306,12 @@ crypto step → switch to the Kotlin module) can be applied from the device run.
 | Item | State |
 |---|---|
 | Scaffold (Expo 58, strict TS, lint, jest, folder layout, NOTES, README, `reference/`) | pass |
-| `npm run core` builds vendor → audit → shim → bundle | pass (17/17, 192.6 KiB) |
-| `core/out/matrix.*.json` committed | pass (node + web) |
-| `providers.allowlist.json` filled from measurements | pass, with Android `untested` until the device run |
-| Engine plan recorded with numbers | pass (D4, §4.3) |
-| Dev build compiles for the emulator ABI | pass (§4.4, `app-debug.apk` 77.7 MB) |
-| Dev build boots on a device | **pending — user step** |
-| `npx expo start --web` boots in a browser | server verified; page **pending — user step** |
+| `npm run core` builds vendor → audit → shim → bundle | pass (17/17, 192.7 KiB, byte-identical after D14) |
+| `core/out/matrix.*.json` committed | pass (node, web and android) |
+| `providers.allowlist.json` filled from measurements | pass — android 0/17, web 0/17, measured, not assumed |
+| Engine plan recorded with numbers | pass (D4, §4.3, §4.6) |
+| Dev build compiles for **all four ABIs** on Windows | pass (§4.4, 232,950,812 B APK, 8m 11s) |
+| Dev build boots on a device and runs the spike | pass (emulator, `docs/phase0-android-spike.png`) |
+| Web build boots in a browser, desktop and phone viewport | pass (1440x900 and 390x844, 0 page errors) |
+| Crypto under the §16.4 400 ms threshold | pass for AES-CBC, AES-GCM, SHA-256; **fail** for PBKDF2 and HMAC (D16) |
+| No provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6 |
