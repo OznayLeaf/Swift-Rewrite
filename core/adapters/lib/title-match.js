@@ -183,7 +183,14 @@ export function findBestMatch(query, candidates, options) {
 
     const top = ranked[0];
     if (!top) {
-        return { best: null, score: 0, breakdown: {}, matchedOn: '', reason: 'no candidates returned by search', ranked };
+        return {
+            best: null,
+            score: 0,
+            breakdown: {},
+            matchedOn: '',
+            reason: 'no candidates returned by search',
+            ranked,
+        };
     }
 
     const passed = top.score >= threshold;
@@ -194,7 +201,14 @@ export function findBestMatch(query, candidates, options) {
     if (!passed) {
         return { best: null, score: top.score, breakdown: top.breakdown, matchedOn: top.matchedOn, reason, ranked };
     }
-    return { best: top.candidate, score: top.score, breakdown: top.breakdown, matchedOn: top.matchedOn, reason, ranked };
+    return {
+        best: top.candidate,
+        score: top.score,
+        breakdown: top.breakdown,
+        matchedOn: top.matchedOn,
+        reason,
+        ranked,
+    };
 }
 
 /** Tries each title variant in order and keeps the best scoring match. */

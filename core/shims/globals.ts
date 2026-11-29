@@ -39,11 +39,9 @@ function base64Decode(encoded: string): string {
 
 export const Buffer = (host.Buffer as typeof BufferPolyfill | undefined) ?? BufferPolyfill;
 
-export const TextEncoder =
-    (host.TextEncoder as typeof Utf8TextEncoder | undefined) ?? Utf8TextEncoder;
+export const TextEncoder = (host.TextEncoder as typeof Utf8TextEncoder | undefined) ?? Utf8TextEncoder;
 
-export const TextDecoder =
-    (host.TextDecoder as typeof Utf8TextDecoder | undefined) ?? Utf8TextDecoder;
+export const TextDecoder = (host.TextDecoder as typeof Utf8TextDecoder | undefined) ?? Utf8TextDecoder;
 
 export const atob = (host.atob as ((encoded: string) => string) | undefined) ?? base64Decode;
 

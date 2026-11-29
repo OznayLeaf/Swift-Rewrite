@@ -1,0 +1,273 @@
+import {
+    extensionType,
+    isImageUri,
+    needsCors,
+    parsePlaylist,
+    rankSources,
+    sniffKind,
+    sourceScore,
+    validateSource,
+    webPlayability,
+    type ByteFetch,
+    type ByteResponse,
+    type StreamLike,
+} from '../src/engine/validator';
+
+const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+function response(body: string | Uint8Array, status = 200, contentType = ''): ByteResponse {
+    const bytes = typeof body === 'string' ? bytesOf(body) : body;
+    return { status, contentType, bytes, ok: status >= 200 && status < 300 };
+}
+
+/** Answers by exact URL; anything unmatched is a 404, like a real host. */
+function fakeFetch(routes: Record<string, ByteResponse | ((url: string) => ByteResponse)>): ByteFetch {
+    return async (url) => {
+        const route = routes[url];
+        if (!route) return response('not found', 404, 'text/plain');
+        return typeof route === 'function' ? route(url) : route;
+    };
+}
+
+const MASTER = `#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+low/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080
+high/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160
+uhd/index.m3u8
+`;
+
+const MEDIA = `#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXTINF:6.0,
+seg0.ts
+`;
+
+const IMAGE_PLAYLIST = `#EXTM3U
+#EXTINF:2.0,
+thumb1.jpg
+#EXTINF:2.0,
+thumb2.jpg
+`;
+
+const host = 'https://cdn.example.test';
+
+describe('parsePlaylist', () => {
+    it('reads variants, heights and bandwidths from a master', () => {
+        const parsed = parsePlaylist(MASTER);
+        expect(parsed.isMaster).toBe(true);
+        expect(parsed.variants.map((variant) => variant.height)).toEqual([360, 1080, 2160]);
+        expect(parsed.variants[0]?.uri).toBe('low/index.m3u8');
+        expect(parsed.segments).toEqual([]);
+    });
+
+    it('reads segments, keys and the image-only flag from a media playlist', () => {
+        const encrypted = parsePlaylist(`#EXTM3U
+#EXT-X-KEY:METHOD=AES-128,URI="key.bin"
+#EXTINF:6.0,
+seg0.ts
+seg1.ts
+`);
+        expect(encrypted.isMaster).toBe(false);
+        expect(encrypted.segments).toEqual(['seg0.ts', 'seg1.ts']);
+        expect(encrypted.keys).toEqual(['key.bin']);
+        expect(encrypted.encrypted).toBe(true);
+        expect(encrypted.imagesOnly).toBe(false);
+    });
+
+    it('flags a playlist whose segments are all images (CastleTV non-english titles)', () => {
+        expect(parsePlaylist(IMAGE_PLAYLIST).imagesOnly).toBe(true);
+        expect(isImageUri('thumb1.jpg')).toBe(true);
+        expect(isImageUri('thumb1.jpg?x=1')).toBe(true);
+        expect(isImageUri('seg0.ts')).toBe(false);
+    });
+
+    it('treats CRLF playlists the same as LF ones', () => {
+        expect(parsePlaylist(MASTER.replace(/\n/g, '\r\n')).variants).toHaveLength(3);
+    });
+});
+
+describe('sniffKind', () => {
+    it('identifies a playlist, HTML, JSON, an empty body and media', () => {
+        expect(sniffKind(bytesOf('#EXTM3U\n'))).toBe('playlist');
+        expect(sniffKind(bytesOf('  <!doctype html>'))).toBe('html');
+        expect(sniffKind(bytesOf('{"message":""}'))).toBe('json');
+        expect(sniffKind(new Uint8Array())).toBe('empty');
+        expect(sniffKind(new Uint8Array([0x47, 0x40, 0x11, 0x10]))).toBe('media');
+    });
+
+    it('ignores a UTF-8 BOM before the playlist tag', () => {
+        expect(sniffKind(bytesOf('\uFEFF#EXTM3U\n'))).toBe('playlist');
+    });
+});
+
+describe('validateSource', () => {
+    const masterUrl = `${host}/master.m3u8`;
+    const source: StreamLike = { url: masterUrl, type: 'hls', quality: '1080p' };
+
+    it('accepts a master -> child -> first segment chain and reports the heights', async () => {
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MASTER, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/index.m3u8`]: response(MEDIA, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/seg0.ts`]: response(new Uint8Array([0x47, 0x40, 0x11, 0x10])),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(true);
+        expect(validation.kind).toBe('hls');
+        expect(validation.heights).toEqual([2160, 1080, 360]);
+        expect(validation.steps.map((step) => step.step)).toEqual(['master', 'child', 'segment']);
+        // 2160p is above the 1080p ceiling the reference engine used.
+        expect(validation.steps[1]?.url).toBe('cdn.example.test/high/index.m3u8');
+    });
+
+    it('rejects an image-only playlist with a named reason', async () => {
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MEDIA.replace('seg0.ts', 'thumb.jpg')),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(false);
+        expect(validation.imagesOnly).toBe(true);
+        expect(validation.reason).toBe('image playlist');
+    });
+
+    it('names the phase when the child playlist is refused (403)', async () => {
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MASTER),
+            [`${host}/high/index.m3u8`]: response('{"message":""}', 403, 'application/json'),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('child playlist HTTP 403');
+        expect(validation.steps.map((step) => step.step)).toEqual(['master', 'child']);
+    });
+
+    it('rejects an HTML page served as a master', async () => {
+        const validation = await validateSource(
+            source,
+            fakeFetch({ [masterUrl]: response('<!doctype html><title>no</title>') }),
+        );
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('master is an HTML page');
+    });
+
+    it('reports a timeout as the reason instead of throwing', async () => {
+        const validation = await validateSource(source, async () => ({
+            status: 0,
+            contentType: '',
+            bytes: new Uint8Array(),
+            ok: false,
+            error: 'timeout',
+        }));
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('timeout');
+    });
+
+    it('validates a progressive file and records Range support', async () => {
+        const file: StreamLike = { url: `${host}/movie.mp4`, type: 'mp4', quality: '1080p' };
+        const withRange = await validateSource(
+            file,
+            fakeFetch({
+                [file.url]: response(new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]), 206, 'video/mp4'),
+            }),
+        );
+        expect(withRange.valid).toBe(true);
+        expect(withRange.rangeSupported).toBe(true);
+
+        const withoutRange = await validateSource(
+            file,
+            fakeFetch({
+                [file.url]: response(new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]), 200, 'video/mp4'),
+            }),
+        );
+        expect(withoutRange.valid).toBe(true);
+        expect(withoutRange.rangeSupported).toBe(false);
+    });
+
+    it('rejects an HTML error page from a progressive URL (DahmerMovies 403 body)', async () => {
+        const file: StreamLike = { url: `${host}/movie.mp4`, type: 'mp4', quality: '1080p' };
+        const validation = await validateSource(file, fakeFetch({ [file.url]: response('<html>blocked</html>') }));
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('HTML instead of media');
+    });
+
+    it('follows an untyped source that is really a playlist (VixSrc /playlist/ID)', async () => {
+        const untyped: StreamLike = { url: `${host}/playlist/abc`, type: 'http', quality: '720p' };
+        const validation = await validateSource(
+            untyped,
+            fakeFetch({
+                [untyped.url]: response(MEDIA, 200, 'text/html'),
+                [`${host}/playlist/seg0.ts`]: response(new Uint8Array([0x47, 0x40])),
+            }),
+        );
+        expect(validation.valid).toBe(true);
+        expect(validation.kind).toBe('hls');
+    });
+});
+
+describe('ranking', () => {
+    const sources: StreamLike[] = [
+        { url: `${host}/2160.mp4`, type: 'mp4', quality: '2160p' },
+        { url: `${host}/720.mp4`, type: 'mp4', quality: '720p' },
+        { url: `${host}/master.m3u8`, type: 'hls', quality: '720p' },
+        { url: 'https://x.googleusercontent.com/f/1080.mp4', type: 'mp4', quality: '1080p' },
+    ];
+
+    it('prefers HLS, then progressive up to 1080p, and never a Google download link', () => {
+        const ranked = rankSources(sources).map((source) => source.url.replace(host, ''));
+        expect(ranked[0]).toBe('/master.m3u8');
+        expect(ranked[1]).toBe('/720.mp4');
+        expect(ranked.at(-1)).toBe('https://x.googleusercontent.com/f/1080.mp4');
+    });
+
+    it('sinks a source that failed validation below one that passed', () => {
+        const worst: StreamLike = { url: `${host}/dead.mp4`, type: 'mp4', quality: '1080p' };
+        const ranked = rankSources([...sources, worst], new Map([[worst.url, { valid: false } as never]]));
+        expect(ranked[0]?.url).toBe(`${host}/master.m3u8`);
+        expect(ranked.at(-1)?.url).toBe(worst.url);
+    });
+
+    it('keeps the input order for equal scores', () => {
+        const a: StreamLike = { url: `${host}/a.mp4`, type: 'mp4', quality: '720p' };
+        const b: StreamLike = { url: `${host}/b.mp4`, type: 'mp4', quality: '720p' };
+        expect(rankSources([a, b]).map((source) => source.url)).toEqual([a.url, b.url]);
+        expect(sourceScore(a)).toBe(sourceScore(b));
+    });
+});
+
+describe('webPlayability', () => {
+    const caps = { hls: 'hlsjs' as const, mp4: true, mkv: false, webm: true };
+
+    it('offers HLS, MP4 and WebM, and refuses MKV and DASH with a reason', () => {
+        expect(webPlayability({ url: `${host}/a.m3u8`, type: 'hls', quality: '720p' }, caps).playable).toBe(true);
+        expect(webPlayability({ url: `${host}/a.mp4`, type: 'mp4', quality: '720p' }, caps).playable).toBe(true);
+        expect(webPlayability({ url: `${host}/a.mkv`, type: 'mkv', quality: '1080p' }, caps)).toEqual({
+            playable: false,
+            reason: 'MKV is not playable in this browser',
+        });
+        expect(webPlayability({ url: `${host}/a.mpd`, type: 'dash', quality: '1080p' }, caps).playable).toBe(false);
+    });
+
+    it('refuses HLS when the browser has neither native support nor MediaSource', () => {
+        const verdict = webPlayability(
+            { url: `${host}/a.m3u8`, type: 'hls', quality: '720p' },
+            {
+                ...caps,
+                hls: 'none',
+            },
+        );
+        expect(verdict.playable).toBe(false);
+        expect(verdict.reason).toContain('hls.js');
+    });
+
+    it('classifies by extension when a source arrives as type http', () => {
+        expect(extensionType(`${host}/x/y.M3U8?token=1`)).toBe('hls');
+        expect(extensionType(`${host}/y.mkv`)).toBe('mkv');
+        expect(extensionType(`${host}/playlist/123`)).toBe('http');
+    });
+
+    it('records that only HLS needs CORS to be read by the player', () => {
+        expect(needsCors({ url: `${host}/a.m3u8`, type: 'hls', quality: '720p' })).toBe(true);
+        expect(needsCors({ url: `${host}/a.mp4`, type: 'mp4', quality: '720p' })).toBe(false);
+    });
+});

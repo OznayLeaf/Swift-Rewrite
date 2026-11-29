@@ -84,7 +84,9 @@ function nextByte(stream, counter) {
     const current = ring[index] >>> 0;
     const x = u32(current ^ mul32(2654435769, counter + 1));
     const y = u32((previous ^ x) | (previous & x & inSet));
-    const next = hash32(u32(rotl32(u32(y + previous), 31 & index) ^ rotl32(previous, 31 & Math.imul(index, 7))) + 2654435769);
+    const next = hash32(
+        u32(rotl32(u32(y + previous), 31 & index) ^ rotl32(previous, 31 & Math.imul(index, 7))) + 2654435769,
+    );
     ring[index] = next >>> 0;
     stream.accumulator = next;
     return next >>> 0;
@@ -94,7 +96,7 @@ function keystream(seed, secondKey, length) {
     const stream = initStream(seed, secondKey);
     const out = new Uint8Array(length);
     let counter = 0;
-    for (let i = 0; i < length; ) {
+    for (let i = 0; i < length;) {
         const value = nextByte(stream, counter++);
         out[i++] = 255 & value;
         if (i < length) out[i++] = (value >>> 8) & 255;

@@ -106,7 +106,12 @@ function pickMatch(results, title, year) {
 function alternativeQueries(title) {
     const queries = new Set();
     queries.add(title.replace(/:/g, ''));
-    queries.add(title.replace(/[^a-zA-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim());
+    queries.add(
+        title
+            .replace(/[^a-zA-Z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim(),
+    );
     queries.add(title.replace(/\bPart\s+(\d+)\b/gi, '$1'));
     return [...queries].filter((query) => query && query !== title);
 }
@@ -217,7 +222,23 @@ function getIndexQuality(header) {
     return match ? parseInt(match[1], 10) : 2160;
 }
 
-const QUALITY_TAGS = ['WEBRip', 'WEB-DL', 'WEB', 'BluRay', 'HDRip', 'DVDRip', 'HDTV', 'CAM', 'TS', 'R5', 'BRRip', 'BDRip', 'DVD', 'PDTV', 'HD'];
+const QUALITY_TAGS = [
+    'WEBRip',
+    'WEB-DL',
+    'WEB',
+    'BluRay',
+    'HDRip',
+    'DVDRip',
+    'HDTV',
+    'CAM',
+    'TS',
+    'R5',
+    'BRRip',
+    'BDRip',
+    'DVD',
+    'PDTV',
+    'HD',
+];
 const TAIL_TAGS = ['ESub', 'Subs', 'x264', 'x265', 'HEVC', 'H264', 'AVC', 'AAC', 'AC3', 'DTS', 'MP3', 'FLAC'];
 
 /** The file name without the quality/audio/sub tags around it. */
@@ -395,7 +416,12 @@ async function processLink(link) {
     if (lower.includes('hubdrive')) return extractHubDriveLinks(link);
     if (lower.includes('hubcloud')) return extractHubCloudLinks(link);
     if (/^https?:/i.test(link) && /\.(mp4|mkv|avi)(\?|$)/i.test(link)) {
-        const name = link.split('/').pop()?.replace(/\.[^/.]+$/, '').replace(/[._]/g, ' ') ?? 'direct link';
+        const name =
+            link
+                .split('/')
+                .pop()
+                ?.replace(/\.[^/.]+$/, '')
+                .replace(/[._]/g, ' ') ?? 'direct link';
         return [
             {
                 name: '4KHDHub Direct Link',

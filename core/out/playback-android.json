@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-11-29T14:12:33.752Z",
+  "platform": "android",
+  "runtime": "Hermes (Android emulator), debug build over Metro",
+  "target": "movie:550",
+  "outcomes": [
+    {
+      "adapter": "ref-castletv",
+      "host": "img1.hscow.com",
+      "quality": "720p",
+      "type": "m3u8",
+      "headers": [
+        "User-Agent",
+        "Accept",
+        "Accept-Language",
+        "Accept-Encoding",
+        "Connection",
+        "Sec-Fetch-Dest",
+        "Sec-Fetch-Mode",
+        "Sec-Fetch-Site",
+        "DNT"
+      ],
+      "loaded": true,
+      "firstFrame": true,
+      "error": null,
+      "durationMs": 8106.023,
+      "ms": 4886
+    },
+    {
+      "adapter": "ref-vixsrc",
+      "host": "vixsrc.to",
+      "quality": "720p",
+      "type": "m3u8",
+      "headers": [
+        "Referer",
+        "User-Agent"
+      ],
+      "loaded": true,
+      "firstFrame": true,
+      "error": null,
+      "durationMs": 8348.333,
+      "ms": 4255
+    },
+    {
+      "adapter": "ref-4khdhub",
+      "host": "shiny-scene-663c.terapiyo246.workers.dev",
+      "quality": "1080p",
+      "type": "mp4",
+      "headers": [],
+      "loaded": false,
+      "firstFrame": false,
+      "error": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "durationMs": null,
+      "ms": 7473
+    },
+    {
+      "adapter": "ref-dahmermovies",
+      "host": "p.111477.xyz",
+      "quality": "1080p",
+      "type": "mp4",
+      "headers": [
+        "User-Agent",
+        "Referer",
+        "Accept",
+        "Range"
+      ],
+      "loaded": false,
+      "firstFrame": false,
+      "error": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "durationMs": null,
+      "ms": 3926
+    },
+    {
+      "adapter": "ref-streamflix",
+      "host": "cf.streamflixserver.site",
+      "quality": "Auto",
+      "type": "mp4",
+      "headers": [
+        "User-Agent"
+      ],
+      "loaded": false,
+      "firstFrame": false,
+      "error": "ExoPlaybackException: ERROR_CODE_IO_NETWORK_CONNECTION_FAILED androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "durationMs": null,
+      "ms": 3121
+    },
+    {
+      "adapter": "ref-vidlink",
+      "host": "bcdn.hakunaymatata.com",
+      "quality": "720p",
+      "type": "mp4",
+      "headers": [
+        "Referer"
+      ],
+      "loaded": false,
+      "firstFrame": false,
+      "error": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "durationMs": null,
+      "ms": 4002
+    }
+  ],
+  "summary": {
+    "attempted": 6,
+    "firstFrame": 2
+  }
+}

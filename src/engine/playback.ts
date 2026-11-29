@@ -1,20 +1,29 @@
 import { resolveSources, type ProviderMediaObject, type ResolvedSource } from '../../core/out/swift-core.js';
+import { rankSources, validateSource, type ByteFetch, type Validation } from './validator';
 
 /**
- * Throwaway playback spike for Phase 0 item (d) (D17).
+ * Dev-only playback targets for the Phase 0 spike.
  *
- * Phase 0 could not answer "do `source.headers` reach the manifest *and* every
- * segment, with no proxy" because that needed a player. This runs the rewritten
- * reference adapters on the device, picks the best source that the host-side
- * verification found valid for each working adapter, and plays it with
- * `source.headers` and an explicit container type — then reports whether a first
- * frame rendered.
- *
- * Spike-only: Phase 8 builds the real player.
+ * Selection used to be a hand-written score plus a one-byte `Range` probe. It now
+ * goes through the same `validator` the browser player uses: every candidate is
+ * validated (playlist parses, first segment returns media, not an image playlist,
+ * not an HTML error page), failures sink to the bottom, and the first *valid*
+ * source in rank order is returned. The ranking itself is unchanged from the one
+ * that was measured in §4.7, so the device numbers stay comparable.
  */
 
 export const PLAYBACK_TIMEOUT_MS = 15000;
 export const PLAYBACK_HOLD_MS = 2500;
+
+/**
+ * How many ranked sources to validate, and how many at once. Ten, because
+ * CastleTV often lists several image playlists before the real one: with a limit
+ * of 8 the working source was the ninth and the adapter was reported as having
+ * nothing playable.
+ */
+const VALIDATE_LIMIT = 12;
+const VALIDATE_CONCURRENCY = 4;
+const VALIDATE_TIMEOUT_MS = 8000;
 
 export const PLAYBACK_MEDIA: ProviderMediaObject = {
     type: 'movie',
@@ -46,66 +55,108 @@ export interface PlaybackOutcome {
     durationMs: number | null;
 }
 
-function heightOf(quality: string): number {
-    const match = /(\d{3,4})/.exec(quality ?? '');
-    return match ? Number(match[1]) : 0;
+/** `fetch` with the source's own headers, as the player will send them. */
+export function deviceFetch(headers: Record<string, string>): ByteFetch {
+    return async (url, request = {}) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), request.timeoutMs ?? VALIDATE_TIMEOUT_MS);
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    ...headers,
+                    ...(request.headers ?? {}),
+                    ...(request.range ? { Range: request.range } : {}),
+                },
+                redirect: 'follow',
+                signal: controller.signal,
+            });
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            return {
+                status: response.status,
+                contentType: (response.headers.get('content-type') ?? '').toLowerCase(),
+                bytes,
+                ok: response.ok,
+            };
+        } catch (error) {
+            const name = (error as { name?: string } | null)?.name;
+            return {
+                status: 0,
+                contentType: '',
+                bytes: new Uint8Array(),
+                ok: false,
+                error: name === 'AbortError' ? 'timeout' : String((error as Error)?.message ?? error).slice(0, 120),
+            };
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let next = 0;
+    const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (next < items.length) {
+            const index = next++;
+            results[index] = await worker(items[index] as T);
+        }
+    });
+    await Promise.all(runners);
+    return results;
 }
 
 /**
- * First candidate a range request actually accepts.
+ * The highest-ranked source whose bytes actually play.
  *
  * 4KHDHub's file hosts rotate per request and several answer 403 for a signed URL
- * that looks fine (measured: 3 of 5 hosts refused a `bytes=0-` request from both
- * Node and the emulator while two answered 206). Playing the highest-ranked
- * source blindly therefore proves nothing about the adapter; the player checks the
- * head first, the same way the host-side verification does.
+ * that looks fine (measured: 3 of 5 hosts refused), so "the adapter returned a
+ * source" is not the same as "a player can open it".
  */
-async function pickPlayable(sources: ResolvedSource[]): Promise<ResolvedSource | null> {
-    const ranked = [...sources].sort((a, b) => {
-        const score = (source: ResolvedSource) => {
-            if (/googleusercontent\.com$/i.test(hostOf(source.url))) return -1;
-            const height = heightOf(source.quality);
-            if (source.type === 'hls' || source.type === 'dash') return 2000 + height;
-            if (height > 0 && height <= 1080) return 1000 + height;
-            return 500;
-        };
-        return score(b) - score(a);
-    });
+export async function pickPlayable(
+    sources: ResolvedSource[],
+): Promise<{ source: ResolvedSource; validation: Validation } | null> {
+    const ranked = rankSources(sources).slice(0, VALIDATE_LIMIT);
+    const validations = await mapLimit(ranked, VALIDATE_CONCURRENCY, async (source) =>
+        validateSource(source, deviceFetch(source.headers), { timeoutMs: VALIDATE_TIMEOUT_MS }),
+    );
+    const byUrl = new Map(ranked.map((source, index) => [source.url, validations[index] as Validation]));
 
-    for (const source of ranked.slice(0, 6)) {
-        try {
-            const response = await fetch(source.url, {
-                headers: { ...source.headers, Range: 'bytes=0-1' },
-            });
-            if (response.ok) {
-                void response.body?.cancel?.();
-                return source;
-            }
-        } catch {
-            // try the next candidate
-        }
+    const ordered = rankSources(ranked, byUrl);
+    for (const source of ordered) {
+        const validation = byUrl.get(source.url);
+        if (validation?.valid) return { source, validation };
     }
-    return null;
+
+    // Nothing passed the pre-check. Try the best-ranked source anyway and mark it:
+    // a host that refuses a probe can still serve the player, and the alternative
+    // is reporting an adapter as dead when it may only be a stale signed URL.
+    const best = ordered[0];
+    const validation = best ? byUrl.get(best.url) : undefined;
+    return best && validation ? { source: best, validation: { ...validation, unverified: true } as Validation } : null;
 }
 
-export async function buildPlaybackTargets(
-    onProgress: (message: string) => void,
-): Promise<PlaybackTarget[]> {
+export async function buildPlaybackTargets(onProgress: (message: string) => void): Promise<PlaybackTarget[]> {
     onProgress('resolving sources on this device');
     const providers = await resolveSources(PLAYBACK_MEDIA, { timeoutMs: 20000 });
     const targets: PlaybackTarget[] = [];
     for (const provider of providers) {
         if (!provider.id.startsWith('ref-') || !provider.ok) continue;
-        onProgress(`checking ${provider.id}`);
-        const source = await pickPlayable(provider.sources);
-        if (!source) continue;
+        onProgress(`validating ${provider.id}`);
+        const picked = await pickPlayable(provider.sources).catch((error: unknown) => {
+            logPlayback(`pick failed ${provider.id} ${String((error as Error)?.message ?? error)}`);
+            return null;
+        });
+        logPlayback(
+            `pick ${provider.id} sources=${provider.sources.length} ${picked ? `valid=${!picked.validation.unverified}` : 'none'}`,
+        );
+        if (!picked) continue;
         targets.push({
             adapter: provider.id,
-            uri: source.url,
-            host: hostOf(source.url),
-            quality: source.quality,
-            type: source.type === 'hls' || source.type === 'dash' ? 'm3u8' : 'mp4',
-            headers: source.headers,
+            uri: picked.source.url,
+            host: hostOf(picked.source.url),
+            quality: picked.source.quality,
+            type: picked.source.type === 'hls' || picked.source.type === 'dash' ? 'm3u8' : 'mp4',
+            headers: picked.source.headers,
         });
     }
     // The adapters the host-side verification found valid first, so the spike

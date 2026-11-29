@@ -87,6 +87,8 @@ console.log(
     `[android-matrix] ${providers.size} providers, ${spike.summary.withSources} with sources, subtle=${spike.subtle.mode}`,
 );
 for (const probe of spike.titles.flatMap((title) => title.probes).filter((probe) => probe.id.startsWith('ref-'))) {
-    console.log(`  ${probe.id.padEnd(18)} ${probe.ok ? `ok ${probe.sources} src` : (probe.error ?? 'none')} ${probe.ms}ms`);
+    console.log(
+        `  ${probe.id.padEnd(18)} ${probe.ok ? `ok ${probe.sources} src` : (probe.error ?? 'none')} ${probe.ms}ms`,
+    );
 }
 console.log(`[android-matrix] wrote ${path.relative(ROOT, OUT)}`);

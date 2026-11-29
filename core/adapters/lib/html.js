@@ -79,10 +79,12 @@ export function anchors(html) {
 export function anchorsWithClass(html, needle) {
     const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const classPattern = new RegExp(`class=["'][^"']*${escaped}[^"']*["']`, 'i');
-    return anchors(html).filter((anchor) => classPattern.test(`class="${anchor.opening}"`)).map((anchor) => ({
-        ...anchor,
-        label: text(anchor.inner),
-    }));
+    return anchors(html)
+        .filter((anchor) => classPattern.test(`class="${anchor.opening}"`))
+        .map((anchor) => ({
+            ...anchor,
+            label: text(anchor.inner),
+        }));
 }
 
 /** Split a page into the blocks that start at every match of `pattern`. */

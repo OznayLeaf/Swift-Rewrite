@@ -1,0 +1,3784 @@
+{
+  "generatedAt": "2026-11-29T14:18:32.969Z",
+  "note": "Playwright stands in for the user's browser: the same engine, a fresh profile, autoplay allowed.",
+  "controls": {
+    "hls": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    "mp4": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+  },
+  "hlsJs": "1.7.4",
+  "browsers": [
+    {
+      "name": "chromium",
+      "available": true,
+      "version": "158.0.8127.37",
+      "payload": {
+        "generatedAt": "2026-11-29T14:15:31.833Z",
+        "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "origin": "http://127.0.0.1:50515",
+        "nativeSupport": {
+          "hls": "maybe",
+          "mp4": "probably",
+          "mkv": "maybe"
+        },
+        "caps": {
+          "hls": "hlsjs",
+          "mp4": true,
+          "mkv": false,
+          "webm": true
+        },
+        "hlsJs": null,
+        "controls": {
+          "mp4": {
+            "played": true,
+            "ms": 724,
+            "reason": null
+          },
+          "nativeHls": {
+            "played": true,
+            "ms": 647,
+            "reason": null
+          },
+          "mp4App": {
+            "played": true,
+            "ms": 111,
+            "attempts": [
+              {
+                "phase": "play",
+                "reason": null
+              }
+            ]
+          },
+          "hls": {
+            "played": true,
+            "ms": 2918,
+            "attempts": [
+              {
+                "phase": "play",
+                "reason": null,
+                "ms": 2496
+              }
+            ]
+          }
+        },
+        "lab": {
+          "controlledFetch": {
+            "ok": false,
+            "status": 0,
+            "note": "Failed to fetch"
+          },
+          "fetchBlocked": true,
+          "videoMp4WithoutCors": true,
+          "videoMp4Reason": null,
+          "hlsWithoutCors": null,
+          "hlsReason": "Failed to fetch",
+          "hlsAttempts": [
+            {
+              "phase": "validate",
+              "reason": "Failed to fetch"
+            }
+          ]
+        },
+        "adapters": [
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:550",
+            "resolved": 10,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.hscow.com/hls_mps/0804ca2884ea6333474c2d013e9daf40/480/index_287.m3u8?Expires=1795972477&KeyName=Signature&Signature=MGuwB7lMpb40HvBDmkD-2IPFFHg6u0m-4YsKr0slTyZb2kj0BxluEWbbyEbb0l0LBFSvWiQYsNDlb4kxWb0pAw==",
+                "type": "hls",
+                "quality": "720p"
+              },
+              "label": "720p",
+              "phase": "play",
+              "ok": true,
+              "ms": 523,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 523,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:550",
+            "resolved": 1,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "progressive",
+                "reason": "Failed to fetch",
+                "heights": []
+              }
+            ],
+            "gated": [
+              "MKV is not playable in this browser"
+            ],
+            "types": [
+              "mkv"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "Auto",
+                "type": "mkv",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "MKV is not playable in this browser"
+              }
+            ]
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:27205",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.hscow.com/hls_mps/c451cc2a14a4d0e3edb35a1eaa363573/480/index_287.m3u8?Expires=1795972487&KeyName=Signature&Signature=qgjbolGCJ08ONmmoWtjjB81xQ04dGeJuDgdTTlaRColS1caHdv_yJobdx0or4RzS_OmQpdBbI7MqrQXYqapnBQ==",
+                "type": "hls",
+                "quality": "1080p"
+              },
+              "label": "1080p",
+              "phase": "play",
+              "ok": true,
+              "ms": 163,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 163,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:27205",
+            "resolved": 1,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": [
+                  534,
+                  480
+                ]
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "Auto",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              }
+            ]
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:27205",
+            "resolved": 1,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "progressive",
+                "reason": "Failed to fetch",
+                "heights": []
+              }
+            ],
+            "gated": [
+              "MKV is not playable in this browser"
+            ],
+            "types": [
+              "mkv"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "Auto",
+                "type": "mkv",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "MKV is not playable in this browser"
+              }
+            ]
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "tv:1399:s1e1",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.fcxmb.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/480/index_266.m3u8?Expires=1795972497&KeyName=Signature&Signature=R2eTfn3VI8tiK5dAAOTCliTltR9uqAjiqMrsPpKisBPUZnucQ2cU4uxPWLDvhukPTJRr2DYkRGPDsb6ZXPL_CQ==",
+                "type": "hls",
+                "quality": "1080p"
+              },
+              "label": "1080p",
+              "phase": "play",
+              "ok": true,
+              "ms": 492,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 492,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Failed to fetch",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          }
+        ],
+        "seeded": [
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": true,
+            "reason": null,
+            "ms": 4646
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 456
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 213
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:550",
+            "type": "mkv",
+            "played": false,
+            "reason": "MKV is not playable in this browser",
+            "ms": 1
+          },
+          {
+            "label": "ref-vidlink 720p",
+            "media": "movie:550",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 416
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 2242
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": true,
+            "reason": null,
+            "ms": 3809
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 148
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 124
+          },
+          {
+            "label": "ref-onetouchtv Auto",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 254
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:27205",
+            "type": "mkv",
+            "played": false,
+            "reason": "MKV is not playable in this browser",
+            "ms": 0
+          },
+          {
+            "label": "ref-vidlink 1080p",
+            "media": "movie:27205",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 128
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 3947
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": true,
+            "reason": null,
+            "ms": 4206
+          },
+          {
+            "label": "ref-castletv 1080p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 467
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 113
+          },
+          {
+            "label": "ref-vidlink 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 129
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 4836
+          }
+        ],
+        "results": []
+      },
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "url": "https://test-streams.mux.dev/x36xhzz/url_0/url_463/193039199_mp4_h264_aac_hd_7.ts",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://test-streams.mux.dev/x36xhzz/url_8/url_591/193039199_mp4_h264_aac_fhd_7.ts",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "http://127.0.0.1:50516/lab/mp4",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "http://127.0.0.1:50516/lab/hls?u=https%3A%2F%2Ftest-streams.mux.dev%2Fx36xhzz%2Fx36xhzz.m3u8",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/moviebox/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/net/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/bmb/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/holly/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/air/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/multi/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/onion/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidzee/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/icefy/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/tik/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vaplayer/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-alpha/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api2.videasy.net/cuevana/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/uniquestream/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-mega/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vrapid/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/allmovies/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidlink/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vedge/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vfast/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/moviebox/movie/550",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://cine.su/v1/stream/master/movie/550.m3u8",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://streams.icefy.top/movie/550",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://core.vidzee.wtf/api-key",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://player.nhdapi.com/api/session",
+          "error": "net::ERR_CERT_COMMON_NAME_INVALID"
+        },
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?tmdb=550&type=movie",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://vsembed.ru//embed/movie?tmdb=550",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0lhEvfWI64xrRYrWQAqBxMWGCP5NQFZy1feO?multiLang=0",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://4khdhub.one/?s=Fight%20Club",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=catflix",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=hexa",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Gama",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Liligoon",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Sigma",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://fsharetv.cc/movie/tt0137523",
+          "error": "net::ERR_CONNECTION_CLOSED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Prime",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Alfa",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Lamda",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=ynx_vidsrc",
+          "error": "net::ERR_FAILED"
+        },
+        {
+          "url": "https://img.hscow.com/hls_mps/0804ca2884ea6333474c2d013e9daf40/480/2.jpg?t=1795328464",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://cf.streamflixserver.site/movies/1999/fightclub.mkv",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/moviebox/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/bmb/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/net/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/multi/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/air/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/holly/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidzee/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/tik/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/onion/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/icefy/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-alpha/movie/27205",
+          "error": "net::ERR_NAME_NOT_RESOLVED"
+        }
+      ],
+      "errorResponses": [
+        {
+          "url": "https://vidrock.net/api/tv/hqoJDJS_twUxQ8vf4T8t6w",
+          "status": 404
+        },
+        {
+          "url": "https://chilflix-410be-default-rtdb.asia-southeast1.firebasedatabase.app/Data/chilflix-1671131718/seasons/1/episodes.json",
+          "status": 401
+        }
+      ],
+      "classification": {
+        "ref-4khdhub": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://4khdhub.one/?s=Fight%20Club",
+            "error": "net::ERR_FAILED"
+          },
+          "failedRequests": [
+            "https://4khdhub.one/",
+            "https://4khdhub.one/",
+            "https://4khdhub.one/"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "text/html; charset=UTF-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-castletv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 3,
+          "resolved": 18,
+          "phase": "ok"
+        },
+        "ref-dahmermovies": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "error": "net::ERR_FAILED"
+          },
+          "failedRequests": [
+            "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "https://a.111477.xyz/movies/Inception%20(2010)/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%2001/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "text/html; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-onetouchtv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 1,
+          "phase": "playback",
+          "failure": {
+            "error": "image playlist"
+          }
+        },
+        "ref-streamflix": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 2,
+          "phase": "playback",
+          "failure": {
+            "error": "MKV is not playable in this browser"
+          }
+        },
+        "ref-vidlink": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0lhEvfWI64xrRYrWQAqBxMWGCP5NQFZy1feO?multiLang=0",
+            "error": "net::ERR_FAILED"
+          },
+          "failedRequests": [
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0lhEvfWI64xrRYrWQAqBxMWGCP5NQFZy1feO",
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWIOMC_wzW-TKASCed5yuFcKECs54QFYZ2a9Gu2g",
+            "https://vidlink.pro/api/b/tv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEzDq6ahSZsegoKtVWBO508GAAcdNQFYZssh5UA/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-vixsrc": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vixsrc.to/api/movie/550",
+            "error": "net::ERR_FAILED"
+          },
+          "failedRequests": [
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/tv/1399/1/1",
+            "https://vixsrc.to/api/tv/1399/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        }
+      }
+    },
+    {
+      "name": "firefox",
+      "available": true,
+      "version": "159.0",
+      "payload": {
+        "generatedAt": "2026-11-29T14:16:56.320Z",
+        "runtime": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+        "origin": "http://127.0.0.1:51018",
+        "nativeSupport": {
+          "hls": "",
+          "mp4": "probably",
+          "mkv": "maybe"
+        },
+        "caps": {
+          "hls": "hlsjs",
+          "mp4": true,
+          "mkv": false,
+          "webm": true
+        },
+        "hlsJs": null,
+        "controls": {
+          "mp4": {
+            "played": true,
+            "ms": 599,
+            "reason": null
+          },
+          "nativeHls": {
+            "played": false,
+            "ms": 220,
+            "reason": "video error 4"
+          },
+          "mp4App": {
+            "played": true,
+            "ms": 504,
+            "attempts": [
+              {
+                "phase": "play",
+                "reason": null
+              }
+            ]
+          },
+          "hls": {
+            "played": true,
+            "ms": 1963,
+            "attempts": [
+              {
+                "phase": "play",
+                "reason": null,
+                "ms": 1710
+              }
+            ]
+          }
+        },
+        "lab": {
+          "controlledFetch": {
+            "ok": false,
+            "status": 0,
+            "note": "NetworkError when attempting to fetch resource."
+          },
+          "fetchBlocked": true,
+          "videoMp4WithoutCors": true,
+          "videoMp4Reason": null,
+          "hlsWithoutCors": null,
+          "hlsReason": "NetworkError when attempting to fetch resource.",
+          "hlsAttempts": [
+            {
+              "phase": "validate",
+              "reason": "NetworkError when attempting to fetch resource."
+            }
+          ]
+        },
+        "adapters": [
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:550",
+            "resolved": 10,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.hscow.com/hls_mps/0804ca2884ea6333474c2d013e9daf40/480/index_287.m3u8?Expires=1795972569&KeyName=Signature&Signature=2gvrrTtDY5owAcjgc3rs-w6XqIk3F4ZcB_sOm03Hd-flvepbVbu2FrTxFamqZhQBTR5gtpszPiSBO9TvKVbwAA==",
+                "type": "hls",
+                "quality": "720p"
+              },
+              "label": "720p",
+              "phase": "play",
+              "ok": true,
+              "ms": 423,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 423,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:27205",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.hscow.com/hls_mps/c451cc2a14a4d0e3edb35a1eaa363573/480/index_287.m3u8?Expires=1795972579&KeyName=Signature&Signature=ch5RVHy5dEb4egnj3fvHQeXcTtu4KLvqbvuCwHzdyKvkuKiyE99SgFpScHPxxw5EbmnDD1r45XjYWIBM7A-nCw==",
+                "type": "hls",
+                "quality": "1080p"
+              },
+              "label": "1080p",
+              "phase": "play",
+              "ok": true,
+              "ms": 414,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 414,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:27205",
+            "resolved": 1,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": [
+                  534,
+                  480
+                ]
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "Auto",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              }
+            ]
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "tv:1399:s1e1",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [],
+            "types": [
+              "hls"
+            ],
+            "played": true,
+            "attempt": {
+              "source": {
+                "url": "https://img1.hscow.com/hls_mps/7db09f7d75fb9f4e82e5c94a5c2cbf31eec22c56/720/index_287.m3u8?Expires=1795972589&KeyName=Signature&Signature=kinA6yuUPJOePayDtePw-grftd6C1JRvNf23AW6JxG7jBL1ljQ2i-Y_n2i7KRI-_Om03vi55YnzR9dYNpiL9BQ==",
+                "type": "hls",
+                "quality": "1080p"
+              },
+              "label": "1080p",
+              "phase": "play",
+              "ok": true,
+              "ms": 408,
+              "reason": null
+            },
+            "attempts": [
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "validate",
+                "ok": false,
+                "ms": 0,
+                "reason": "image playlist"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "play",
+                "ok": true,
+                "ms": 408,
+                "reason": null
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: NetworkError when attempting to fetch resource.",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          }
+        ],
+        "seeded": [
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": false,
+            "reason": "video error 3",
+            "ms": 3059
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 173
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 195
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:550",
+            "type": "mkv",
+            "played": false,
+            "reason": "MKV is not playable in this browser",
+            "ms": 0
+          },
+          {
+            "label": "ref-vidlink 720p",
+            "media": "movie:550",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 537
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 2262
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": false,
+            "reason": "video error 3",
+            "ms": 2768
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 147
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 135
+          },
+          {
+            "label": "ref-onetouchtv Auto",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 292
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:27205",
+            "type": "mkv",
+            "played": false,
+            "reason": "MKV is not playable in this browser",
+            "ms": 1
+          },
+          {
+            "label": "ref-vidlink 1080p",
+            "media": "movie:27205",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 132
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 2539
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": false,
+            "reason": "video error 3",
+            "ms": 2561
+          },
+          {
+            "label": "ref-castletv 1080p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": false,
+            "reason": "image playlist",
+            "ms": 299
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 242
+          },
+          {
+            "label": "ref-vidlink 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "mp4",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 135
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": true,
+            "reason": null,
+            "ms": 4299
+          }
+        ],
+        "results": []
+      },
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "url": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+          "error": "NS_ERROR_PARSED_DATA_CACHED"
+        },
+        {
+          "url": "https://test-streams.mux.dev/x36xhzz/url_8/url_591/193039199_mp4_h264_aac_fhd_7.ts",
+          "error": "NS_BINDING_ABORTED"
+        },
+        {
+          "url": "http://127.0.0.1:51019/lab/mp4",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/moviebox/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/net/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/bmb/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/holly/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/air/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/multi/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://streams.icefy.top/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://cine.su/v1/stream/master/movie/550.m3u8",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/onion/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidzee/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/icefy/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/tik/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vaplayer/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-alpha/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/uniquestream/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-mega/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vrapid/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/allmovies/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidlink/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vedge/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vfast/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://player.nhdapi.com/api/session",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.tulnex.com/moviebox/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://core.vidzee.wtf/api-key",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.streamflix.app/data.json",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?tmdb=550&type=movie",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api2.videasy.net/cuevana/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://api.streamflix.app/config/config-streamflixapp.json",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://vidrock.net/api/movie/m35i5HC4CMF_OeswiU9iJg",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://vsembed.ru//embed/movie?tmdb=550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWYiAEqi15kCsnpqfHxco7MWGCP5NQFZy1fBV?multiLang=0",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Gama",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=catflix",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Alfa",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=hexa",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Prime",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Liligoon",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=ynx_vidsrc",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Lamda",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Sigma",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/klikxxi/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/hollymoviehd/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/purstream/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/allmovies/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/flixhq/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/catflix/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/lamda/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/onehd/movie/550?server=upcloud",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/moviebox/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://new.vidnest.fun/vidlink/movie/550",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://fsharetv.cc/movie/tt0137523",
+          "error": "NS_ERROR_DOM_BAD_URI"
+        },
+        {
+          "url": "https://img.hscow.com/hls_mps/0804ca2884ea6333474c2d013e9daf40/480/1.jpg?t=1795328464",
+          "error": "NS_BINDING_ABORTED"
+        }
+      ],
+      "errorResponses": [
+        {
+          "url": "https://video-downloads.googleusercontent.com/ADGPM2l5YUlCOV70XUCPHfISD1uui7okpjRh_KbryuwGMlDDsG2C-Uhsr7QWpfhP3gdQQF6ILWCehRMd_TkM4gcsY0CD4oZaGzSjfIE21VY_YGaGpbb8phKEGVXOGqgBe5vX2wgq3kCRi_N86ghPl5_wAiowl0E5gUnoqjpwwyh88IhMnXMEP6TjB0qtjObcCG5z3m8TyQmR5ma65ccbfQEQ8MxF016ES2jQ8wECBglUZObFYISC5Y3DsaZz3ppmtvitazgmPYYKybK1AI7rxy04JwWrowbE8g",
+          "status": 400
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Fight%20Club%20(1999)/Fight.Club.1999.2160p.UHD.BluRay.DTS-HD.MA.6.1.DV.HDR10P.x265-TRUNKS.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Fight%20Club%20(1999)/Fight.Club.1999.2160p.UHD.BluRay.DTS-HD.MA.6.1.DV.HDR10P.x265-TRUNKS.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/resource/h265/c9856c84997f1a1b4063bd9dd9ac8651.mp4?sign=286da01c0f74772bfacaa3f05202bb42&t=1795952755",
+          "status": 429
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/resource/h265/c9856c84997f1a1b4063bd9dd9ac8651.mp4?sign=286da01c0f74772bfacaa3f05202bb42&t=1795952755",
+          "status": 429
+        },
+        {
+          "url": "https://video-downloads.googleusercontent.com/ADGPM2mk3MMnIxrRfFwXm19WPvvSHFJiqNOQycyYAWSax6N0nt7hqaihjS8CIW1byUJVMUgoR221zDCHSKeBxuDHvBO4M7gxBYcWrfoa7n39HE3OyKgv5bJ4FnNbtQDqxbuyOUmbcMy3xy2XaEx4XyYpPue8YlBiMX3WE8d-IEqu5k6fhAY-hGChwaxuBpGbYye_ZnQxSTO_2c2LXz1wMEt8_G6u65C_6ZW9RCSxC1Crwgbp1DWPRxONQaSzVYBF_Ul-gN86uO6Wz1EVUv130Hq6F-y33kQPgQ",
+          "status": 400
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Inception%20(2010)/Inception.2010.2160p.BluRay.DTS-HD.MA.5.1.DV.HDR10.x265-MainFrame.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Inception%20(2010)/Inception.2010.2160p.BluRay.DTS-HD.MA.5.1.DV.HDR10.x265-MainFrame.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/tran-audio/20250609/1342d59d48fb22675d2b3dd4ed2ce8a5.mp4?sign=7cb9784f6644b5c4d3c989646667ccd5&t=1795852683",
+          "status": 429
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/tran-audio/20250609/1342d59d48fb22675d2b3dd4ed2ce8a5.mp4?sign=7cb9784f6644b5c4d3c989646667ccd5&t=1795852683",
+          "status": 429
+        },
+        {
+          "url": "https://video-downloads.googleusercontent.com/ADGPM2lThLzMFqoPuY12f1iGM8LIpdZqzav0lBGHRP53t4776mvpjgWqBF46iaRCAx31htGDrxbkgnnCgEpwbSd7ISrPokYBt2VtKJg5J6d6IVWh3_v3S_l5LBWEZ6PPWjH8JQ2Ucvhpae9wIf7z1nWQMgNqZIWUHYYsHXzvJS-P218yTMGff2DkDA5zySA7tlFKGcNDjvtWPwaWvHrWwpfUMgOhOJZ_AAV_RL-5vjR_ZZJQ1ACwLOx4ZK-aFtY3INoBDhV3QINDW42WL9Y8I8FPfYtiWfihVg",
+          "status": 400
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/Game%20of%20Thrones%20(2011)%20-%20S01E01%20-%20Winter%20Is%20Coming%20%5BBluray-2160p%20Remux%5D%5BHDR10%5D%5BTrueHD%20Atmos%207.1%5D%5BHEVC%5D-FraMeSToR.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://p.111477.xyz/bulk?u=https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/Game%20of%20Thrones%20(2011)%20-%20S01E01%20-%20Winter%20Is%20Coming%20%5BBluray-2160p%20Remux%5D%5BHDR10%5D%5BTrueHD%20Atmos%207.1%5D%5BHEVC%5D-FraMeSToR.mkv",
+          "status": 403
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/resource/2359b948c3c709d244b5df25d332bf14.mp4?sign=9d3b90cf0d26cbf7eaebef8c9b295c99&t=1795948969",
+          "status": 429
+        },
+        {
+          "url": "https://bcdn.hakunaymatata.com/resource/2359b948c3c709d244b5df25d332bf14.mp4?sign=9d3b90cf0d26cbf7eaebef8c9b295c99&t=1795948969",
+          "status": 429
+        }
+      ],
+      "classification": {
+        "ref-4khdhub": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "error": "NS_ERROR_DOM_BAD_URI"
+          },
+          "failedRequests": [
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": "*",
+            "contentType": "text/plain; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-castletv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 3,
+          "resolved": 18,
+          "phase": "ok"
+        },
+        "ref-dahmermovies": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "error": "NS_ERROR_DOM_BAD_URI"
+          },
+          "failedRequests": [
+            "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "https://a.111477.xyz/movies/Inception%20(2010)/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%2001/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "text/html; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-onetouchtv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 1,
+          "phase": "playback",
+          "failure": {
+            "error": "image playlist"
+          }
+        },
+        "ref-streamflix": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://api.streamflix.app/data.json",
+            "error": "NS_ERROR_DOM_BAD_URI"
+          },
+          "failedRequests": [
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json",
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json",
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": "*",
+            "contentType": "application/json",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-vidlink": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWYiAEqi15kCsnpqfHxco7MWGCP5NQFZy1fBV?multiLang=0",
+            "error": "NS_ERROR_DOM_BAD_URI"
+          },
+          "failedRequests": [
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWYiAEqi15kCsnpqfHxco7MWGCP5NQFZy1fBV",
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAx04_5vXlTw8HGQEAZ4e13cKECs54QFYZ2a9GvI8",
+            "https://vidlink.pro/api/b/tv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA97xzP4lQ1tiS265tVABrE8GAAcdNQFYZssh-uw/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-vixsrc": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vixsrc.to/api/movie/550",
+            "error": "NS_ERROR_DOM_BAD_URI"
+          },
+          "failedRequests": [
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/tv/1399/1/1",
+            "https://vixsrc.to/api/tv/1399/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        }
+      }
+    },
+    {
+      "name": "webkit",
+      "available": true,
+      "version": "27.2",
+      "payload": {
+        "generatedAt": "2026-11-29T14:18:30.528Z",
+        "runtime": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+        "origin": "http://127.0.0.1:51503",
+        "nativeSupport": {
+          "hls": "",
+          "mp4": "probably",
+          "mkv": "probably"
+        },
+        "caps": {
+          "hls": "none",
+          "mp4": true,
+          "mkv": true,
+          "webm": true
+        },
+        "hlsJs": null,
+        "controls": {
+          "mp4": {
+            "played": true,
+            "ms": 729,
+            "reason": null
+          },
+          "nativeHls": {
+            "played": false,
+            "ms": 891,
+            "reason": "video error 4"
+          },
+          "mp4App": {
+            "played": true,
+            "ms": 842,
+            "attempts": [
+              {
+                "phase": "play",
+                "reason": null
+              }
+            ]
+          },
+          "hls": {
+            "played": false,
+            "ms": 203,
+            "attempts": [
+              {
+                "phase": "gate",
+                "reason": "HLS needs hls.js, which this browser cannot run",
+                "ms": 0
+              }
+            ]
+          }
+        },
+        "lab": {
+          "controlledFetch": {
+            "ok": false,
+            "status": 0,
+            "note": "Load failed"
+          },
+          "fetchBlocked": true,
+          "videoMp4WithoutCors": true,
+          "videoMp4Reason": null,
+          "hlsWithoutCors": null,
+          "hlsReason": "HLS needs hls.js, which this browser cannot run",
+          "hlsAttempts": [
+            {
+              "phase": "gate",
+              "reason": "HLS needs hls.js, which this browser cannot run"
+            }
+          ]
+        },
+        "adapters": [
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:550",
+            "resolved": 10,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run"
+            ],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:550",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "movie:27205",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run"
+            ],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "720p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "movie:27205",
+            "resolved": 1,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": [
+                  534,
+                  480
+                ]
+              }
+            ],
+            "gated": [
+              "HLS needs hls.js, which this browser cannot run"
+            ],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "Auto",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              }
+            ]
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "movie:27205",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-4khdhub",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "4KHDHub: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-castletv",
+            "media": "tv:1399:s1e1",
+            "resolved": 4,
+            "resolvedOk": true,
+            "error": null,
+            "valid": 0,
+            "validations": [
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              },
+              {
+                "valid": false,
+                "kind": "hls",
+                "reason": "image playlist",
+                "heights": []
+              }
+            ],
+            "gated": [
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run",
+              "HLS needs hls.js, which this browser cannot run"
+            ],
+            "types": [
+              "hls"
+            ],
+            "played": false,
+            "attempt": null,
+            "attempts": [
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              },
+              {
+                "quality": "1080p",
+                "type": "hls",
+                "phase": "gate",
+                "ok": false,
+                "ms": 0,
+                "reason": "HLS needs hls.js, which this browser cannot run"
+              }
+            ]
+          },
+          {
+            "id": "ref-dahmermovies",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "DahmerMovies: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-onetouchtv",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "OneTouchTV: no sources returned",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-streamflix",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "StreamFlix: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vidlink",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VidLink: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          },
+          {
+            "id": "ref-vixsrc",
+            "media": "tv:1399:s1e1",
+            "resolved": 0,
+            "resolvedOk": false,
+            "error": "VixSrc: Load failed",
+            "valid": 0,
+            "validations": [],
+            "gated": [],
+            "types": [],
+            "played": false,
+            "attempt": null,
+            "attempts": []
+          }
+        ],
+        "seeded": [
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 6018
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 0
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:550",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 638
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:550",
+            "type": "mkv",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 355
+          },
+          {
+            "label": "ref-vidlink 720p",
+            "media": "movie:550",
+            "type": "mp4",
+            "played": true,
+            "reason": null,
+            "ms": 3255
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:550",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 6
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 5920
+          },
+          {
+            "label": "ref-castletv 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 0
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "movie:27205",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 618
+          },
+          {
+            "label": "ref-onetouchtv Auto",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 0
+          },
+          {
+            "label": "ref-streamflix Auto",
+            "media": "movie:27205",
+            "type": "mkv",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 243
+          },
+          {
+            "label": "ref-vidlink 1080p",
+            "media": "movie:27205",
+            "type": "mp4",
+            "played": true,
+            "reason": null,
+            "ms": 3460
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "movie:27205",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 253
+          },
+          {
+            "label": "ref-4khdhub 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 5319
+          },
+          {
+            "label": "ref-castletv 1080p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 0
+          },
+          {
+            "label": "ref-dahmermovies 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "http",
+            "played": false,
+            "reason": "video error 4",
+            "ms": 599
+          },
+          {
+            "label": "ref-vidlink 2160p",
+            "media": "tv:1399:s1e1",
+            "type": "mp4",
+            "played": true,
+            "reason": null,
+            "ms": 3257
+          },
+          {
+            "label": "ref-vixsrc 720p",
+            "media": "tv:1399:s1e1",
+            "type": "hls",
+            "played": false,
+            "reason": "HLS needs hls.js, which this browser cannot run",
+            "ms": 433
+          }
+        ],
+        "results": []
+      },
+      "pageErrors": [
+        "/127.0.0.1:51504/lab/mp4 due to access control checks.",
+        "/uwu.eat-peach.sbs/moviebox/movie/550 due to access control checks.",
+        "/usa.eat-peach.sbs/holly/movie/550 due to access control checks.",
+        "/api.tulnex.com/onion/movie/550 due to access control checks.",
+        "/api.tulnex.com/uniquestream/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidfast-mega/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidfast-vrapid/movie/550 due to access control checks.",
+        "/api.tulnex.com/allmovies/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidlink/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidfast-vedge/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidfast-vfast/movie/550 due to access control checks.",
+        "/api.tulnex.com/moviebox/movie/550 due to access control checks.",
+        "/usa.eat-peach.sbs/air/movie/550 due to access control checks.",
+        "/usa.eat-peach.sbs/multi/movie/550 due to access control checks.",
+        "/uwu.eat-peach.sbs/net/movie/550 due to access control checks.",
+        "/uwu.eat-peach.sbs/bmb/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidzee/movie/550 due to access control checks.",
+        "/api.tulnex.com/icefy/movie/550 due to access control checks.",
+        "/api.tulnex.com/tik/movie/550 due to access control checks.",
+        "/api.tulnex.com/vaplayer/movie/550 due to access control checks.",
+        "/api.tulnex.com/vidfast-alpha/movie/550 due to access control checks.",
+        "/api2.videasy.net/cuevana/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/cine.su/v1/stream/master/movie/550.m3u8 due to access control checks.",
+        "/streams.icefy.top/movie/550 due to access control checks.",
+        "/player.nhdapi.com/api/session due to access control checks.",
+        "/raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json due to access control checks.",
+        "/api.streamflix.app/data.json due to access control checks.",
+        "/core.vidzee.wtf/api-key due to access control checks.",
+        "/vsembed.ru//embed/movie?tmdb=550 due to access control checks.",
+        "/api.streamflix.app/config/config-streamflixapp.json due to access control checks.",
+        "/streamdata.vaplayer.ru/api.php?tmdb=550&type=movie due to access control checks.",
+        "/vixsrc.to/api/movie/550 due to access control checks.",
+        "/fsharetv.cc/movie/tt0137523 due to access control checks.",
+        "/vixsrc.to/api/movie/550 due to access control checks.",
+        "/a.111477.xyz/movies/Fight%20Club%20(1999)/ due to access control checks.",
+        "/vidrock.net/api/movie/m35i5HC4CMF_OeswiU9iJg due to access control checks.",
+        "/vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMFjreJagabqeD7EF4AXoSMWGCP5NQFZy1fA5?multiLang=0 due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=catflix due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=hexa due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Gama due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Liligoon due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Sigma due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Prime due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Lamda due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=Alfa due to access control checks.",
+        "/popr.ink/api/vidnest?id=550&type=movie&server=ynx_vidsrc due to access control checks.",
+        "/uwu.eat-peach.sbs/moviebox/movie/27205 due to access control checks.",
+        "/usa.eat-peach.sbs/holly/movie/27205 due to access control checks.",
+        "/usa.eat-peach.sbs/air/movie/27205 due to access control checks.",
+        "/usa.eat-peach.sbs/multi/movie/27205 due to access control checks.",
+        "/uwu.eat-peach.sbs/net/movie/27205 due to access control checks.",
+        "/uwu.eat-peach.sbs/bmb/movie/27205 due to access control checks.",
+        "/api.tulnex.com/onion/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidzee/movie/27205 due to access control checks.",
+        "/api.tulnex.com/icefy/movie/27205 due to access control checks.",
+        "/api.tulnex.com/tik/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vaplayer/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidfast-alpha/movie/27205 due to access control checks.",
+        "/api.tulnex.com/uniquestream/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidfast-mega/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidfast-vrapid/movie/27205 due to access control checks.",
+        "/api.tulnex.com/allmovies/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidlink/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidfast-vedge/movie/27205 due to access control checks.",
+        "/api.tulnex.com/vidfast-vfast/movie/27205 due to access control checks.",
+        "/api.tulnex.com/moviebox/movie/27205 due to access control checks.",
+        "/api2.videasy.net/cuevana/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/streamdata.vaplayer.ru/api.php?tmdb=27205&type=movie due to access control checks.",
+        "/player.nhdapi.com/api/session due to access control checks.",
+        "/cine.su/v1/stream/master/movie/27205.m3u8 due to access control checks.",
+        "/streams.icefy.top/movie/27205 due to access control checks.",
+        "/vsembed.ru//embed/movie?tmdb=27205 due to access control checks.",
+        "/api.streamflix.app/data.json due to access control checks.",
+        "/raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json due to access control checks.",
+        "/api.streamflix.app/config/config-streamflixapp.json due to access control checks.",
+        "/core.vidzee.wtf/api-key due to access control checks.",
+        "/vixsrc.to/api/movie/27205 due to access control checks.",
+        "/vixsrc.to/api/movie/27205 due to access control checks.",
+        "/fsharetv.cc/movie/tt1375666 due to access control checks.",
+        "/vidrock.net/api/movie/suHqth6os9zgCL5PoU5HNQ due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie due to access control checks.",
+        "/a.111477.xyz/movies/Inception%20(2010)/ due to access control checks.",
+        "/vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF1TVHx0ZW_81zyU7c7uGDMKECs54QFYZ2a9GvNs?multiLang=0 due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Sigma due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Prime due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Alfa due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Lamda due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Liligoon due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=hexa due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=ynx_vidsrc due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=Gama due to access control checks.",
+        "/popr.ink/api/vidnest?id=27205&type=movie&server=catflix due to access control checks.",
+        "/uwu.eat-peach.sbs/moviebox/tv/1399/1/1 due to access control checks.",
+        "/usa.eat-peach.sbs/holly/tv/1399/1/1 due to access control checks.",
+        "/usa.eat-peach.sbs/air/tv/1399/1/1 due to access control checks.",
+        "/usa.eat-peach.sbs/multi/tv/1399/1/1 due to access control checks.",
+        "/uwu.eat-peach.sbs/net/tv/1399/1/1 due to access control checks.",
+        "/uwu.eat-peach.sbs/bmb/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/onion/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidzee/tv/1399/1/1 due to access control checks.",
+        "/api2.videasy.net/cuevana/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks.",
+        "/api.tulnex.com/icefy/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/tik/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vaplayer/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidfast-alpha/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/uniquestream/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidfast-mega/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidfast-vrapid/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/allmovies/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidlink/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidfast-vedge/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/vidfast-vfast/tv/1399/1/1 due to access control checks.",
+        "/api.tulnex.com/moviebox/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/hollymoviehd/movie/550 due to access control checks.",
+        "/new.vidnest.fun/vidlink/movie/550 due to access control checks.",
+        "/new.vidnest.fun/onehd/movie/550?server=upcloud due to access control checks.",
+        "/new.vidnest.fun/purstream/movie/550 due to access control checks.",
+        "/new.vidnest.fun/lamda/movie/550 due to access control checks.",
+        "/new.vidnest.fun/flixhq/movie/550 due to access control checks.",
+        "/new.vidnest.fun/moviebox/movie/550 due to access control checks.",
+        "/new.vidnest.fun/catflix/movie/550 due to access control checks.",
+        "/new.vidnest.fun/allmovies/movie/550 due to access control checks.",
+        "/new.vidnest.fun/klikxxi/movie/550 due to access control checks.",
+        "/player.nhdapi.com/api/session due to access control checks.",
+        "/a.111477.xyz/tvs/Game%20of%20Thrones/Season%2001/ due to access control checks.",
+        "/cine.su/v1/stream/master/tv/1399/1/1.m3u8 due to access control checks.",
+        "/streams.icefy.top/tv/1399/1/1 due to access control checks.",
+        "/vsembed.ru//embed/tv?tmdb=1399&season=1&episode=1 due to access control checks.",
+        "/raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json due to access control checks.",
+        "/core.vidzee.wtf/api-key due to access control checks.",
+        "/api.streamflix.app/data.json due to access control checks.",
+        "/api.streamflix.app/config/config-streamflixapp.json due to access control checks.",
+        "/streamdata.vaplayer.ru/api.php?tmdb=1399&type=tv&season=1&episode=1 due to access control checks.",
+        "/vidrock.net/api/tv/hqoJDJS_twUxQ8vf4T8t6w due to access control checks.",
+        "/vixsrc.to/api/tv/1399/1/1 due to access control checks.",
+        "/vixsrc.to/api/tv/1399/1/1 due to access control checks.",
+        "/a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/ due to access control checks.",
+        "/vidlink.pro/api/b/tv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfU4n9CJSMEZ9iBsc7AsB08GAAcdNQFYZssh-Dw/1/1?multiLang=0 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=default&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=catflix&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=hexa&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Gama&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Liligoon&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Sigma&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Alfa&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Prime&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=Lamda&season=1&episode=1 due to access control checks.",
+        "/popr.ink/api/vidnest?id=1399&type=tv&server=ynx_vidsrc&season=1&episode=1 due to access control checks.",
+        "/new.vidnest.fun/purstream/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/lamda/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/vidlink/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/flixhq/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/allmovies/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/klikxxi/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/moviebox/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/catflix/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/hollymoviehd/tv/1399/1/1 due to access control checks.",
+        "/new.vidnest.fun/onehd/tv/1399/1/1?server=upcloud due to access control checks.",
+        "/new.vidnest.fun/purstream/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/catflix/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/flixhq/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/klikxxi/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/onehd/movie/27205?server=upcloud due to access control checks.",
+        "/new.vidnest.fun/lamda/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/vidlink/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/hollymoviehd/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/moviebox/movie/27205 due to access control checks.",
+        "/new.vidnest.fun/allmovies/movie/27205 due to access control checks.",
+        "/video-downloads.googleusercontent.com/ADGPM2l5YUlCOV70XUCPHfISD1uui7okpjRh_KbryuwGMlDDsG2C-Uhsr7QWpfhP3gdQQF6ILWCehRMd_TkM4gcsY0CD4oZaGzSjfIE21VY_YGaGpbb8phKEGVXOGqgBe5vX2wgq3kCRi_N86ghPl5_wAiowl0E5g",
+        "/p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Fight%20Club%20(1999)/Fight.Club.1999.2160p.UHD.BluRay.DTS-HD.MA.6.1.DV.HDR10P.x265-TRUNKS.mkv due to access control checks.",
+        "/bcdn.hakunaymatata.com/resource/h265/c9856c84997f1a1b4063bd9dd9ac8651.mp4?sign=286da01c0f74772bfacaa3f05202bb42&t=1795952755 due to access control checks.",
+        "/api.videasy.net/lamovie/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/api.videasy.net/cdn/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/api.videasy.net/1movies/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/api.videasy.net/superflix/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/api.videasy.net/mb-flix/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english due to access control checks.",
+        "/video-downloads.googleusercontent.com/ADGPM2mk3MMnIxrRfFwXm19WPvvSHFJiqNOQycyYAWSax6N0nt7hqaihjS8CIW1byUJVMUgoR221zDCHSKeBxuDHvBO4M7gxBYcWrfoa7n39HE3OyKgv5bJ4FnNbtQDqxbuyOUmbcMy3xy2XaEx4XyYpPue8YlBiM",
+        "/p.111477.xyz/bulk?u=https://a.111477.xyz/movies/Inception%20(2010)/Inception.2010.2160p.BluRay.DTS-HD.MA.5.1.DV.HDR10.x265-MainFrame.mkv due to access control checks.",
+        "/bcdn.hakunaymatata.com/tran-audio/20250609/1342d59d48fb22675d2b3dd4ed2ce8a5.mp4?sign=7cb9784f6644b5c4d3c989646667ccd5&t=1795852683 due to access control checks.",
+        "/api.videasy.net/1movies/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/api.videasy.net/cdn/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/api.videasy.net/lamovie/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/api.videasy.net/mb-flix/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/api.videasy.net/superflix/sources-with-title?title=Inception&mediaType=movie&tmdbId=27205&imdbId=tt1375666&episodeId=1&seasonId=1&year=2010&language=english due to access control checks.",
+        "/video-downloads.googleusercontent.com/ADGPM2lThLzMFqoPuY12f1iGM8LIpdZqzav0lBGHRP53t4776mvpjgWqBF46iaRCAx31htGDrxbkgnnCgEpwbSd7ISrPokYBt2VtKJg5J6d6IVWh3_v3S_l5LBWEZ6PPWjH8JQ2Ucvhpae9wIf7z1nWQMgNqZIWUH",
+        "/p.111477.xyz/bulk?u=https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/Game%20of%20Thrones%20(2011)%20-%20S01E01%20-%20Winter%20Is%20Coming%20%5BBluray-2160p%20Remux%5D%5BHDR10%5D%5BTrueHD%20Atm",
+        "/bcdn.hakunaymatata.com/resource/2359b948c3c709d244b5df25d332bf14.mp4?sign=9d3b90cf0d26cbf7eaebef8c9b295c99&t=1795948969 due to access control checks.",
+        "/api.videasy.net/1movies/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks.",
+        "/api.videasy.net/mb-flix/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks.",
+        "/api.videasy.net/cdn/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks.",
+        "/api.videasy.net/superflix/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks.",
+        "/api.videasy.net/lamovie/sources-with-title?title=Game+of+Thrones&mediaType=tv&tmdbId=1399&imdbId=tt0944947&episodeId=1&seasonId=1&language=english due to access control checks."
+      ],
+      "failedRequests": [
+        {
+          "url": "http://127.0.0.1:51504/lab/mp4",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 200"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/moviebox/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/holly/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/onion/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/uniquestream/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-mega/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vrapid/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/allmovies/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidlink/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vedge/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-vfast/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/moviebox/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/air/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/multi/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/net/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/bmb/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidzee/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/icefy/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/tik/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vaplayer/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-alpha/movie/550",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api2.videasy.net/cuevana/sources-with-title?title=Fight+Club&mediaType=movie&tmdbId=550&imdbId=tt0137523&episodeId=1&seasonId=1&year=1999&language=english",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://cine.su/v1/stream/master/movie/550.m3u8",
+          "error": "Preflight response is not successful. Status code: 302"
+        },
+        {
+          "url": "https://streams.icefy.top/movie/550",
+          "error": "Preflight response is not successful. Status code: 403"
+        },
+        {
+          "url": "https://player.nhdapi.com/api/session",
+          "error": "SSL peer certificate or SSH remote key was not OK"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+          "error": "Preflight response is not successful. Status code: 403"
+        },
+        {
+          "url": "https://api.streamflix.app/data.json",
+          "error": "Preflight response is not successful. Status code: 405"
+        },
+        {
+          "url": "https://core.vidzee.wtf/api-key",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 204"
+        },
+        {
+          "url": "https://vsembed.ru//embed/movie?tmdb=550",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 200"
+        },
+        {
+          "url": "https://api.streamflix.app/config/config-streamflixapp.json",
+          "error": "Preflight response is not successful. Status code: 405"
+        },
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?tmdb=550&type=movie",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 200"
+        },
+        {
+          "url": "https://fsharetv.cc/movie/tt0137523",
+          "error": "SSL connect error"
+        },
+        {
+          "url": "https://vixsrc.to/api/movie/550",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 200"
+        },
+        {
+          "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+          "error": "Preflight response is not successful. Status code: 405"
+        },
+        {
+          "url": "https://vidrock.net/api/movie/m35i5HC4CMF_OeswiU9iJg",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMFjreJagabqeD7EF4AXoSMWGCP5NQFZy1fA5?multiLang=0",
+          "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 204"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=catflix",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=hexa",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Gama",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Liligoon",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Sigma",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Prime",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Lamda",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=Alfa",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://popr.ink/api/vidnest?id=550&type=movie&server=ynx_vidsrc",
+          "error": "Preflight response is not successful. Status code: 404"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/moviebox/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/holly/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/air/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://usa.eat-peach.sbs/multi/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/net/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://uwu.eat-peach.sbs/bmb/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/onion/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidzee/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/icefy/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/tik/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vaplayer/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/vidfast-alpha/movie/27205",
+          "error": "Could not resolve hostname"
+        },
+        {
+          "url": "https://api.tulnex.com/uniquestream/movie/27205",
+          "error": "Could not resolve hostname"
+        }
+      ],
+      "errorResponses": [],
+      "classification": {
+        "ref-4khdhub": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "error": "Preflight response is not successful. Status code: 403"
+          },
+          "failedRequests": [
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
+            "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": "*",
+            "contentType": "text/plain; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-castletv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 18,
+          "phase": "playback",
+          "failure": {
+            "error": "HLS needs hls.js, which this browser cannot run"
+          }
+        },
+        "ref-dahmermovies": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "error": "Preflight response is not successful. Status code: 405"
+          },
+          "failedRequests": [
+            "https://a.111477.xyz/movies/Fight%20Club%20(1999)/",
+            "https://a.111477.xyz/movies/Inception%20(2010)/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%2001/",
+            "https://a.111477.xyz/tvs/Game%20of%20Thrones/Season%201/",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk",
+            "https://p.111477.xyz/bulk"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "text/html; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-onetouchtv": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 1,
+          "phase": "playback",
+          "failure": {
+            "error": "HLS needs hls.js, which this browser cannot run"
+          }
+        },
+        "ref-streamflix": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://api.streamflix.app/data.json",
+            "error": "Preflight response is not successful. Status code: 405"
+          },
+          "failedRequests": [
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json",
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json",
+            "https://api.streamflix.app/data.json",
+            "https://api.streamflix.app/config/config-streamflixapp.json"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": "*",
+            "contentType": "application/json",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-vidlink": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMFjreJagabqeD7EF4AXoSMWGCP5NQFZy1fA5?multiLang=0",
+            "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 204"
+          },
+          "failedRequests": [
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMFjreJagabqeD7EF4AXoSMWGCP5NQFZy1fA5",
+            "https://vidlink.pro/api/b/movie/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF1TVHx0ZW_81zyU7c7uGDMKECs54QFYZ2a9GvNs",
+            "https://vidlink.pro/api/b/tv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfU4n9CJSMEZ9iBsc7AsB08GAAcdNQFYZssh-Dw/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json; charset=utf-8",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        },
+        "ref-vixsrc": {
+          "media": [
+            "movie:550",
+            "movie:27205",
+            "tv:1399:s1e1"
+          ],
+          "played": 0,
+          "resolved": 0,
+          "phase": "discovery",
+          "failure": {
+            "url": "https://vixsrc.to/api/movie/550",
+            "error": "Origin http://127.0.0.1:51503 is not allowed by Access-Control-Allow-Origin. Status code: 200"
+          },
+          "failedRequests": [
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/550",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/movie/27205",
+            "https://vixsrc.to/api/tv/1399/1/1",
+            "https://vixsrc.to/api/tv/1399/1/1"
+          ],
+          "probe": {
+            "status": 200,
+            "accessControlAllowOrigin": null,
+            "contentType": "application/json",
+            "location": null,
+            "reachableWithoutCors": true
+          }
+        }
+      }
+    }
+  ]
+}

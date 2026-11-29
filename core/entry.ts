@@ -142,10 +142,7 @@ export interface ResolvedProvider {
  * stream verification script, the playback screen — and is not part of the app's
  * runtime surface (§16.5 keeps the URL on the device).
  */
-export async function resolveSources(
-    media: ProbeMedia,
-    options: ProbeOptions = {},
-): Promise<ResolvedProvider[]> {
+export async function resolveSources(media: ProbeMedia, options: ProbeOptions = {}): Promise<ResolvedProvider[]> {
     const timeoutMs = options.timeoutMs ?? 8000;
     clearHeaderRegistry();
 
@@ -168,10 +165,7 @@ export async function resolveSources(
                 );
                 if (!provider.enabled || !supported) return { ...base, id: provider.id, name: provider.name };
 
-                const call =
-                    media.type === 'movie'
-                        ? provider.getMovieSources(media)
-                        : provider.getTVSources(media);
+                const call = media.type === 'movie' ? provider.getMovieSources(media) : provider.getTVSources(media);
                 const result = await withTimeout(call, timeoutMs);
                 const sources: ResolvedSource[] = [];
                 for (const source of result?.sources ?? []) {
@@ -189,10 +183,7 @@ export async function resolveSources(
                     ok: sources.length > 0,
                     ms: Date.now() - startedAt,
                     sources,
-                    error:
-                        sources.length === 0
-                            ? ((result?.diagnostics ?? [])[0]?.message ?? 'no sources')
-                            : null,
+                    error: sources.length === 0 ? ((result?.diagnostics ?? [])[0]?.message ?? 'no sources') : null,
                 };
             } catch (error) {
                 return {
@@ -259,10 +250,7 @@ export async function probeProviders(media: ProbeMedia, options: ProbeOptions = 
         if (!provider.enabled || !supported) return base;
 
         try {
-            const call =
-                media.type === 'movie'
-                    ? provider.getMovieSources(media)
-                    : provider.getTVSources(media);
+            const call = media.type === 'movie' ? provider.getMovieSources(media) : provider.getTVSources(media);
             const result = await withTimeout(call, timeoutMs);
             const sources = result?.sources ?? [];
             // Providers swallow their own failures into diagnostics, so they are

@@ -1,286 +1,251 @@
 /**
- * Browser playback test (NOTES 4.8): can the web target actually play what the
- * adapters return?
+ * Browser playback, measured in Chromium, Firefox and WebKit (areas 1, 2, 4, 7).
  *
- *   node scripts/playback-web.mjs
+ *   node scripts/playback-web.mjs            all browsers that are available
+ *   node scripts/playback-web.mjs chromium   one browser
  *
- * Two questions, answered separately because they fail for different reasons:
+ * What it measures, with the app's own player code:
  *
- *   1. can the page obtain a source at all?  `resolveSources` in the browser is a
- *      `fetch`, so this is where CORS decides;
- *   2. can the browser play a URL it already has?  That is player + codec + the
- *      headers a `<video>` element cannot send.
+ *   1. controls first — a public HLS stream and a public MP4 through the same
+ *      pipeline, so "nothing plays" cannot be blamed on the harness;
+ *   2. a CORS lab on a different loopback origin that sends **no**
+ *      `Access-Control-Allow-Origin`: what `fetch` can read, what a `<video>`
+ *      element can play anyway, and whether HLS needs CORS (it does);
+ *   3. every reference adapter, resolved inside the page and then played, with
+ *      the failing request that stopped it when it fails.
  *
- * A known-good HLS stream and a known-good MP4 are played first as controls. A
- * "nothing plays" result without them would prove nothing: it could just as well
- * mean the harness or this machine is broken.
- *
- * hls.js is fetched once from the CDN and served to the page from this process, so
- * the test has no third-party dependency at run time and the version is recorded.
+ * Playwright lives in the system temp directory (D15) and is never a dependency
+ * of the app. hls.js is served from `node_modules` as its ESM build and reached
+ * through an import map, so the page really does a dynamic `import('hls.js')`.
  */
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import * as esbuild from 'esbuild';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'core', 'out');
+const BUILD_DIR = path.join(ROOT, 'core', '.build');
 const BUNDLE = path.join(OUT_DIR, 'swift-core.js');
-const HLS_CDN = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+const HLS_ESM = path.join(ROOT, 'node_modules', 'hls.js', 'dist', 'hls.mjs');
+
+/** Where each adapter's *discovery* request goes, from its own source constants. */
+const ADAPTER_API_HOSTS = {
+    'ref-4khdhub': ['raw.githubusercontent.com', '4khdhub'],
+    'ref-castletv': ['api.hlowb.com'],
+    'ref-dahmermovies': ['111477.xyz'],
+    'ref-onetouchtv': ['devcorp.me'],
+    'ref-streamflix': ['streamflix.app', 'firebasedatabase.app'],
+    'ref-vidlink': ['vidlink.pro'],
+    'ref-vixsrc': ['vixsrc.to'],
+};
+const OUT = path.join(OUT_DIR, 'browser-playback.json');
+const GATE_OUT = path.join(ROOT, 'src', 'player', 'web-adapters.generated.ts');
+
+const PLAYWRIGHT_DIR = process.env.SWIFT_PLAYWRIGHT ?? path.join(os.homedir(), 'AppData', 'Local', 'Temp', 'pw');
 
 const MEDIA = [
-    {
-        type: 'movie',
-        tmdbId: '550',
-        releaseYear: '1999',
-        imdbId: 'tt0137523',
-        title: 'Fight Club',
-    },
-    {
-        type: 'movie',
-        tmdbId: '27205',
-        releaseYear: '2010',
-        imdbId: 'tt1375666',
-        title: 'Inception',
-    },
-    {
-        type: 'tv',
-        tmdbId: '1399',
-        s: 1,
-        e: 1,
-        releaseYear: '2011',
-        imdbId: 'tt0944947',
-        title: 'Game of Thrones',
-    },
+    { type: 'movie', tmdbId: '550', releaseYear: '1999', imdbId: 'tt0137523', title: 'Fight Club' },
+    { type: 'movie', tmdbId: '27205', releaseYear: '2010', imdbId: 'tt1375666', title: 'Inception' },
+    { type: 'tv', tmdbId: '1399', s: 1, e: 1, releaseYear: '2011', imdbId: 'tt0944947', title: 'Game of Thrones' },
 ];
 
-/** Public streams that answer with CORS: if these fail, the harness is at fault. */
-const CONTROLS = [
-    {
-        label: 'control: HLS (mux test stream)',
-        url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-        type: 'hls',
-    },
-    {
-        label: 'control: MP4 (MDN flower)',
-        url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-        type: 'mp4',
-    },
-];
+const CONTROL_HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+const CONTROL_MP4 = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
 
 const log = (...args) => console.log('[playback-web]', ...args);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const mediaId = (media) =>
+    media.type === 'movie' ? `movie:${media.tmdbId}` : `tv:${media.tmdbId}:s${media.s}e${media.e}`;
 
-function findChromium() {
-    const candidates = [
-        process.env.SWIFT_CHROME,
-        'C:/Program Files/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-    ].filter(Boolean);
-    for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) return candidate;
-    }
-    throw new Error('No Chromium found. Set SWIFT_CHROME to a Chrome or Edge executable.');
+/** The app's player, bundled the way Metro would resolve it. */
+async function buildHarness() {
+    await fsp.mkdir(BUILD_DIR, { recursive: true });
+    const outfile = path.join(BUILD_DIR, 'web-harness.js');
+    await esbuild.build({
+        entryPoints: [path.join(ROOT, 'scripts', 'harness', 'web-entry.ts')],
+        outfile,
+        bundle: true,
+        format: 'esm',
+        target: ['es2020'],
+        platform: 'browser',
+        // Metro picks `.web.ts` for `./hls-loader`; esbuild needs to be told.
+        plugins: [
+            {
+                name: 'metro-web-variant',
+                setup(build) {
+                    build.onResolve({ filter: /^\.\/hls-loader$/ }, () => ({
+                        path: path.join(ROOT, 'src', 'player', 'hls-loader.web.ts'),
+                    }));
+                },
+            },
+        ],
+        external: ['/swift-core.js', 'hls.js'],
+        logLevel: 'warning',
+    });
+    return outfile;
 }
-
-/** Minimal CDP client over Node's global WebSocket (same approach as the matrix). */
-class Cdp {
-    constructor(ws) {
-        this.ws = ws;
-        this.nextId = 1;
-        this.pending = new Map();
-        ws.addEventListener('message', (event) => {
-            const message = JSON.parse(event.data);
-            const entry = this.pending.get(message.id);
-            if (!entry) return;
-            this.pending.delete(message.id);
-            if (message.error) entry.reject(new Error(message.error.message));
-            else entry.resolve(message.result);
-        });
-    }
-
-    static async open(url) {
-        const ws = new WebSocket(url);
-        await new Promise((resolve, reject) => {
-            ws.addEventListener('open', () => resolve(), { once: true });
-            ws.addEventListener('error', () => reject(new Error(`cannot connect to ${url}`)), { once: true });
-        });
-        return new Cdp(ws);
-    }
-
-    send(method, params = {}, sessionId) {
-        const id = this.nextId++;
-        const payload = { id, method, params };
-        if (sessionId) payload.sessionId = sessionId;
-        this.ws.send(JSON.stringify(payload));
-        return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
-    }
-
-    close() {
-        this.ws.close();
-    }
-}
-
-function playbackPage() {
-    return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Swift browser playback</title></head>
-<body><pre id="out">running…</pre>
-<script src="/hls.min.js"></script>
-<script type="module">
-import { resolveSources } from '/swift-core.js';
-
-const MEDIA = ${JSON.stringify(MEDIA)};
-const mediaId = (m) => (m.type === 'movie' ? 'movie:' + m.tmdbId : 'tv:' + m.tmdbId + ':s' + m.s + 'e' + m.e);
-
-const native = (() => {
-  const probe = document.createElement('video');
-  return {
-    hls: probe.canPlayType('application/vnd.apple.mpegurl') || '',
-    mp4: probe.canPlayType('video/mp4; codecs="avc1.42E01E"') || '',
-    mkv: probe.canPlayType('video/x-matroska') || '',
-    webm: probe.canPlayType('video/webm; codecs="vp9"') || '',
-  };
-})();
 
 /**
- * One playback attempt. Resolves on the first decoded frame (loadeddata), on an
- * error, or on the timeout; never rejects, so one bad source cannot stop the run.
+ * The CORS lab: a second origin (different port) that serves the same media with
+ * no `Access-Control-Allow-Origin`. It is a measurement fixture, not a proxy the
+ * app uses — nothing in `src/` knows it exists.
  */
-function playProbe(label, url, type, timeoutMs = 12000) {
-  return new Promise((resolve) => {
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    video.style.cssText = 'position:fixed;left:-400px;top:0;width:160px;height:90px';
-    document.body.appendChild(video);
+function labProxy() {
+    const rewrite = (text, base) =>
+        text
+            .split('\n')
+            .map((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) return line;
+                if (trimmed.startsWith('#')) {
+                    return line.replace(
+                        /URI="([^"]+)"/g,
+                        (_whole, uri) => `URI="/lab/hls?u=${encodeURIComponent(new URL(uri, base).href)}"`,
+                    );
+                }
+                return `/lab/hls?u=${encodeURIComponent(new URL(trimmed, base).href)}`;
+            })
+            .join('\n');
 
-    const started = performance.now();
-    let finished = false;
-    let hls = null;
-
-    const done = (played, reason) => {
-      if (finished) return;
-      finished = true;
-      const ms = Math.round(performance.now() - started);
-      try { if (hls) hls.destroy(); } catch {}
-      video.removeAttribute('src');
-      try { video.load(); } catch {}
-      video.remove();
-      resolve({ label, type, played, ms, reason });
+    return async (req, res) => {
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+        try {
+            if (url.pathname === '/lab/hls') {
+                const upstream = url.searchParams.get('u');
+                if (!upstream) throw new Error('missing u');
+                const response = await fetch(upstream, {
+                    headers: { 'User-Agent': 'swift-cors-lab/1.0' },
+                });
+                const buffer = Buffer.from(await response.arrayBuffer());
+                const type = response.headers.get('content-type') ?? '';
+                const isPlaylist = buffer.subarray(0, 7).toString('latin1') === '#EXTM3U';
+                if (isPlaylist) {
+                    const rewritten = rewrite(buffer.toString('utf8'), upstream);
+                    res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' }); // no ACAO
+                    res.end(rewritten);
+                    return;
+                }
+                res.writeHead(response.status, { 'content-type': type || 'video/mp2t' }); // no ACAO
+                res.end(buffer);
+                return;
+            }
+            if (url.pathname === '/lab/mp4') {
+                // Always the whole file with a 200: a 206 without `Content-Range`
+                // (which this fixture does not forward) is rejected by `<video>` with
+                // MEDIA_ERR_SRC_NOT_SUPPORTED, which hid the point of the lab.
+                const response = await fetch(CONTROL_MP4);
+                const buffer = Buffer.from(await response.arrayBuffer());
+                res.writeHead(200, {
+                    'content-type': 'video/mp4',
+                    'content-length': buffer.length,
+                }); // no ACAO
+                res.end(buffer);
+                return;
+            }
+        } catch (error) {
+            res.writeHead(502, { 'content-type': 'text/plain' });
+            res.end(String(error?.message ?? error));
+            return;
+        }
+        res.writeHead(404);
+        res.end('not found');
     };
+}
 
-    video.addEventListener('loadeddata', () => done(true, 'decoded a frame (loadeddata)'));
-    video.addEventListener('error', () => {
-      const error = video.error;
-      done(false, error ? 'video error ' + error.code + (error.message ? ' (' + error.message + ')' : '') : 'video error');
-    });
-
-    if (type === 'hls') {
-      if (window.Hls && window.Hls.isSupported()) {
-        hls = new window.Hls({ maxBufferLength: 10, manifestLoadingTimeOut: 8000, manifestLoadingMaxRetry: 0 });
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
-        hls.on(window.Hls.Events.ERROR, (_event, data) => {
-          if (!data.fatal) return;
-          const status = data.response && data.response.code ? ' HTTP ' + data.response.code : '';
-          done(false, 'hls.js ' + data.type + '/' + data.details + status);
-        });
-        hls.loadSource(url);
-        hls.attachMedia(video);
-      } else {
-        done(false, 'hls.js unsupported in this browser');
-      }
-    } else {
-      video.src = url;
-      video.play().catch(() => {});
-    }
-
-    setTimeout(() => done(false, 'timeout after ' + timeoutMs + ' ms'), timeoutMs);
+function page(importMap) {
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Swift browser playback</title>
+<script type="importmap">${JSON.stringify(importMap)}</script>
+</head>
+<body><pre id="out">running…</pre>
+<script type="module">
+  import '/harness.js';
+  window.addEventListener('error', (event) => {
+    const out = document.getElementById('out');
+    if (out) out.textContent = 'page error: ' + (event.message || event.error);
   });
+</script>
+</body></html>`;
 }
 
-window.__runPlayback = async (seed) => {
-  const out = document.getElementById('out');
-  const results = [];
+function servePage(harnessFile, pageHtml) {
+    return createServer((req, res) => {
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+        if (url.pathname === '/') {
+            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+            res.end(pageHtml);
+            return;
+        }
+        if (url.pathname === '/harness.js') {
+            res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+            res.end(fs.readFileSync(harnessFile));
+            return;
+        }
+        if (url.pathname === '/hls.mjs') {
+            res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+            res.end(fs.readFileSync(HLS_ESM));
+            return;
+        }
+        if (url.pathname === '/swift-core.js') {
+            res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+            res.end(fs.readFileSync(BUNDLE));
+            return;
+        }
+        res.writeHead(404);
+        res.end('not found');
+    });
+}
 
-  out.textContent = 'controls…';
-  for (const control of ${JSON.stringify(CONTROLS)}) {
-    results.push({ group: 'control', ...(await playProbe(control.label, control.url, control.type)) });
-  }
-
-  const obtained = [];
-  out.textContent = 'resolving in the browser…';
-  for (const media of MEDIA) {
-    let providers = [];
+/**
+ * Host-side: what did the failed URL actually answer, and did it allow CORS?
+ *
+ * `redirect: 'manual'` on purpose: a browser's CORS failure is decided by the
+ * response it receives, and a 302 to a host without `Access-Control-Allow-Origin`
+ * is invisible if the probe follows it (which is exactly what `raw.githubusercontent.com`
+ * does for 4KHDHub's domains.json).
+ */
+async function inspectFailedRequest(url) {
     try {
-      providers = await resolveSources(media, { timeoutMs: 6000 });
-    } catch (error) {
-      results.push({ group: 'resolve', label: mediaId(media), error: String(error && error.message || error) });
-      continue;
-    }
-    for (const provider of providers.filter((entry) => entry.ok)) {
-      const sources = provider.sources.slice(0, 2);
-      obtained.push({ id: mediaId(media), provider: provider.id, sources: sources.length });
-      for (const source of sources) {
-        out.textContent = 'playing ' + provider.id + ' ' + source.quality + '…';
-        results.push({
-          group: 'browser-resolved',
-          provider: provider.id,
-          media: mediaId(media),
-          ...(await playProbe(provider.id + ' ' + source.quality, source.url, source.type)),
+        const response = await fetch(url, {
+            headers: { 'User-Agent': 'swift-cors-probe/1.0' },
+            redirect: 'manual',
         });
-      }
+        await response.body?.cancel?.();
+        return {
+            status: response.status,
+            accessControlAllowOrigin: response.headers.get('access-control-allow-origin'),
+            contentType: response.headers.get('content-type'),
+            location: response.headers.get('location'),
+            reachableWithoutCors: true,
+        };
+    } catch (error) {
+        return {
+            status: 0,
+            accessControlAllowOrigin: null,
+            contentType: null,
+            location: null,
+            reachableWithoutCors: false,
+            error: String(error?.message ?? error).slice(0, 120),
+        };
     }
-    results.push({ group: 'browser-obtained', media: mediaId(media), providers: providers.filter((p) => p.ok).map((p) => ({ id: p.id, sources: p.sources.length })) });
-  }
-
-  // URLs found on the host, for the adapters the browser cannot fetch itself:
-  // this separates "the page cannot get the URL" from "the page cannot play it".
-  for (const candidate of seed) {
-    out.textContent = 'playing seeded ' + candidate.label + '…';
-    results.push({ group: 'seeded', ...(await playProbe(candidate.label, candidate.url, candidate.type)) });
-  }
-
-  const payload = {
-    generatedAt: new Date().toISOString(),
-    runtime: navigator.userAgent,
-    origin: location.origin,
-    nativeSupport: native,
-    hlsJs: window.Hls ? window.Hls.version : null,
-    obtained,
-    results,
-  };
-  out.textContent = JSON.stringify(payload, null, 2);
-  return payload;
-};
-</script></body></html>`;
 }
 
-async function fetchHlsJs() {
-    const response = await fetch(HLS_CDN);
-    if (!response.ok) throw new Error(`hls.js download failed: HTTP ${response.status}`);
-    const source = await response.text();
-    const version = /hls\.js v?([\d.]+)/i.exec(source.slice(0, 2000))?.[1] ?? null;
-    return { source, version };
-}
-
-async function resolveOnHost() {
+async function seedFromHost() {
     const core = await import(pathToFileURL(BUNDLE).href);
     const seed = [];
     for (const media of MEDIA) {
-        const providers = await core.resolveSources(media, { timeoutMs: 8000 });
+        const providers = await core.resolveSources(media, { timeoutMs: 9000 });
         for (const provider of providers.filter((entry) => entry.ok && entry.id.startsWith('ref-'))) {
             for (const source of provider.sources.slice(0, 1)) {
                 seed.push({
                     label: `${provider.id} ${source.quality}`,
                     url: source.url,
                     type: source.type,
-                    media:
-                        media.type === 'movie' ? `movie:${media.tmdbId}` : `tv:${media.tmdbId}:s${media.s}e${media.e}`,
+                    media: mediaId(media),
                 });
             }
         }
@@ -288,145 +253,237 @@ async function resolveOnHost() {
     return seed;
 }
 
-async function main() {
-    const { source: hlsSource, version: hlsVersion } = await fetchHlsJs();
-    log(`hls.js ${hlsVersion ?? 'unknown'} fetched for the page`);
+async function loadPlaywright() {
+    const entry = path.join(PLAYWRIGHT_DIR, 'node_modules', 'playwright', 'index.mjs');
+    if (!fs.existsSync(entry)) return null;
+    return import(pathToFileURL(entry).href);
+}
 
-    const seed = await resolveOnHost();
-    log(`${seed.length} host-resolved source(s) will be seeded into the page`);
-
-    const html = playbackPage();
-    const server = createServer((req, res) => {
-        const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-        if (url.pathname === '/') {
-            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-            res.end(html);
-            return;
+async function runBrowser(pw, name) {
+    const launch = () => {
+        if (name === 'chromium') {
+            // The packaged Chrome, so the measurement is the browser a user has.
+            return pw.chromium.launch({ channel: process.env.SWIFT_CHROME_CHANNEL ?? 'chrome' });
         }
-        if (url.pathname === '/hls.min.js') {
-            res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
-            res.end(hlsSource);
-            return;
-        }
-        const file = path.join(OUT_DIR, url.pathname.replace(/^\//, ''));
-        if (!file.startsWith(OUT_DIR) || !fs.existsSync(file)) {
-            res.writeHead(404);
-            res.end('not found');
-            return;
-        }
-        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
-        res.end(fs.readFileSync(file));
-    });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const origin = `http://127.0.0.1:${server.address().port}`;
-    log(`serving ${origin}`);
+        return pw[name].launch();
+    };
 
-    const exe = findChromium();
-    const port = 9800 + Math.floor(Math.random() * 400);
-    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swift-playback-'));
-    const child = spawn(
-        exe,
-        [
-            '--headless=new',
-            `--remote-debugging-port=${port}`,
-            `--user-data-dir=${userDataDir}`,
-            '--no-first-run',
-            '--no-default-browser-check',
-            '--disable-gpu',
-            '--disable-dev-shm-usage',
-            '--autoplay-policy=no-user-gesture-required',
-            'about:blank',
-        ],
-        { stdio: 'ignore' },
-    );
-
-    let payload;
+    let browser;
     try {
-        let wsUrl = null;
-        for (let attempt = 0; attempt < 60 && !wsUrl; attempt++) {
-            try {
-                const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-                wsUrl = (await response.json()).webSocketDebuggerUrl ?? null;
-            } catch {
-                await sleep(500);
-            }
-        }
-        if (!wsUrl) throw new Error('Chromium did not expose a DevTools endpoint');
-
-        const browser = await Cdp.open(wsUrl);
-        try {
-            const { targetId } = await browser.send('Target.createTarget', {
-                url: `${origin}/`,
-            });
-            const { sessionId } = await browser.send('Target.attachToTarget', {
-                targetId,
-                flatten: true,
-            });
-
-            let ready = false;
-            for (let attempt = 0; attempt < 60 && !ready; attempt++) {
-                try {
-                    const probe = await browser.send(
-                        'Runtime.evaluate',
-                        { expression: 'typeof window.__runPlayback', returnByValue: true },
-                        sessionId,
-                    );
-                    ready = probe.result?.value === 'function';
-                } catch {
-                    // the execution context is not there yet
-                }
-                if (!ready) await sleep(500);
-            }
-            if (!ready) throw new Error('the playback page did not load');
-
-            payload = await Promise.race([
-                browser
-                    .send(
-                        'Runtime.evaluate',
-                        {
-                            expression: `window.__runPlayback(${JSON.stringify(seed)})`,
-                            awaitPromise: true,
-                            returnByValue: true,
-                        },
-                        sessionId,
-                    )
-                    .then((evaluated) => {
-                        if (evaluated.exceptionDetails) {
-                            throw new Error(`page threw: ${evaluated.exceptionDetails.text}`);
-                        }
-                        return evaluated.result.value;
-                    }),
-                sleep(300000).then(() => {
-                    throw new Error('the browser playback run timed out after 300 s');
-                }),
-            ]);
-        } finally {
-            browser.close();
-        }
-    } finally {
-        child.kill();
-        server.close();
-        await fsp.rm(userDataDir, { recursive: true, force: true }).catch(() => {});
+        browser = await launch();
+    } catch (error) {
+        return { name, available: false, reason: String(error?.message ?? error).slice(0, 300) };
     }
 
-    payload.hlsJs = payload.hlsJs ?? hlsVersion;
-    await fsp.writeFile(path.join(OUT_DIR, 'playback-web.json'), `${JSON.stringify(payload, null, 2)}\n`);
+    const context = await browser.newContext({ viewport: { width: 900, height: 600 } });
+    const failed = [];
+    const responses = [];
+    context.on('requestfailed', (request) => {
+        failed.push({ url: request.url(), error: request.failure()?.errorText ?? 'failed' });
+    });
+    context.on('response', (response) => {
+        if (response.status() >= 400) responses.push({ url: response.url(), status: response.status() });
+    });
+
+    // Two origins on purpose: the page, and a second port that refuses CORS.
+    const harnessFile = await buildHarness();
+    const html = page({ imports: { 'hls.js': '/hls.mjs' } });
+    const app = servePage(harnessFile, html);
+    await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+    const pageOrigin = `http://127.0.0.1:${app.address().port}`;
+
+    const labHandler = labProxy();
+    const lab = createServer((req, res) => void labHandler(req, res));
+    await new Promise((resolve) => lab.listen(0, '127.0.0.1', resolve));
+    const labBase = `http://127.0.0.1:${lab.address().port}`;
+    const config = {
+        media: MEDIA,
+        seed: await seedFromHost(),
+        control: { hls: CONTROL_HLS, mp4: CONTROL_MP4 },
+        lab: {
+            hls: `${labBase}/lab/hls?u=${encodeURIComponent(CONTROL_HLS)}`,
+            mp4: `${labBase}/lab/mp4`,
+        },
+    };
+
+    const pageErrors = [];
+    const tab = await context.newPage();
+    tab.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
+    let payload = null;
+    try {
+        await tab.goto(`${pageOrigin}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await tab.waitForFunction('typeof window.__run === "function"', { timeout: 30000 });
+        log(`  ${name}: running (this takes a few minutes)`);
+        payload = await tab.evaluate((runConfig) => window.__run(runConfig), config);
+    } catch (error) {
+        payload = { error: String(error?.message ?? error).slice(0, 400) };
+    } finally {
+        await context.close();
+        await browser.close();
+        await new Promise((resolve) => app.close(resolve));
+        await new Promise((resolve) => lab.close(resolve));
+    }
+
+    // Classify every adapter by *where* it failed, and probe the failed URL from
+    // Node (no CORS) to separate "the origin refused the browser" from "the
+    // origin is actually down".
+    const classification = {};
+    for (const adapter of payload?.adapters ?? []) {
+        const existing = classification[adapter.id] ?? { media: [], played: 0, resolved: 0 };
+        existing.media.push(adapter.media);
+        existing.resolved += adapter.resolved;
+        if (adapter.played) existing.played += 1;
+        classification[adapter.id] = existing;
+    }
+    for (const [id, entry] of Object.entries(classification)) {
+        if (entry.resolved === 0) {
+            // Attribute the failure by host, not by "the first failure anywhere":
+            // several CinePro providers fail at the same time for their own reasons.
+            const hosts = ADAPTER_API_HOSTS[id] ?? [];
+            const related = failed.filter((failure) => hosts.some((host) => failure.url.includes(host)));
+            entry.phase = 'discovery';
+            entry.failure = related[0] ?? null;
+            entry.failedRequests = related.map((failure) => failure.url.split('?')[0]);
+            // Probe the first failure that answers without an ACAO; otherwise the first.
+            let probe = null;
+            for (const failure of related.slice(0, 4)) {
+                const candidate = await inspectFailedRequest(failure.url);
+                probe ??= candidate;
+                if (!candidate.accessControlAllowOrigin) {
+                    probe = candidate;
+                    break;
+                }
+            }
+            if (probe) entry.probe = probe;
+        } else if (entry.played === 0) {
+            entry.phase = 'playback';
+            const attempt = (payload.adapters ?? [])
+                .filter((adapter) => adapter.id === id)
+                .flatMap((adapter) => adapter.attempts ?? [])
+                .find((item) => !item.ok);
+            entry.failure = attempt ? { error: attempt.reason } : null;
+        } else {
+            entry.phase = 'ok';
+        }
+    }
+
+    return {
+        name,
+        available: true,
+        version: browser.version?.() ?? null,
+        payload,
+        pageErrors,
+        failedRequests: failed.slice(0, 60),
+        errorResponses: responses.slice(0, 60),
+        classification,
+    };
+}
+
+function writeGate(report) {
+    const ids = new Set();
+    for (const browser of report.browsers.filter((entry) => entry.available)) {
+        for (const [id, entry] of Object.entries(browser.classification ?? {})) {
+            if (entry.phase === 'ok' && entry.resolved > 0) ids.add(id);
+        }
+    }
+    const list = [...ids].sort();
+    const body = `/**
+ * Generated by scripts/playback-web.mjs — do not edit.
+ *
+ * The adapters that resolved *and* played a first frame in a browser with no help
+ * from the host (unseeded). Anything else is not offered by the web build: the
+ * per-source gate in \`src/engine/validator.ts\` handles format, and this list
+ * handles the adapters whose discovery request a browser cannot make at all.
+ *
+ * Measured ${report.generatedAt} in: ${report.browsers
+     .filter((entry) => entry.available)
+     .map((entry) => entry.name)
+     .join(', ')}.
+ */
+export const WEB_PLAYABLE_ADAPTERS: readonly string[] = [${list.map((id) => `'${id}'`).join(', ')}];
+
+export function isAdapterWebPlayable(adapterId: string): boolean {
+    return WEB_PLAYABLE_ADAPTERS.includes(adapterId);
+}
+`;
+    fs.writeFileSync(GATE_OUT, body);
+    return list;
+}
+
+async function main() {
+    const only = process.argv[2];
+    const pw = await loadPlaywright();
+    if (!pw) {
+        throw new Error(
+            `Playwright is not installed at ${PLAYWRIGHT_DIR}. Run: cd "$PLAYWRIGHT_DIR" && npm i playwright && npx playwright install chromium firefox webkit`,
+        );
+    }
+
+    const seed = await seedFromHost();
+    log(`${seed.length} host-resolved source(s) will be seeded (for the seeded column)`);
+
+    const names = only ? [only] : ['chromium', 'firefox', 'webkit'];
+    const browsers = [];
+    for (const name of names) {
+        log(`${name}: launching`);
+        const result = await runBrowser(pw, name);
+        if (!result.available) {
+            log(`${name}: unavailable — ${result.reason}`);
+        } else {
+            log(`${name}: done`);
+        }
+        browsers.push(result);
+    }
+
+    const report = {
+        generatedAt: new Date().toISOString(),
+        note: "Playwright stands in for the user's browser: the same engine, a fresh profile, autoplay allowed.",
+        controls: { hls: CONTROL_HLS, mp4: CONTROL_MP4 },
+        hlsJs: (() => {
+            try {
+                return JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', 'hls.js', 'package.json'), 'utf8'))
+                    .version;
+            } catch {
+                return null;
+            }
+        })(),
+        browsers,
+    };
+    await fsp.mkdir(OUT_DIR, { recursive: true });
+    await fsp.writeFile(OUT, `${JSON.stringify(report, null, 2)}\n`);
+    const gate = writeGate(report);
 
     log('');
-    log('support: ' + JSON.stringify(payload.nativeSupport) + ` · hls.js ${payload.hlsJs}`);
-    for (const result of payload.results) {
-        if (result.group === 'browser-obtained') {
-            log(`  ${result.media.padEnd(18)} obtained in browser: ${JSON.stringify(result.providers)}`);
+    for (const browser of browsers) {
+        if (!browser.available) {
+            log(`${browser.name.padEnd(9)} UNAVAILABLE ${browser.reason}`);
             continue;
         }
-        if (result.group === 'resolve') {
-            log(`  ${result.label} resolve failed: ${result.error}`);
-            continue;
+        const payload = browser.payload ?? {};
+        const controls = payload.controls ?? {};
+        log(
+            `${browser.name.padEnd(9)} controls: mp4=${controls.mp4?.played ? `played ${controls.mp4.ms}ms` : 'FAILED'} ` +
+                `hls=${controls.hls?.played ? `played ${controls.hls.ms}ms` : 'FAILED'} ` +
+                `mp4(app)=${controls.mp4App?.played ? `played ${controls.mp4App.ms}ms` : 'FAILED'} ` +
+                `nativeHls=${controls.nativeHls?.played ? 'yes' : 'no'} ` +
+                `caps=${JSON.stringify(payload.caps ?? {})}`,
+        );
+        log(
+            `${' '.repeat(10)}lab(no CORS): fetchBlocked=${payload.lab?.fetchBlocked} videoMp4=${payload.lab?.videoMp4WithoutCors} hls=${payload.lab?.hlsWithoutCors}`,
+        );
+        for (const [id, entry] of Object.entries(browser.classification ?? {})) {
+            const probe = entry.probe
+                ? ` [probe ${entry.probe.status}, ACAO=${entry.probe.accessControlAllowOrigin ?? 'none'}]`
+                : '';
+            log(
+                `${' '.repeat(10)}${id.padEnd(18)} ${entry.phase.padEnd(9)} played ${entry.played}/${entry.media.length}${probe}`,
+            );
         }
-        const state = result.played ? 'PLAYED' : 'no';
-        log(`  ${state.padEnd(6)} ${String(result.ms).padStart(5)}ms  ${result.label.padEnd(34)} ${result.reason}`);
+        if (browser.pageErrors.length > 0) log(`${' '.repeat(10)}page errors: ${browser.pageErrors.join(' | ')}`);
     }
-    log('wrote core/out/playback-web.json');
+    log('');
+    log(`web allowlist (played unseeded): ${gate.length === 0 ? 'none' : gate.join(', ')}`);
+    log(`wrote ${path.relative(ROOT, OUT)} and ${path.relative(ROOT, GATE_OUT)}`);
 }
 
 main().then(

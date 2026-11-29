@@ -19,13 +19,7 @@ const DEFAULT_UA =
  * versions, so the controller is driven by setTimeout, which every runtime has.
  */
 export async function request(url, options = {}) {
-    const {
-        method = 'GET',
-        headers = {},
-        body,
-        timeoutMs = 12000,
-        redirect = 'follow',
-    } = options;
+    const { method = 'GET', headers = {}, body, timeoutMs = 12000, redirect = 'follow' } = options;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

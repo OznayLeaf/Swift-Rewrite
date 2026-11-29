@@ -1,0 +1,18 @@
+# Generated, vendored or not ours to format.
+node_modules/
+reference/
+core/.vendor/
+core/.build/
+core/out/
+android/
+ios/
+dist/
+.expo/
+docs/
+package-lock.json
+LICENSE
+NOTES.md
+README.md
+architecture.md
+core/providers.allowlist.json
+assets/expo.icon/

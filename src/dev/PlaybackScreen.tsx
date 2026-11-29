@@ -11,12 +11,13 @@ import {
     PLAYBACK_TIMEOUT_MS,
     type PlaybackOutcome,
     type PlaybackTarget,
-} from './playback';
-import { installPolyfills } from './polyfills';
+} from '../engine/playback';
+import { installPolyfills } from '../engine/polyfills';
 
 /**
- * Throwaway Phase 0 playback spike (D17): plays one source per working adapter
- * with its own headers, and reports whether a first frame rendered.
+ * Dev-only playback spike: plays one source per working adapter with its own
+ * headers and reports whether a first frame rendered. Phase 8 builds the real
+ * player; this screen is not in the release bundle.
  */
 
 const BG = '#0A0A0C';
@@ -41,12 +42,12 @@ export default function PlaybackScreen() {
         buildPlaybackTargets(setStatus)
             .then((resolved) => {
                 if (cancelled) return;
-                // A reload of this module (Fast Refresh) re-runs the effect with a
-                // fresh list; restart the sequence instead of indexing past it.
                 setIndex(0);
                 setOutcomes([]);
                 setTargets(resolved);
-                logPlayback(`targets ${resolved.map((entry) => `${entry.adapter}:${entry.quality}:${entry.type}`).join(' ')}`);
+                logPlayback(
+                    `targets ${resolved.map((entry) => `${entry.adapter}:${entry.quality}:${entry.type}`).join(' ')}`,
+                );
                 if (resolved.length === 0) setStatus('no playable sources');
             })
             .catch((error: unknown) => setStatus(`resolve failed: ${String((error as Error)?.message ?? error)}`));
@@ -83,7 +84,9 @@ export default function PlaybackScreen() {
         advanced.current = false;
         rendered.current = false;
         startedAt.current = Date.now();
-        logPlayback(`start ${target.adapter} ${target.quality} ${target.type} ${target.host} headers=${Object.keys(target.headers).join('+') || 'none'}`);
+        logPlayback(
+            `start ${target.adapter} ${target.quality} ${target.type} ${target.host} headers=${Object.keys(target.headers).join('+') || 'none'}`,
+        );
         const timer = setTimeout(() => {
             finish({
                 adapter: target.adapter,
@@ -100,7 +103,9 @@ export default function PlaybackScreen() {
         return () => clearTimeout(timer);
     }, [target, finish]);
 
-    const current = target ? `playing ${index + 1}/${targets.length} · ${target.adapter} · ${target.quality} ${target.type}` : status;
+    const current = target
+        ? `playing ${index + 1}/${targets.length} · ${target.adapter} · ${target.quality} ${target.type}`
+        : status;
 
     return (
         <View style={[styles.root, { paddingTop: insets.top + 16 }]}>

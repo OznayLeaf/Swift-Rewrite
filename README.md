@@ -17,11 +17,17 @@ Rust + Slint app as read-only material.
 ## Status
 
 **Phase 0** (scaffold + engine feasibility spike) is complete and measured on Node,
-headless Chromium and the Android emulator. The reference app's resolver adapters are now
-part of the portable core (7 in the bundle, three of them play on the device). The app
-currently shows two diagnostic screens — the Phase 0 spike and a throwaway playback spike;
-the shell, pages and player arrive in later phases. See `NOTES.md` for the spike results and
-every decision.
+headless Chromium, Firefox and the Android emulator, and the hardening pass on 2026-11-29 is
+recorded in `NOTES.md` §4.9. The reference app's resolver adapters are part of the portable
+core (7 in the bundle; on the device CastleTV and VixSrc render a frame, and CastleTV is the
+one adapter a browser can drive end to end). The app shows diagnostic screens in development
+only — the release bundles contain no dev screen — while the shell, pages and player arrive in
+later phases.
+
+What an honest reading of the numbers says: the player side is solid (headers survive
+redirects, keys and segments; HLS works in Chromium and Firefox; MP4 works everywhere), and
+the provider side is the limit (their APIs and files are CORS-closed, need a `Referer`, or
+rate-limit), which a client-side app cannot fix without the proxy this project refuses to add.
 
 ## Requirements
 
@@ -62,8 +68,15 @@ npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
 npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
 npm run verify:streams    # fetch every source: HLS master, child playlist, first segment
-npm run playback:web      # play the sources in headless Chromium (hls.js), controls first
+npm run playback:web      # play the sources in Chromium/Firefox/WebKit (hls.js), controls first
+npm run allowlist         # stream-verify + matrices + browser run -> providers.allowlist.json
+npm run headers:chain     # header chain on the device: master, child, key, segment, redirects
+npm run check:bundles     # release bundles must not contain the dev screens or hls.js (Android)
+npm run matrix:all        # node + web + android + streams + browser + allowlist
+npm run format            # prettier --write; format:check for the gate
+npm run doctor            # npx expo-doctor
 node scripts/android-matrix.mjs   # read the device spike out of logcat -> matrix.android.json
+node scripts/android-playback.mjs # read the playback spike out of logcat -> playback-android.json
 ```
 
 `npm run core` vendors CinePro at the pinned commit into `core/.vendor/`
@@ -78,14 +91,17 @@ Chromium build.
 
 ```
 index.ts                  entry -> registerRootComponent(App)
-src/app/App.tsx           root component (Phase 1: Shell)
-src/engine/               spike runner + Phase 0 screen
+src/app/App.tsx           root component (Phase 1: Shell); dev screens behind __DEV__
+src/dev/                  Phase 0 diagnostic screens (never in a release bundle)
+src/engine/               validator, playback selection, spike runner
+src/player/               HLS engine choice, web HLS loader, web player + generated allowlist
 core/build.mjs            vendor -> audit -> shim -> bundle
 core/audit.mjs            the portability allowlist shared by both audits
 core/shims/               @omss/framework, crypto and globals replacements
 core/out/                 generated bundle, manifest, matrices, allowlist, audits
 plugins/                  config plugins applied during prebuild
-scripts/                  provider matrix + reference resolver audit
+scripts/                  matrices, stream verify, browser playback, header chain, gates
+__tests__/                jest: validator, HLS choice, crypto KATs, http, html, cinemeta, audit
 reference/                the original app (read-only)
 docs/                     screenshots used as evidence in NOTES.md
 ```

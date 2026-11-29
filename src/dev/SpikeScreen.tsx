@@ -1,15 +1,8 @@
-import { useCallback, useState } from 'react';
-import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { probeLine, runSpike, type SpikeResult } from '../engine/spike';
 
-import { probeLine, runSpike, type SpikeResult } from './spike';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BG = '#0A0A0C';
 const SURFACE = '#16161B';
@@ -18,8 +11,9 @@ const MUTED = '#9C9CA6';
 const ACCENT = '#0A84FF';
 
 /**
- * Phase 0 only: runs the engine feasibility spike on this runtime.
- * Phase 1 replaces this screen with the real shell.
+ * Dev-only: runs the engine feasibility spike on this runtime.
+ * Phase 1 replaces this screen with the real shell; it is not in the release
+ * bundle (see `src/dev/DevApp.tsx` and `npm run check:bundles`).
  */
 export default function SpikeScreen() {
     const insets = useSafeAreaInsets();
@@ -47,7 +41,10 @@ export default function SpikeScreen() {
     return (
         <ScrollView
             style={styles.root}
-            contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}
+            contentContainerStyle={[
+                styles.content,
+                { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120 },
+            ]}
         >
             <Text style={styles.title}>Swift</Text>
             <Text style={styles.subtitle}>Phase 0 · engine feasibility spike</Text>
@@ -72,8 +69,12 @@ export default function SpikeScreen() {
                             result.summary.bestMs ?? '—'
                         } ms`}
                     </Text>
-                    <Text style={styles.mono}>{`polyfills installed: ${result.polyfills.installed.join(', ') || 'none'}`}</Text>
-                    <Text style={styles.mono}>{`polyfills present: ${result.polyfills.present.join(', ') || 'none'}`}</Text>
+                    <Text
+                        style={styles.mono}
+                    >{`polyfills installed: ${result.polyfills.installed.join(', ') || 'none'}`}</Text>
+                    <Text
+                        style={styles.mono}
+                    >{`polyfills present: ${result.polyfills.present.join(', ') || 'none'}`}</Text>
                     <Text style={styles.mono}>{`subtle: ${result.subtle.mode}`}</Text>
 
                     <Text style={styles.section}>Crypto</Text>
@@ -107,8 +108,8 @@ export default function SpikeScreen() {
                         {JSON.stringify(result, null, 2)}
                     </Text>
                     <Text style={styles.hint}>
-                        The same JSON is in the Metro log in chunks tagged [spike-json]; on a device it is also in
-                        adb logcat.
+                        The same JSON is in the Metro log in chunks tagged [spike-json]; on a device it is also in adb
+                        logcat.
                     </Text>
                 </View>
             )}
@@ -144,6 +145,13 @@ const styles = StyleSheet.create({
     block: { gap: 6 },
     section: { color: TEXT, fontSize: 16, fontWeight: '700', marginTop: 12 },
     mono: { color: MUTED, fontSize: 12, fontFamily: 'monospace' },
-    json: { color: MUTED, fontSize: 11, fontFamily: 'monospace', backgroundColor: SURFACE, borderRadius: 12, padding: 12 },
+    json: {
+        color: MUTED,
+        fontSize: 11,
+        fontFamily: 'monospace',
+        backgroundColor: SURFACE,
+        borderRadius: 12,
+        padding: 12,
+    },
     hint: { color: MUTED, fontSize: 11, marginTop: 4 },
 });

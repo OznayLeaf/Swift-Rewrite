@@ -1,194 +1,664 @@
 {
-  "generatedAt": "2026-11-28T10:10:47.499Z",
-  "cinepro": "98ba005f75d2675877774f5a676b3bc1c4150c27",
+  "generatedAt": "2026-11-29T14:22:01.414Z",
   "measuredFrom": [
     "matrix.node.json",
     "matrix.web.json",
-    "matrix.android.json"
+    "matrix.android.json",
+    "stream-verify.json",
+    "playback-android.json",
+    "browser-playback.json"
   ],
+  "rules": {
+    "android_ok": "a first frame rendered on the emulator",
+    "web_ok": "played end to end in that browser with no host-side help (unseeded)",
+    "partial": "sources were returned and verified, but the platform did not play them"
+  },
   "android": [
-    "ref-4khdhub",
     "ref-castletv",
-    "ref-dahmermovies",
-    "ref-onetouchtv",
-    "ref-streamflix",
-    "ref-vidlink",
     "ref-vixsrc"
   ],
   "web": [
-    "ref-castletv",
-    "ref-streamflix"
+    "ref-castletv"
   ],
   "status": {
     "02moviedownloader": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "CineSu": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "Icefy": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "Peachify": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "Videasy": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "timeout"
-      ]
+      "validSources": 0
     },
     "anyembed": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "fmovies4u": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "fsharetv": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "popr": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "ref-4khdhub": {
-      "android": "ok",
-      "web": "blocked",
+      "android": "partial",
+      "web": "partial",
       "node": "ok",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 16
     },
     "ref-castletv": {
       "android": "ok",
       "web": "ok",
       "node": "ok",
-      "webErrors": []
+      "validSources": 5
     },
     "ref-dahmermovies": {
-      "android": "ok",
+      "android": "partial",
       "web": "blocked",
       "node": "ok",
-      "webErrors": []
+      "validSources": 0
+    },
+    "ref-hdghartv": {
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0
     },
     "ref-onetouchtv": {
-      "android": "ok",
+      "android": "partial",
       "web": "blocked",
       "node": "ok",
-      "webErrors": [
-        "timeout"
-      ]
+      "validSources": 0
     },
     "ref-streamflix": {
-      "android": "ok",
-      "web": "ok",
-      "node": "ok",
-      "webErrors": []
-    },
-    "ref-vidlink": {
-      "android": "ok",
+      "android": "partial",
       "web": "blocked",
       "node": "ok",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
+    },
+    "ref-vaplayer": {
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0
+    },
+    "ref-videasy": {
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0
+    },
+    "ref-vidlink": {
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 0
     },
     "ref-vixsrc": {
       "android": "ok",
-      "web": "blocked",
+      "web": "partial",
       "node": "ok",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 3
+    },
+    "ref-zxcstreams": {
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0
     },
     "streammafia": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "tulnex": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": []
+      "validSources": 0
     },
     "vidapi": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "vidnest": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "timeout"
-      ]
+      "validSources": 0
     },
     "vidrock": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "vidsrc": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "vidzee": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     },
     "vixsrc": {
       "android": "blocked",
-      "web": "blocked",
+      "web": "untested",
       "node": "blocked",
-      "webErrors": [
-        "cors"
-      ]
+      "validSources": 0
     }
-  }
+  },
+  "providers": [
+    {
+      "id": "02moviedownloader",
+      "name": "02moviedownloader",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "CineSu",
+      "name": "CineSu",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "Icefy",
+      "name": "Icefy",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "Peachify",
+      "name": "Peachify",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "Videasy",
+      "name": "Videasy",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "anyembed",
+      "name": "anyembed",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "fmovies4u",
+      "name": "fmovies4u",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "fsharetv",
+      "name": "fsharetv",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "popr",
+      "name": "popr",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "ref-4khdhub",
+      "name": "4khdhub",
+      "android": "partial",
+      "web": "partial",
+      "node": "ok",
+      "validSources": 16,
+      "returnedSources": 41,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "verifyReasons": [
+        "HTTP This operation was aborted",
+        "HTTP 403",
+        "HTTP This operation was aborted"
+      ],
+      "browsers": {
+        "chromium": "discovery",
+        "firefox": "discovery",
+        "webkit": "discovery"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-castletv",
+      "name": "castletv",
+      "android": "ok",
+      "web": "ok",
+      "node": "ok",
+      "validSources": 5,
+      "returnedSources": 18,
+      "firstFrameAndroid": true,
+      "firstFrameQuality": "720p",
+      "androidError": null,
+      "verifyReasons": [
+        "image playlist",
+        "image playlist",
+        "image playlist"
+      ],
+      "browsers": {
+        "chromium": "ok",
+        "firefox": "ok",
+        "webkit": "playback"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-dahmermovies",
+      "name": "dahmermovies",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 0,
+      "returnedSources": 13,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "verifyReasons": [
+        "HTTP 403",
+        "HTTP 403",
+        "HTTP 403"
+      ],
+      "browsers": {
+        "chromium": "discovery",
+        "firefox": "discovery",
+        "webkit": "discovery"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-hdghartv",
+      "name": "hdghartv",
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": "domain closed: /api/search redirects to https://hdghartv.cc/closed (200, HTML) — no JSON is served any more"
+    },
+    {
+      "id": "ref-onetouchtv",
+      "name": "onetouchtv",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 0,
+      "returnedSources": 1,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [
+        "image playlist"
+      ],
+      "browsers": {
+        "chromium": "playback",
+        "firefox": "playback",
+        "webkit": "playback"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-streamflix",
+      "name": "streamflix",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 0,
+      "returnedSources": 2,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": "ExoPlaybackException: ERROR_CODE_IO_NETWORK_CONNECTION_FAILED androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "verifyReasons": [
+        "HTTP fetch failed",
+        "HTTP fetch failed"
+      ],
+      "browsers": {
+        "chromium": "playback",
+        "firefox": "discovery",
+        "webkit": "discovery"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-vaplayer",
+      "name": "vaplayer",
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": "API contract changed: streamdata.vaplayer.ru/api.php answers 200 but data has only [title, imdb_id, file_name, backdrop, cast_urls] — stream_urls, the field this adapter reads, is gone; recovering it would mean reverse-engineering the new API"
+    },
+    {
+      "id": "ref-videasy",
+      "name": "videasy",
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": "origin down: api.speedracelight.com answers HTTP 522 (Cloudflare, connection to origin timed out) after ~20 s on both /seed and /cdn/sources-with-title"
+    },
+    {
+      "id": "ref-vidlink",
+      "name": "vidlink",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 0,
+      "returnedSources": 11,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": "ExoPlaybackException: ERROR_CODE_IO_BAD_HTTP_STATUS androidx.media3.exoplayer.ExoPlaybackException: Source error",
+      "verifyReasons": [
+        "HTTP 429",
+        "HTTP 429",
+        "HTTP 429"
+      ],
+      "browsers": {
+        "chromium": "discovery",
+        "firefox": "discovery",
+        "webkit": "discovery"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-vixsrc",
+      "name": "vixsrc",
+      "android": "ok",
+      "web": "partial",
+      "node": "ok",
+      "validSources": 3,
+      "returnedSources": 3,
+      "firstFrameAndroid": true,
+      "firstFrameQuality": "720p",
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {
+        "chromium": "discovery",
+        "firefox": "discovery",
+        "webkit": "discovery"
+      },
+      "dead": null
+    },
+    {
+      "id": "ref-zxcstreams",
+      "name": "zxcstreams",
+      "android": "dead",
+      "web": "dead",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": "dead domain: curl could not resolve host for zxcstream.xyz, zxcprime.xyz and r1.zxcstream.xyz (DNS NXDOMAIN)"
+    },
+    {
+      "id": "streammafia",
+      "name": "streammafia",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "tulnex",
+      "name": "tulnex",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vidapi",
+      "name": "vidapi",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vidnest",
+      "name": "vidnest",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vidrock",
+      "name": "vidrock",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vidsrc",
+      "name": "vidsrc",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vidzee",
+      "name": "vidzee",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    },
+    {
+      "id": "vixsrc",
+      "name": "vixsrc",
+      "android": "blocked",
+      "web": "untested",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null
+    }
+  ]
 }

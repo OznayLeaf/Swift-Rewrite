@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-11-29T14:03:58.564Z",
+  "port": 8799,
+  "requiredHeaders": {
+    "referer": "https://swift.example/",
+    "x-swift-token": "chain-test"
+  },
+  "chain": [
+    "302 master",
+    "master playlist",
+    "child playlist",
+    "AES-128 key",
+    "302 segment",
+    "encrypted segment"
+  ],
+  "summary": {
+    "master": "ok (1 request, headers present)",
+    "masterRedirect": "ok (1 request, headers present)",
+    "child": "ok (1 request, headers present)",
+    "key": "ok (1 request, headers present)",
+    "segment": "ok (1 request, headers present)",
+    "segmentRedirect": "ok (1 request, headers present)"
+  },
+  "requests": [
+    {
+      "at": "2026-11-29T14:02:45.935Z",
+      "method": "GET",
+      "path": "/redirect.m3u8",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 302,
+      "redirectedTo": "/cdn/master.m3u8"
+    },
+    {
+      "at": "2026-11-29T14:02:45.951Z",
+      "method": "GET",
+      "path": "/cdn/master.m3u8",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 200
+    },
+    {
+      "at": "2026-11-29T14:02:45.966Z",
+      "method": "GET",
+      "path": "/cdn/child/index.m3u8",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 200
+    },
+    {
+      "at": "2026-11-29T14:02:46.063Z",
+      "method": "GET",
+      "path": "/cdn/child/key.bin",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 200
+    },
+    {
+      "at": "2026-11-29T14:02:46.072Z",
+      "method": "GET",
+      "path": "/cdn/child/seg0.ts",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 302,
+      "redirectedTo": "/cdn/media/seg0.ts"
+    },
+    {
+      "at": "2026-11-29T14:02:46.076Z",
+      "method": "GET",
+      "path": "/cdn/media/seg0.ts",
+      "referer": "https://swift.example/",
+      "userAgent": "swift-header-chain/1.0",
+      "token": "chain-test",
+      "range": null,
+      "origin": null,
+      "accept": null,
+      "missing": [],
+      "status": 200
+    }
+  ]
+}

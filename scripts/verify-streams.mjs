@@ -26,8 +26,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'core', 'out', 'swift-core.js');
 const OUT = path.join(ROOT, 'core', 'out', 'stream-verify.json');
 
-const UA =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36';
 
 const MEDIA = [
     { type: 'movie', tmdbId: '550', releaseYear: '1999', imdbId: 'tt0137523', title: 'Fight Club' },
@@ -109,7 +108,8 @@ function parsePlaylist(text) {
         isMaster: variants.length > 0,
         variants,
         segments,
-        imagesOnly: segments.length > 0 && segments.every((segment) => /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(segment)),
+        imagesOnly:
+            segments.length > 0 && segments.every((segment) => /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(segment)),
     };
 }
 
@@ -125,7 +125,12 @@ async function verifySource(source) {
             return { valid: false, kind: 'hls', steps, reason: `master HTTP ${master.status || master.error}` };
         }
         if (!isPlaylist(master)) {
-            return { valid: false, kind: 'hls', steps, reason: looksLikeHtml(master) ? 'master is an HTML page' : 'master is not a playlist' };
+            return {
+                valid: false,
+                kind: 'hls',
+                steps,
+                reason: looksLikeHtml(master) ? 'master is an HTML page' : 'master is not a playlist',
+            };
         }
 
         const parsed = parsePlaylist(master.body.toString('utf8'));
@@ -146,18 +151,27 @@ async function verifySource(source) {
 
             const segmentUrl = new URL(childParsed.segments[0], variantUrl).href;
             const segment = await fetchBytes(segmentUrl, headers);
-            steps.push({ step: 'segment', status: segment.status, contentType: segment.contentType, bytes: segment.bytes });
-            const mediaOk = segment.status >= 200 && segment.status < 300 && segment.bytes > 0 && !looksLikeHtml(segment);
+            steps.push({
+                step: 'segment',
+                status: segment.status,
+                contentType: segment.contentType,
+                bytes: segment.bytes,
+            });
+            const mediaOk =
+                segment.status >= 200 && segment.status < 300 && segment.bytes > 0 && !looksLikeHtml(segment);
             return {
                 valid: mediaOk,
                 kind: 'hls',
                 heights: parsed.variants.map((entry) => entry.height).filter(Boolean),
                 steps,
-                reason: mediaOk ? null : `first segment HTTP ${segment.status} (${segment.contentType || 'no type'}, ${segment.bytes} B)`,
+                reason: mediaOk
+                    ? null
+                    : `first segment HTTP ${segment.status} (${segment.contentType || 'no type'}, ${segment.bytes} B)`,
             };
         }
 
-        if (parsed.segments.length === 0) return { valid: false, kind: 'hls', steps, reason: 'media playlist without segments' };
+        if (parsed.segments.length === 0)
+            return { valid: false, kind: 'hls', steps, reason: 'media playlist without segments' };
         if (parsed.imagesOnly) return { valid: false, kind: 'hls', steps, reason: 'image playlist' };
         const segmentUrl = new URL(parsed.segments[0], source.url).href;
         const segment = await fetchBytes(segmentUrl, headers);
@@ -192,7 +206,8 @@ async function verifySource(source) {
             return { valid: false, kind: 'hls', steps, reason: `child playlist HTTP ${child.status}` };
         }
         const childParsed = parsePlaylist(child.body.toString('utf8'));
-        if (childParsed.segments.length === 0) return { valid: false, kind: 'hls', steps, reason: 'child playlist has no segments' };
+        if (childParsed.segments.length === 0)
+            return { valid: false, kind: 'hls', steps, reason: 'child playlist has no segments' };
         if (childParsed.imagesOnly) return { valid: false, kind: 'hls', steps, reason: 'image playlist' };
         const segmentUrl = new URL(childParsed.segments[0], childUrl).href;
         const segment = await fetchBytes(segmentUrl, headers);
@@ -208,7 +223,8 @@ async function verifySource(source) {
     }
     if (head.bytes === 0) return { valid: false, kind: 'progressive', steps, reason: 'empty body' };
     if (looksLikeHtml(head)) return { valid: false, kind: 'progressive', steps, reason: 'HTML instead of media' };
-    if (head.contentType.includes('json')) return { valid: false, kind: 'progressive', steps, reason: 'JSON instead of media' };
+    if (head.contentType.includes('json'))
+        return { valid: false, kind: 'progressive', steps, reason: 'JSON instead of media' };
     // A 200 to a ranged request means the host ignores Range and is sending the
     // whole file: a player cannot seek it, which is why the reference engine
     // excluded Google's download links. Recorded, not silently accepted.
@@ -279,7 +295,8 @@ async function main() {
             entry.sources += 1;
             if (check.valid) {
                 entry.valid += 1;
-                if (!entry.first) entry.first = `${check.quality} ${check.kind}${check.rangeIgnored ? ' (ignores Range)' : ''}`;
+                if (!entry.first)
+                    entry.first = `${check.quality} ${check.kind}${check.rangeIgnored ? ' (ignores Range)' : ''}`;
             } else if (entry.reasons.length < 3 && check.reason) {
                 entry.reasons.push(check.reason);
             }

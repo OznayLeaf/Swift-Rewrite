@@ -3,8 +3,9 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 complete and measured on three runtimes** (Node, headless
-Chromium, the Android emulator). Phase 1 has not started.
+Status: **Phase 0 complete and measured on four runtimes** (Node, headless Chromium,
+Firefox, the Android emulator); the hardening pass of 2026-11-29 is §4.9. Phase 1 has not
+started.
 
 ---
 
@@ -49,6 +50,12 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D17** | **The reference app's resolver adapters become first-class providers in the portable core, as `ref-*`** | §4.7: rewritten to ESM + `fetch` (axios, `https`/`http`, `fs`, `path`, `url` and cheerio are gone; `core/adapters/lib/html.js` replaces the four cheerio selectors), wrapped one `BaseProvider` per adapter (`core/providers/reference.js`), registered from `core/adapters/index.js`, and the TMDb lookups replaced by the media object the engine already has. Seven pass the audit and are in the bundle; four are recorded dead with their evidence and left out, because recovering them would mean new site-specific scraping. The `ref-` prefix keeps them apart from CinePro's own `vixsrc`/`Videasy`.
 - **D18** | **Phase 7 needs a native (Kotlin) PBKDF2; AES and HMAC stay in JS** | §4.8 measured every `lite` operation on its own: SHA-256 2 ms, HMAC-SHA512 7 ms, AES-GCM 11 ms, AES-CBC 64 KiB 65 ms — 6-200× under the §16.4 400 ms threshold — while PBKDF2 costs ~89 µs per SHA-256 iteration and ~344 µs per SHA-512 one (5k: 453 ms, 50k: 4.5 s, 100k: 34.4 s). Hermes has no JIT, so this is not a debug-build artefact, and the Phase 0 conclusion that said otherwise rested on a call that threw. Phase 7 exposes native PBKDF2 behind the same `SubtleLite` interface and keeps the pure-JS path for web and Node.
 - **D19** | **The web target plays HLS through hls.js; today only CastleTV and VixSrc are playable there** | §4.8: with hls.js 1.7.4 and both controls playing, `ref-castletv` resolved *and* played 6/6 sources in headless Chromium (0.8-6.1 s) and `ref-vixsrc` played 6/6 when the URL was seeded from the host (the page cannot fetch VixSrc's API itself). StreamFlix resolves but its file is a format error, OneTouchTV's manifest needs a `Referer` that hls.js cannot send, and 4KHDHub/DahmerMovies/VidLink are CORS-blocked or serve an HTML/429 body instead of media. So the web build needs an HLS player module and a per-adapter browser allowlist — not a proxy.
+- **D20** | **The browser plays HLS through one `.web` loader: native on Safari, hls.js everywhere else, dynamic `import` so Android never bundles it** | §4.9: `hls-support.ts` decides (`native` for a Safari UA or a `probably` from `canPlayType`, `hlsjs` when MediaSource exists, `none` with a reason otherwise); `hls-loader.web.ts` is the only file that imports hls.js 1.7.4, dynamically. Measured: HLS through the app player 2.92 s in Chromium, 1.96 s in Firefox, and a WebKit build without MediaSource refuses with a sentence. Chromium 158 also plays a bare `<video src="…m3u8">` in 647 ms, but its `canPlayType` only says `maybe`, so hls.js stays the default outside Safari and the native-first bench belongs to Phase 8.
+- **D21** | **One validator module serves both runtimes: pre-check, timeouts, ranking, and a marked fallback** | §4.9: `src/engine/validator.ts` parses master → child → segment (or a progressive range), sniffs HTML/JSON/image playlists, and ranks; `playback.ts` validates up to 12 ranked sources, four at a time, and returns the best one marked `unverified` when nothing passes. The 12 is measured: CastleTV lists 10 sources with the playable one last, and a limit of 8 reported the adapter as empty on the device.
+- **D22** | **Spike screens sit behind `__DEV__` + `require`, and the release bundles are grepped to prove it** | §4.9: `src/app/App.tsx` is the production placeholder, `if (__DEV__) require('../dev/DevApp')` is the only reference to `src/dev`, and `npm run check:bundles` exports both production bundles and finds no dev marker in either (4/4 claims pass).
+- **D23** | **Native PBKDF2 stays out of Phase 0, with its evidence** | §4.9: only `tulnex` and `vidzee` reach PBKDF2 in the vendored CinePro and both resolve 0 sources on all three runtimes, so no enabled, stream-verified adapter needs it. The Kotlin module lands in Phase 7 if either adapter ever yields a source; until then a native module would have no caller.
+- **D24** | **A web adapter is offered only after it played a first frame *unseeded* in a browser that runs HLS** | §4.9: `scripts/playback-web.mjs` writes `src/player/web-adapters.generated.ts` from the measurement — today `ref-castletv` alone. Seeded playback is evidence about the player, not about the adapter, so VixSrc's 6/6 seeded and VidLink's 3/3 seeded (WebKit) do not put them on the list.
+- **D25** | **A cross-origin `Referer` is a browser limit, recorded rather than worked around** | §4.9: `ref-onetouchtv` resolves in every browser and then fails at playback because its manifest needs a `Referer`; a page can set `Referer` only same-origin (or blank it). Fixing that needs a proxy, which §3 forbids, so the failure is classified and the adapter is excluded from the web list instead of being retried.
 
 ---
 
@@ -458,27 +465,161 @@ Chromium's `canPlayType` answers `maybe` for `application/vnd.apple.mpegurl` but
 player on this build, so every HLS row above went through hls.js. CastleTV is the one adapter
 that works end to end in a browser with no help; VixSrc needs its API reached from somewhere
 that is not CORS-bound. Recorded as **D19**.
+
+### 4.9 Phase 0 hardening, measured (2026-11-29)
+
+Seven areas, each with a before and an after. Everything below was run on this machine
+unless it says otherwise; nothing is inferred from intent.
+
+**Area 3 — Android headers across the whole chain.** `npm run headers:chain` starts a local
+server on 8799 that answers six times and rejects anything without
+`Referer: https://swift.example/` plus `X-Swift-Token: chain-test`: a 302 master, the real
+master, a relative child, an AES-128 key, a 302 segment, then the segment.
+`core/out/header-chain.json`, written by the app's own run on the emulator:
+
+| Phase | Request | Status | `Referer` | `X-Swift-Token` |
+|---|---|---|---|---|
+| master | `/redirect.m3u8` | 302 | yes | yes |
+| masterRedirect | `/cdn/master.m3u8` | 200 | yes | yes |
+| child | `/cdn/child/index.m3u8` | 200 | yes | yes |
+| key | `/cdn/child/key.bin` | 200 | yes | yes |
+| segment | `/cdn/child/seg0.ts` | 302 | yes | yes |
+| segmentRedirect | `/cdn/media/seg0.ts` | 200 | yes | yes |
+
+`summary` reports `ok` for all six; the app logged `onLoad duration=10` and
+`firstFrame=true currentTime=0.01`. **Before:** headers were known to reach a master playlist.
+**After:** they survive a redirect *before* the master, a relative child URI, the AES-128 key
+request, and a redirect *after* the segment — the four places an ExoPlayer header map
+traditionally falls off.
+
+**Area 1 — one browser HLS module, three decisions.** `src/player/hls-support.ts` decides
+`native` (Safari UA, or `canPlayType` answering `probably`), `hlsjs` (MediaSource available) or
+`none`; `hls-loader.web.ts` is the only file that imports hls.js (1.7.4) and it does so with a
+dynamic `import()`. `check-bundles` proves no non-`.web` module imports it and that the Android
+bundle has no hls.js string at all. Measured with `npm run playback:web` (hls.js 1.7.4,
+autoplay granted, controls first):
+
+| Control | Chromium 158.0.8127.37 | Firefox 159.0 | WebKit 27.2 (Playwright) |
+|---|---|---|---|
+| MP4 in `<video>` | 724 ms | 599 ms | 729 ms |
+| native HLS in `<video>` | **647 ms** | error 4 | error 4 |
+| HLS through hls.js via the app player | **2,918 ms** | **1,963 ms** | gated: `caps.hls = none` |
+| MP4 through the app player (gate → validate → play) | 111 ms | 504 ms | 842 ms |
+| `caps.hls` decision | `hlsjs` | `hlsjs` | `none` |
+
+The WebKit refusal is a sentence, not a silent failure: `HLS needs hls.js, which this browser
+cannot run` (`hlsAttempts[0].phase = gate`). **Contradiction corrected:** §4.7 said Chromium's
+`maybe` for `application/vnd.apple.mpegurl` was "not a player on this build". A bare `<video>`
+with an `.m3u8` now plays in Chromium 158 in 647 ms, so it *is* one — but `canPlayType` still
+answers `maybe`, a value that cannot distinguish "a demuxer exists" from "a string matched",
+and hls.js is 4.5× slower yet the only path that gives error recovery. D20 keeps hls.js as the
+default outside Safari and puts the native-first bench in Phase 8.
+
+**Recovery and fallback.** `hls-loader.web.ts` wires `ERROR` → `recoverMediaError()` once, then
+`startLoad()` once, then `onFatal`; `playWithFallback` tries the next ranked source and, for a
+progressive URL, an opaque (no-CORS) attempt last. Measured through the lab origin in all three
+browsers: `fetchBlocked = true`, `hlsWithoutCors = null`, `hlsAttempts = [{phase: validate}]` —
+the failure is classified at the pre-check, and `<video>` still plays the same MP4 with
+`crossOrigin` unset (`videoMp4WithoutCors = true` in all three). A *fatal* hls.js error was not
+produced by any measured stream (the blocked ones never reach hls.js; the working one never
+fails), so recovery is wired and unit-adjacent but not exercised against a live fatal. Said
+plainly rather than claimed.
+
+**Area 2 — CORS, classified per adapter instead of "it fails".** Each browser reports a phase
+per adapter and the host-side probe re-fetches the same URL with `redirect: 'manual'` so a 302 to
+a host without `Access-Control-Allow-Origin` cannot look like a success:
+
+| Adapter | Chromium | Firefox | WebKit | Probe |
+|---|---|---|---|---|
+| `ref-castletv` | **ok** (3/3 played) | **ok** (3/3) | playback (no HLS engine) | — |
+| `ref-vixsrc` | discovery | discovery | discovery | 200, no ACAO |
+| `ref-dahmermovies` | discovery | discovery | discovery | 200, no ACAO |
+| `ref-vidlink` | discovery | discovery | discovery | 200, no ACAO |
+| `ref-4khdhub` | discovery | discovery | discovery | 200, ACAO `*` (blocked anyway) |
+| `ref-streamflix` | playback | discovery | discovery | 200, ACAO `*` |
+| `ref-onetouchtv` | playback | playback | playback | — (its API *is* reachable) |
+
+`ref-4khdhub` and `ref-streamflix` are the honest oddity: the host-side probe sees an
+`Access-Control-Allow-Origin` that the browser does not accept, so the page's own verdict is
+recorded as the measurement and the probe as context. The gate that follows from this is
+`src/player/web-adapters.generated.ts`, written by the harness: **`ref-castletv` only** (D24).
+
+**Area 4 — the browser `Referer` limit, stated as a limit.** `ref-onetouchtv` resolves inside
+the browser (its API sends ACAO) and then fails at playback in all three engines: its manifest
+needs a `Referer` value, and a page can set `Referer` only for same-origin requests (or blank it
+with `referrerPolicy`). No rewrite fixes that without a proxy, which §3 forbids. Recorded, not
+patched.
+
+**Area 5 — one validator, two runtimes, with the numbers that motivated it.**
+`src/engine/validator.ts` parses the playlist itself (master → child → first segment, or a range
+request for progressive), sniffs the body (HTML, JSON, image playlist), and ranks.
+`playback.ts` now calls it instead of each screen guessing, validating up to 12 sources four at
+a time. The limit was measured: CastleTV listed **10** sources with the playable one **last**, and
+the first version's limit of 8 made the device report the adapter as empty for three runs. When
+nothing validates, the best-ranked source is returned marked `unverified` (a stale signed URL is
+not a dead adapter). Unit tests: `__tests__/validator.test.ts` covers the parser, the sniffers,
+the gate and the ranking; 105 tests across 9 suites pass.
+
+**Area 6 — PBKDF2: deferred on evidence.** Only `tulnex` and `vidzee` reach PBKDF2 in the
+vendored CinePro, both are enabled, and both resolve **0 sources** on Node, web and Android
+(`core/out/matrix.*.json`), so no stream-verified adapter needs it. A Kotlin module now would be
+code with no caller. D23 defers it to Phase 7 with this paragraph as the evidence.
+
+**Area 7 — browser verification.** Chromium and Firefox: both control sets play, CastleTV plays
+3/3 unseeded in each, hls.js handles HLS in both. WebKit (Playwright 27.2) has **no
+MediaSource**, so its `caps` says `hls: none`, the gate refuses with a reason, MP4 still plays
+(842 ms through the app player) and seeded VidLink MP4s play 3/3 — proof that progressive media
+crosses an origin without CORS even there. Native Safari HLS therefore remains **unverified**,
+because no Safari engine exists on Windows; see §5.
+
+**Housekeeping, measured.** `npx prettier --check .` passes (`.prettierrc`: 120 cols, 4 spaces,
+single quotes); `npx expo-doctor` reports **20/20 checks passed**; seven unused dependencies
+removed (`expo-font`, `expo-image`, `expo-linking`, `react-native-gesture-handler`,
+`react-native-reanimated`, `react-native-screens`, `react-native-worklets`) and `hls.js` added;
+the arm64 debug APK fell from **75,835,811 B** to **51,990,842 B** (−31%).
+`npx expo prebuild -p android --clean` then `:app:assembleDebug -PreactNativeArchitectures=arm64-v8a`
+succeeds in **1 m 56 s** (218 tasks, 17 arm64 libraries, `libreactnative.so` present).
+`npm run check:bundles`: 4/4 claims pass — no dev marker in either release bundle, no hls.js in
+the Android bundle, hls.js imported only by web-only modules. `npm run allowlist` regenerated
+`core/providers.allowlist.json` from today's measurements: **android ok 2/28, web ok 1/28**.
+`npm run core` still bundles 7 live reference adapters + 4 recorded dead, 227.8 KiB.
 ---
 
 ## 5. Pending work and deliberate omissions
 
 1. ~~**`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16).~~ Done — fixed (§4.7) and then
-   measured per operation (§4.8). PBKDF2 turns out to be far too slow in pure JS, so the
-   open item is now the native module in D18, not the defect.
+   measured per operation (§4.8). PBKDF2 is far too slow in pure JS, and no enabled,
+   stream-verified adapter needs it, so it is **deferred to Phase 7 with evidence** (D23, §4.9).
 2. ~~**`react-native-video` header hand-off** (§24 item d): deferred to Phase 8 (D12).~~ Done
    — three adapters played a first frame on the emulator with `source.headers` applied to the
-   manifest and every segment, §4.7. D12 is closed.
-3. **Provider yield**: 0 of 17 on every runtime (§4.6). Re-check the pin and the `dev`
-   branch when work reaches the player (Phase 7/8); upstream is the only place a fix can
-   come from, because §16 forbids writing or rewriting provider modules.
-4. **Deployed origin** (§24 item c): the browser numbers were taken in real Chrome from a
-   loopback `http://` origin, which reproduces CORS and forbidden-header rules but not the
-   `https` mixed-content rule. Re-measure on the real origin in Phase 11. Note that no provider
-   currently passes CORS, so a deployed origin cannot improve provider yield by itself.
-5. **A physical phone** is still untested: the emulator is x86_64, so the arm64 libraries are
-   built but never executed. `assembleDebug` producing them is necessary, not sufficient.
-6. **The web page** is now verified: the exported build runs in headless Chrome at 1440x900 and
-   390x844, 0 page errors (§4.5).
+   manifest and every segment, §4.7, and §4.9 extends that to a redirect before the master, a
+   relative child, the AES-128 key and a redirect after the segment. D12 is closed.
+3. **Provider yield**: CinePro is 0 of 17 on every runtime (§4.6), unchanged and upstream. The
+   reference adapters carry the layer: 7 live in the bundle, 3 have valid streams (§4.9), 2
+   played a first frame on the device.
+4. **Web offers one adapter** (`ref-castletv`, D24). VixSrc, DahmerMovies, VidLink and 4KHDHub
+   are blocked at their own API origins (no usable `Access-Control-Allow-Origin`, measured with
+   `redirect: 'manual'`), which a client-side app cannot change; StreamFlix resolves and then
+   serves a bad body; OneTouchTV needs a `Referer` a page cannot set (D25). Seeded playback
+   proves the player, not the adapter, so those do not join the list.
+5. **Safari's native HLS path is unverified.** The Playwright WebKit build on Windows has no
+   MediaSource, so it exercises the `none` branch; the `native` branch needs a macOS Safari
+   `canPlayType` / playback run. Hand this back rather than calling it tested.
+6. **hls.js fatal-error recovery is wired, not exercised.** No measured stream produces a fatal
+   error (the blocked ones never reach hls.js and the working one does not fail), so
+   `recoverMediaError` → `startLoad` → `onFatal` has no run behind it yet.
+7. **Chromium 158 plays native HLS** (647 ms) while hls.js takes 2,918 ms on the same stream, but
+   `canPlayType` answers `maybe`, which cannot be trusted. Bench a native-first path in Phase 8.
+8. **Deployed origin** (§24 item c): browser numbers come from a loopback `http://` origin,
+   which reproduces CORS and forbidden-header rules but not the `https` mixed-content rule.
+   Re-measure on the real origin in Phase 11.
+9. **A physical phone** is still untested: the emulator is x86_64, so the arm64 libraries are
+   built (51,990,842 B APK, §4.9) but never executed. `assembleDebug` producing them is
+   necessary, not sufficient.
+10. **Metro served a stale bundle.** After editing `src/`, a running Metro kept handing the
+    device the previous build for three playback runs — new log lines never appeared — until it
+    was restarted with `--clear`. Measurement runs must restart Metro first; the device numbers
+    in §4.9 were taken after that restart.
 
 ---
 
@@ -489,11 +630,18 @@ that is not CORS-bound. Recorded as **D19**.
 | Scaffold (Expo 58, strict TS, lint, jest, folder layout, NOTES, README, `reference/`) | pass |
 | `npm run core` builds vendor → audit → shim → bundle | pass (17/17, 192.7 KiB, byte-identical after D14) |
 | `core/out/matrix.*.json` committed | pass (node, web and android) |
-| `providers.allowlist.json` filled from measurements | pass — android 7/24, web 2/24, measured, not assumed (the seven passing reference adapters are in the bundle, §4.7) |
+| `providers.allowlist.json` filled from measurements | pass — **regenerated 2026-11-29** from `stream-verify`, `matrix.*`, `browser-playback` and the device run: **android ok 2/28, web ok 1/28**, every other row carrying its state and reason (§4.9) |
 | Engine plan recorded with numbers | pass (D4, §4.3, §4.6) |
-| Dev build compiles for **all four ABIs** on Windows | pass (§4.4, 232,950,812 B APK, 8m 11s) |
+| Dev build compiles for **all four ABIs** on Windows | pass (§4.4, 232,950,812 B APK, 8m 11s); re-verified for arm64 after the dependency prune: `prebuild --clean` + `assembleDebug` **1m 56s**, **51,990,842 B**, 17 arm64 libraries (§4.9) |
 | Dev build boots on a device and runs the spike | pass (emulator, `docs/phase0-android-spike.png`) |
 | Web build boots in a browser, desktop and phone viewport | pass (1440x900 and 390x844, 0 page errors) |
-| Browser playback | measured (§4.8): with hls.js, CastleTV plays 6/6 in headless Chromium and VixSrc 6/6 when seeded; the other five cannot play there yet (D19) |
+| Browser playback | measured (§4.8, §4.9): Chromium **3/3** and Firefox **3/3** for CastleTV unseeded; WebKit has no MediaSource and refuses HLS with a reason; VixSrc plays seeded in Firefox but its API is not CORS-enabled, so the web list is CastleTV only (D24) |
+| Browser HLS module: native on Safari, hls.js elsewhere, never in the Android bundle | pass — HLS through the app player 2,918 ms (Chromium) / 1,963 ms (Firefox); WebKit gated with `HLS needs hls.js, which this browser cannot run`; `check:bundles` proves hls.js is absent from the Android bundle and imported only by web-only modules (§4.9) |
+| Android headers across master, child, key, redirects and segments | pass — 6/6 phases carried `Referer` + `X-Swift-Token`, including a 302 before the master and a 302 after the segment; AES-128 key fetched, first frame rendered (`core/out/header-chain.json`, §4.9) |
+| CORS classified per adapter, with the gate that follows | pass — every one of the 7 live adapters has a measured phase and, where relevant, a probe with its `ACAO`; the browser gate is generated from that measurement (§4.9) |
+| One shared, unit-tested validator with pre-check, timeouts, ranking and fallback | pass — `src/engine/validator.ts` used by `playback.ts`; 105 tests in 9 suites; the 8→12 limit fix traced to CastleTV's 10 sources (§4.9, D21) |
+| PBKDF2 decision recorded with evidence instead of a module with no caller | pass — only tulnex and vidzee reach it, both resolve 0 sources; deferred to Phase 7 (D23) |
+| Dev-only boundary verified in the release bundles | pass — 4/4 `check:bundles` claims: no dev marker in the web or Android export, no hls.js in Android, hls.js imported only by web-only modules (D22) |
+| Housekeeping: format, doctor, prune, secrets, large files | pass — `prettier --check` clean, `expo-doctor` 20/20, 7 unused deps removed (APK −31%), no secret and no file above 1 MiB except `package-lock.json`, the icon assets and one screenshot (§4.9) |
 | Crypto measured per operation against the §16.4 400 ms threshold | measured (§4.8): SHA-256 3 ms, HMAC 6 ms, AES-GCM 13 ms, AES-CBC 66 ms — all pass; PBKDF2 453 ms at 5k and 34.4 s at 100k — fails, so Phase 7 needs native PBKDF2 (D18) |
-| No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle, 3 of them played a frame on the emulator (§4.7) |
+| No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle; device playback 2026-11-29 rendered a first frame for 2 of the 6 candidates (CastleTV 4,886 ms, VixSrc 4,255 ms), the other four answering 403/429/connection-failed (`core/out/playback-android.json`, `docs/playback-android-2026-11-29.png`) |

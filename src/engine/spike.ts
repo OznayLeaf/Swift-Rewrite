@@ -1,11 +1,6 @@
 import { Buffer } from 'buffer';
 
-import {
-    probeProviders,
-    subtleMode,
-    type ProviderMediaObject,
-    type ProviderProbe,
-} from '../../core/out/swift-core.js';
+import { probeProviders, subtleMode, type ProviderMediaObject, type ProviderProbe } from '../../core/out/swift-core.js';
 import { installPolyfills, type PolyfillReport } from './polyfills';
 
 /**
@@ -103,38 +98,38 @@ async function runCryptoBench(): Promise<BenchResult[]> {
 
     const aes = () =>
         timed('AES-CBC encrypt+decrypt 64 KiB', async () => {
-        const key = await subtle.importKey('raw', bytes(32), { name: 'AES-CBC' }, false, ['encrypt', 'decrypt']);
-        const iv = bytes(16);
-        const plain = bytes(64 * 1024);
-        const cipher = await subtle.encrypt({ name: 'AES-CBC', iv }, key, plain);
-        const back = new Uint8Array(await subtle.decrypt({ name: 'AES-CBC', iv }, key, cipher));
-        if (back.length !== plain.length) throw new Error(`round trip mismatch ${back.length}`);
-        return `${cipher.byteLength} bytes ciphertext`;
-    });
+            const key = await subtle.importKey('raw', bytes(32), { name: 'AES-CBC' }, false, ['encrypt', 'decrypt']);
+            const iv = bytes(16);
+            const plain = bytes(64 * 1024);
+            const cipher = await subtle.encrypt({ name: 'AES-CBC', iv }, key, plain);
+            const back = new Uint8Array(await subtle.decrypt({ name: 'AES-CBC', iv }, key, cipher));
+            if (back.length !== plain.length) throw new Error(`round trip mismatch ${back.length}`);
+            return `${cipher.byteLength} bytes ciphertext`;
+        });
 
     const aesGcm = () =>
         timed('AES-GCM encrypt+decrypt 4 KiB', async () => {
-        const key = await subtle.importKey('raw', bytes(32), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
-        const iv = bytes(12);
-        const plain = bytes(4096);
-        const cipher = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
-        const back = await subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-        if (back.byteLength !== plain.length) throw new Error('round trip mismatch');
-        return `${cipher.byteLength} bytes ciphertext`;
-    });
+            const key = await subtle.importKey('raw', bytes(32), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+            const iv = bytes(12);
+            const plain = bytes(4096);
+            const cipher = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+            const back = await subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+            if (back.byteLength !== plain.length) throw new Error('round trip mismatch');
+            return `${cipher.byteLength} bytes ciphertext`;
+        });
 
     const hmac = () =>
         timed('HMAC SHA-512 sign 1 KiB', async () => {
-        const key = await subtle.importKey('raw', bytes(32), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
-        const signature = await subtle.sign('HMAC', key, bytes(1024));
-        return `${signature.byteLength} bytes`;
-    });
+            const key = await subtle.importKey('raw', bytes(32), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
+            const signature = await subtle.sign('HMAC', key, bytes(1024));
+            return `${signature.byteLength} bytes`;
+        });
 
     const digest = () =>
         timed('SHA-256 digest 1 KiB', async () => {
-        const out = await subtle.digest('SHA-256', bytes(1024));
-        return `${out.byteLength} bytes`;
-    });
+            const out = await subtle.digest('SHA-256', bytes(1024));
+            return `${out.byteLength} bytes`;
+        });
 
     // Cheap first, PBKDF2 last: the run takes as long as the slowest hasher, and
     // 5k/50k/100k side by side show whether the cost really scales with iterations.

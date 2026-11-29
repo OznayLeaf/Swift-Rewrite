@@ -67,7 +67,10 @@ for (const match of registry.matchAll(blockRe)) {
         module: specifier,
         exportName,
         implementationPresent: found !== null,
-        path: found === null ? path.relative(ROOT, path.resolve(RESOLVERS, specifier)).replace(/\\/g, '/') : path.relative(ROOT, found).replace(/\\/g, '/'),
+        path:
+            found === null
+                ? path.relative(ROOT, path.resolve(RESOLVERS, specifier)).replace(/\\/g, '/')
+                : path.relative(ROOT, found).replace(/\\/g, '/'),
     });
 }
 

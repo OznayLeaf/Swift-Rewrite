@@ -55,7 +55,9 @@ async function runNode() {
         const probes = await core.probeProviders(media, { timeoutMs: TIMEOUT_MS.node });
         titles.push({ id: mediaId(media), media, probes });
         for (const probe of probes) {
-            const state = probe.ok ? `ok ${probe.ms}ms src=${probe.sources}` : `${probe.errorClass} ${probe.ms}ms ${probe.error ?? ''}`;
+            const state = probe.ok
+                ? `ok ${probe.ms}ms src=${probe.sources}`
+                : `${probe.errorClass} ${probe.ms}ms ${probe.error ?? ''}`;
             log(`  ${probe.id.padEnd(20)} ${state}`);
         }
     }
@@ -345,7 +347,8 @@ async function runAllowlist() {
     const node = readJson('matrix.node.json');
     const web = readJson('matrix.web.json');
     const android = readJson('matrix.android.json');
-    if (!node) throw new Error('core/out/matrix.node.json is missing — run "node scripts/provider-matrix.mjs node" first');
+    if (!node)
+        throw new Error('core/out/matrix.node.json is missing — run "node scripts/provider-matrix.mjs node" first');
 
     const nodeStatus = aggregate(node);
     const webStatus = web ? aggregate(web) : null;
@@ -396,7 +399,9 @@ async function runAllowlist() {
         await fsp.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     }
 
-    log(`android allowlist: ${androidList.length}/${ids.length}${androidStatus ? '' : ' (untested: no device matrix yet)'}`);
+    log(
+        `android allowlist: ${androidList.length}/${ids.length}${androidStatus ? '' : ' (untested: no device matrix yet)'}`,
+    );
     log(`web allowlist: ${webList.length}/${ids.length}`);
     log('wrote core/providers.allowlist.json');
 }

@@ -73,7 +73,8 @@ async function extractCipher(response) {
 }
 
 function unwrap(payload) {
-    if (payload && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)) return payload.data;
+    if (payload && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data))
+        return payload.data;
     return payload;
 }
 
@@ -270,10 +271,7 @@ export async function getCastletvStreams(media) {
     }
 
     const episodes = unwrap(castleDetails).episodes || [];
-    const episodeId =
-        type === 'series'
-            ? episodes.find((entry) => entry.number === episode)?.id
-            : episodes[0]?.id;
+    const episodeId = type === 'series' ? episodes.find((entry) => entry.number === episode)?.id : episodes[0]?.id;
     if (episodeId == null) return [];
     const episodeIdText = String(episodeId);
 
@@ -314,7 +312,10 @@ export async function getCastletvStreams(media) {
     if (streams.length === 0) {
         const shared = await Promise.allSettled(
             [3, 2, 1].map((resolution) =>
-                getVideo(securityKey, activeId, episodeIdText, undefined, resolution).then((raw) => ({ raw, resolution })),
+                getVideo(securityKey, activeId, episodeIdText, undefined, resolution).then((raw) => ({
+                    raw,
+                    resolution,
+                })),
             ),
         );
         for (const result of shared) {

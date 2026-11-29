@@ -80,7 +80,9 @@ export function makeReferenceProvider(adapter) {
                 return none(this.name, String(error?.message ?? error).slice(0, 180), 'error');
             }
 
-            const streams = Array.isArray(list) ? list.filter((stream) => stream && typeof stream.url === 'string') : [];
+            const streams = Array.isArray(list)
+                ? list.filter((stream) => stream && typeof stream.url === 'string')
+                : [];
             if (streams.length === 0) return none(this.name, 'no sources returned');
 
             const seen = new Set();
@@ -103,7 +105,9 @@ export function makeReferenceProvider(adapter) {
                     audioTracks: [],
                     provider: { id: this.id, name: this.name },
                     streamable: true,
-                    label: String(stream.labelText ?? stream.name ?? '').split('\n')[0].slice(0, 120),
+                    label: String(stream.labelText ?? stream.name ?? '')
+                        .split('\n')[0]
+                        .slice(0, 120),
                     reliability: this.weight,
                 });
                 for (const subtitle of stream.subtitles ?? []) {
