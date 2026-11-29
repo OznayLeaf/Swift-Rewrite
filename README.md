@@ -20,9 +20,14 @@ Rust + Slint app as read-only material.
 headless Chromium, Firefox and the Android emulator, and the hardening pass on 2026-11-29 is
 recorded in `NOTES.md` §4.9. The reference app's resolver adapters are part of the portable
 core (7 in the bundle; on the device CastleTV and VixSrc render a frame, and CastleTV is the
-one adapter a browser can drive end to end). The app shows diagnostic screens in development
-only — the release bundles contain no dev screen — while the shell, pages and player arrive in
-later phases.
+one adapter a browser can drive end to end).
+
+**Phase 1** (shell, design system, platform adapters) is built and measured: the floating
+tab bar on phones, a rail at 600 and a sidebar from 1024, the blurred-artwork backdrop layer,
+navigation with Android Back and browser Back/Forward and deep links, and the `public/` PWA
+skeleton. The three tab pages are empty placeholders until Phases 3-6 — the section headers are
+already the reference app's. `NOTES.md` §7 has the numbers, the screenshots are in
+`docs/phase1/`.
 
 What an honest reading of the numbers says: the player side is solid (headers survive
 redirects, keys and segments; HLS works in Chromium and Firefox; MP4 works everywhere), and
@@ -68,6 +73,7 @@ npm run matrix:web        # provider matrix in headless Chrome/Edge over CDP
 npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
 npm run verify:streams    # fetch every source: HLS master, child playlist, first segment
+npm run phase1:web        # shell acceptance in Chromium: 4 sizes, breakpoints, history, screenshots
 npm run playback:web      # play the sources in Chromium/Firefox/WebKit (hls.js), controls first
 npm run allowlist         # stream-verify + matrices + browser run -> providers.allowlist.json
 npm run headers:chain     # header chain on the device: master, child, key, segment, redirects
@@ -91,10 +97,16 @@ Chromium build.
 
 ```
 index.ts                  entry -> registerRootComponent(App)
-src/app/App.tsx           root component (Phase 1: Shell); dev screens behind __DEV__
-src/dev/                  Phase 0 diagnostic screens (never in a release bundle)
+src/app/                  App, Shell, nav store, URL mapping, Back handling, ErrorBoundary, boot
+src/pages/                Home, Discover and Settings (headers only until Phases 3-6)
+src/theme/                tokens, layout/useLayout/useInputMode, motion
+src/ui/                   icons, Backdrop, TabBar, SideNav, Sheet, Popover, Pill, RoundButton,
+                          Toast, Reveal, Spinner, page frame
+src/platform/             insets and orientation adapters (native + web)
+src/dev/                  Phase 0 diagnostic screens (unreachable; never in a release bundle)
 src/engine/               validator, playback selection, spike runner
 src/player/               HLS engine choice, web HLS loader, web player + generated allowlist
+public/                   web shell: index.html, manifest, icons (copied into dist/)
 core/build.mjs            vendor -> audit -> shim -> bundle
 core/audit.mjs            the portability allowlist shared by both audits
 core/shims/               @omss/framework, crypto and globals replacements

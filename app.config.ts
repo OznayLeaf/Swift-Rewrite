@@ -27,6 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
     },
     web: {
+        bundler: 'metro',
         output: 'single',
         favicon: './assets/images/favicon.png',
     },
@@ -35,6 +36,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         './plugins/withAndroidCmakeVersion',
         // Player for the Phase 0 playback spike (D17); removed with it.
         'react-native-video',
+        // Phase 1: the blurred backdrop (expo-image) and Inter (expo-font).
+        'expo-image',
+        'expo-font',
         [
             'expo-splash-screen',
             {

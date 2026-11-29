@@ -1,0 +1,61 @@
+import Svg, { Path } from 'react-native-svg';
+
+/**
+ * Icons (architecture.md 6.3): `react-native-svg` paths on a 24x24 viewBox,
+ * stroke-based with round caps unless the glyph is filled. The path strings are
+ * the reference app's own (`ui/components/icons.slint`), so nothing depends on an
+ * emoji or an icon font being present.
+ */
+export const GLYPHS = {
+    home: 'M3 10.6 L12 3.2 L21 10.6 L21 21 L14.6 21 L14.6 14.4 L9.4 14.4 L9.4 21 L3 21 Z',
+    search: 'M10.6 3 a7.6 7.6 0 1 0 0 15.2 a7.6 7.6 0 1 0 0 -15.2 Z M16.4 16.4 L21 21',
+    settings:
+        'M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 Z M12 3 v2.5 M12 18.5 v2.5 M3 12 h2.5 M18.5 12 h2.5 M5.6 5.6 l1.8 1.8 M16.6 16.6 l1.8 1.8 M18.4 5.6 l-1.8 1.8 M7.4 16.6 l-1.8 1.8',
+    back: 'M15 4 L7 12 L15 20',
+    close: 'M7 7 L17 17 M17 7 L7 17',
+    star: 'M12 2.5 L14.9 9 L22 9.8 L16.7 14.5 L18.2 21.5 L12 18 L5.8 21.5 L7.3 14.5 L2 9.8 L9.1 9 Z',
+    eye: 'M12 5 C16.4 5 20.3 8 22 12 C20.3 16 16.4 19 12 19 C7.6 19 3.7 16 2 12 C3.7 8 7.6 5 12 5 Z M12 8.6 a3.4 3.4 0 1 0 0 6.8 a3.4 3.4 0 1 0 0 -6.8 Z',
+    filter: 'M4 7 h9 M17 7 h3 M4 17 h4 M12 17 h8 M15 4.5 v5 M8 14.5 v5',
+    download: 'M12 4 V14 M7.5 10 L12 14.5 L16.5 10 M5 19 H19',
+    play: 'M 0 0 L 14 8 L 0 16 Z',
+} as const;
+
+export type IconName = keyof typeof GLYPHS;
+
+/** `play` is drawn in its own 14x16 space; every other glyph is 24x24. */
+const VIEW_BOX: Partial<Record<IconName, string>> = { play: '0 0 14 16' };
+const FILLED: ReadonlySet<IconName> = new Set<IconName>(['star', 'eye', 'play']);
+
+export interface IconProps {
+    glyph: IconName;
+    size?: number;
+    color?: string;
+    strokeWidth?: number;
+    /** Force fill (or stroke) instead of the glyph's default. */
+    filled?: boolean;
+}
+
+export function Icon({ glyph, size = 24, color = '#FFFFFF', strokeWidth = 1.7, filled }: IconProps) {
+    const isFilled = filled ?? FILLED.has(glyph);
+    return (
+        // No accessibility props here: react-native-svg forwards them to the DOM
+        // <svg> and React warns. The glyph is decorative — the button around it
+        // carries the label.
+        <Svg width={size} height={size} viewBox={VIEW_BOX[glyph] ?? '0 0 24 24'}>
+            {/*
+             * Fill *and* stroke when filled, like the reference: filling alone
+             * turns the search glyph into a plain dot because its handle is an
+             * unfilled line.
+             */}
+            <Path
+                d={GLYPHS[glyph]}
+                fill={isFilled ? color : 'none'}
+                fillRule={glyph === 'eye' ? 'evenodd' : 'nonzero'}
+                stroke={color}
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}

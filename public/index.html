@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <!-- viewport-fit=cover so env(safe-area-inset-*) is real on iOS (25.6); user zoom is not disabled. -->
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <title>%WEB_TITLE%</title>
+        <meta name="description" content="Movies and TV, beautifully simple." />
+        <meta name="theme-color" content="#0A0A0C" />
+        <meta name="color-scheme" content="dark" />
+        <meta name="referrer" content="no-referrer" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+        <link rel="icon" href="/icons/favicon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Swift" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <style id="expo-reset">
+            /* The react-native-web reset: full-height body, scrolling owned by ScrollView. */
+            html,
+            body {
+                height: 100%;
+            }
+            body {
+                overflow: hidden;
+                /* No white flash before the bundle paints (27.6). */
+                background-color: #0a0a0c;
+                color: #ffffff;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            }
+            #root {
+                display: flex;
+                height: 100%;
+                flex: 1;
+            }
+        </style>
+        <style id="swift-shell">
+            /* 25.6: the shell owns the viewport on every browser. */
+            html,
+            body {
+                overscroll-behavior: none;
+                -webkit-tap-highlight-color: transparent;
+                touch-action: manipulation;
+                -webkit-text-size-adjust: 100%;
+            }
+            body {
+                margin: 0;
+            }
+        </style>
+    </head>
+
+    <body>
+        <noscript>Swift needs JavaScript to run. Please enable it and reload.</noscript>
+        <div id="root"></div>
+    </body>
+</html>

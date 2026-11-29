@@ -26,15 +26,22 @@
     "allowlist": "node scripts/allowlist.mjs",
     "headers:chain": "node scripts/header-chain.mjs --wait",
     "audit:reference": "node scripts/reference-audit.mjs",
+    "phase1:web": "node scripts/phase1-web.mjs",
     "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "buffer": "^6.0.3",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-image": "~58.0.19",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-navigation-bar": "~58.0.4",
+    "expo-screen-orientation": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
@@ -43,9 +50,11 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
     "react-native-url-polyfill": "^4.0.0",
     "react-native-video": "^6.20.0",
-    "react-native-web": "~0.21.4"
+    "react-native-web": "~0.21.4",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

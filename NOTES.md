@@ -3,9 +3,8 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 complete and measured on four runtimes** (Node, headless Chromium,
-Firefox, the Android emulator); the hardening pass of 2026-11-29 is §4.9. Phase 1 has not
-started.
+Status: **Phase 0 complete and hardened** (§4, §4.9) and **Phase 1 built and measured** (§7).
+Phase 2 has not started.
 
 ---
 
@@ -56,6 +55,12 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D23** | **Native PBKDF2 stays out of Phase 0, with its evidence** | §4.9: only `tulnex` and `vidzee` reach PBKDF2 in the vendored CinePro and both resolve 0 sources on all three runtimes, so no enabled, stream-verified adapter needs it. The Kotlin module lands in Phase 7 if either adapter ever yields a source; until then a native module would have no caller.
 - **D24** | **A web adapter is offered only after it played a first frame *unseeded* in a browser that runs HLS** | §4.9: `scripts/playback-web.mjs` writes `src/player/web-adapters.generated.ts` from the measurement — today `ref-castletv` alone. Seeded playback is evidence about the player, not about the adapter, so VixSrc's 6/6 seeded and VidLink's 3/3 seeded (WebKit) do not put them on the list.
 - **D25** | **A cross-origin `Referer` is a browser limit, recorded rather than worked around** | §4.9: `ref-onetouchtv` resolves in every browser and then fails at playback because its manifest needs a `Referer`; a page can set `Referer` only same-origin (or blank it). Fixing that needs a proxy, which §3 forbids, so the failure is classified and the adapter is excluded from the web list instead of being retried.
+- **D26** | **Phase 1 animates with React Native's `Animated`, not reanimated** | Every Phase 1 transition is opacity, translate or a spring on one value, which `Animated` drives on the UI thread natively and identically on web; reanimated 4 adds worklets (and a peer package) for gestures this phase does not have, and the project has `experiments.reactCompiler` on. The library returns with the hero pan and shelf gestures in Phase 3, where worklets earn their cost. Measured after the switch: the tab capsule, sheet spring, popover, toast and reveal all animate at 60 fps in Chromium and on the emulator.
+- **D27** | **Platform adapters are `thing.ts` + `thing.web.ts`, not `thing.native.ts` + `thing.web.ts`** | 3.1 asks for a shared `thing.ts` plus two overrides, but TypeScript cannot type-check an import of a module that only exists as platform variants. So the shared contract lives in `thing.types.ts`, `thing.ts` holds the native implementation and `thing.web.ts` the web one; Metro still resolves by platform. Applied to `platform/insets`, `platform/orientation` and `app/nav-sync`.
+- **D28** | **Sheets render inside the page; popovers render in a `Modal`** | 6.4 gives sheet content 82 + safeBottom of clearance so the floating tab bar can sit over its bottom edge, which only works if the sheet is a child of the page (the reference does the same). A popover is anchored from `measureInWindow`, i.e. window coordinates, and an absolutely positioned child of a page adds that page's own offset on top of them — measured: the filter popover opened 232 px (the sidebar) to the right of its button until it moved into a Modal.
+- **D29** | **Tabs replace a history entry, Detail and the Player push one, and in-app Back calls `history.back()` when the app pushed** | 7.6. `nav-sync.web.ts` counts the entries it pushed; `handleBack()` asks the bridge first, so the browser button and an in-app Back land on the same screen. A deep link starts at depth 0, where closing instead replaces the URL with `/`. Measured: a tab switch leaves `history.length` unchanged; Back/Forward across document navigations re-apply the route.
+- **D30** | **The search field is 16 px, not the reference's 15** | 25.6: iOS Safari zooms the page into a focused input below 16 px. One pixel, and the field keeps its 46 high pill.
+- **D31** | **The Phase 0 spike screens stay in `src/dev/` but are no longer reachable** | `App` renders `Shell` unconditionally; the spike screens remain because `scripts/android-playback.mjs` and `scripts/header-chain.mjs` read their log tags, and they are still absent from both release bundles (`check:bundles` re-verified). Phase 3 replaces the Home placeholder and the harness can retire with it.
 
 ---
 
@@ -645,3 +650,66 @@ the Android bundle, hls.js imported only by web-only modules. `npm run allowlist
 | Housekeeping: format, doctor, prune, secrets, large files | pass — `prettier --check` clean, `expo-doctor` 20/20, 7 unused deps removed (APK −31%), no secret and no file above 1 MiB except `package-lock.json`, the icon assets and one screenshot (§4.9) |
 | Crypto measured per operation against the §16.4 400 ms threshold | measured (§4.8): SHA-256 3 ms, HMAC 6 ms, AES-GCM 13 ms, AES-CBC 66 ms — all pass; PBKDF2 453 ms at 5k and 34.4 s at 100k — fails, so Phase 7 needs native PBKDF2 (D18) |
 | No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle; device playback 2026-11-29 rendered a first frame for 2 of the 6 candidates (CastleTV 4,886 ms, VixSrc 4,255 ms), the other four answering 403/429/connection-failed (`core/out/playback-android.json`, `docs/playback-android-2026-11-29.png`) |
+
+---
+
+## 7. Phase 1: shell, design system and platform adapters (measured 2026-11-29)
+
+**What exists now.** `theme/` (tokens, `layout.ts` with `useLayout`, `useInputMode`, `useMotion`), `ui/` (icons, Backdrop, TabBar, SideNav, Sheet, Popover, Pill, RoundButton, Toast, Reveal, Spinner, Page frame), `app/` (nav store, `route.ts`, `nav-sync`, Shell, ErrorBoundary, boot), `platform/` (insets and orientation, native and web), `pages/` (Home, Discover, Settings) and `public/` (index.html, manifest, icons). The three tab pages are deliberately empty apart from the reference header; Detail and the Player are stubs that exist so the Back order and the deep links can be measured.
+
+### 7.1 Breakpoints, measured at the four windows
+
+`node scripts/phase1-web.mjs` (Chromium 158, 31 checks):
+| Window | Navigation | Measured | Gutter | Other |
+|---|---|---|---|---|
+| 390x844 | floating tab bar | present, no side nav | 16 | screenshots `home/discover/settings-390x844.png` |
+| 820x1180 | rail | 80 px | 24 | `…-820x1180.png` |
+| 1280x800 | sidebar | 232 px | 32 | `…-1280x800.png` |
+| 1920x1080 | sidebar | 232 px, content capped at 1600 and centred | 40 | `…-1920x1080.png` |
+
+Compact geometry is the reference app's own: title row 48 high at `safeTop + 12`, title 34/700, controls 46, discover filter and field in one 46 row with an 8 gap, page bottom padding `32 + 112` for the pill. The token values are copied from `reference/Swift/ui/theme.slint` and the tab bar from `ui/components/tab_bar.slint` (62 high, radius 31, `#141419F2`, 1 px `#FFFFFF24`, capsule `#FFFFFF14` inset 6/4, icon 23 at y 11, label 10 at y 38).
+
+### 7.2 Breakpoints switch live
+
+Same page, no reload, measured: 1024 sidebar → 600 rail (80 px) → 599 floating bar → 1439 sidebar (232) → 1440 sidebar (232). `useLayout()` reads `useWindowDimensions`, so a resize re-renders one component tree; nothing remounts, and the active tab's layer keeps its state.
+
+### 7.3 Browser history, deep links, titles
+
+- A tab switch uses `replaceState`: `history.length` stayed 7 → 7 across Home → Discover → Settings.
+- Back and Forward across document navigations re-apply the route: `/discover` → Back → `/` with Home visible → Forward → `/discover` with Discover visible.
+- Deep links: `/discover`, `/movie/550` (opens Detail, tab bar not rendered), `/watch/tv/1399/1/1` (opens the Player), `/nope` → Home with the URL normalised to `/`.
+- `document.title` follows the route (`Swift · Discover`, `Swift · Detail`, …).
+
+### 7.4 Back order
+
+- Web: Escape closes the topmost thing — measured on the filter popover (expanded, pointer-fine) and the filter sheet (compact), each leaving the page underneath. `Esc` on the Player stub returns to `/`.
+- Android (emulator, `Pixel_6`, 1080x2400): tapping the floating bar opens Discover; the filter button opens the sheet; **Back closes the sheet and the app stays**; a second Back exits to the launcher (`topResumedActivity=…nexuslauncher`). Screenshots: `docs/phase1/android-{home,discover,sheet,after-back}.png`.
+
+### 7.5 Two bugs the measurements found (both fixed)
+
+1. **Absolute children ignore their parent's padding.** The tab layers started at x=0 under a `paddingLeft: navWidth` container, so on a sidebar window the sidebar swallowed every click on the page beneath it (Playwright refused to click the filter button: "subtree intercepts pointer events"). Fixed with `marginLeft`, which moves the box the absolute children are measured against.
+2. **The popover opened 232 px to the right of its button.** It was positioned with `measureInWindow` coordinates inside a page that is itself offset by the sidebar. It now renders through a `Modal`, so its coordinates are window coordinates.
+
+### 7.6 Phase 1 acceptance
+
+| Item | State |
+|---|---|
+| Compact web equals the reference app's phone UI | pass for the shell: tokens, title row, controls, floating pill and page paddings are the reference values (`theme.slint`, `tab_bar.slint`, `home.slint`, `discover.slint`, `settings.slint`), verified in `docs/phase1/*-390x844.png`. The pages themselves are empty by design until Phases 3-6 |
+| Layouts switch live at 600, 1024 and 1440 | pass — measured at 599/600/1024/1439/1440 with no reload (§7.2) |
+| Browser Back/Forward and deep links work | pass — 31/31 `phase1:web` checks (§7.3) |
+| Android Back order stub | pass — sheet first, then exit (§7.4); the player/detail entries exist in the store and are exercised on the web with the same handler |
+| Tokens, `layout.ts`/`useLayout`/`useInputMode`, icons, Backdrop, TabBar, SideNav, Sheet, Popover, Pill, RoundButton, Toast, Reveal | pass — all present and used; Backdrop's dissolve path has nothing to paint yet (no artwork until Phase 3), the rest are exercised by the pages or the acceptance run |
+| Nav store, back handling, History API sync | pass — `__tests__/nav.test.ts` (5 cases) and `__tests__/route.test.ts` (11 cases) |
+| Insets and orientation adapters | pass for the shared contract and the web `env()` probe; the Android settled-inset path (6.2) is exercised by the emulator's status bar being read correctly, but "after rotating back from the player" cannot be measured until Phase 8 has a player |
+| ErrorBoundary | pass — wraps the app, each page and (Phase 8) the player; the fallback card and Try again are wired, and a render error was not provoked in this run |
+| `public/` PWA skeleton | pass — `public/index.html` (viewport-fit, theme colour, manifest link, dark background, RN reset), `manifest.webmanifest`, five generated icons (`scripts/make-pwa-icons.ps1`), copied into `dist/` by the export |
+| Quality gates | pass — prettier clean, `expo lint` clean, `tsc --noEmit` clean, **129 tests in 12 suites**, `expo-doctor` 20/20 |
+
+### 7.7 Known limits and deliberate omissions
+
+1. **The backdrop is wired but empty.** With no TMDb data there is no artwork, so the 700 ms dissolve and the blur cost are unmeasured; Phase 3 is where they get a real image.
+2. **No service worker yet** (Phase 9), so the PWA skeleton installs but does not work offline; `offline.html` and `sw.js` are not present.
+3. **The Detail and Player are stubs.** They exist for the Back order and the URLs; the real pages are Phases 4 and 8.
+4. **Chromium only on web.** Safari/iOS insets, `black-translucent` status bars and the collapsing toolbar (`visualViewport`) cannot be exercised on Windows; the code paths exist and are reported as unverified, not as working.
+5. **The emulator is x86_64.** The floating bar, the sheet and the Back order were measured there; arm64 is built but not run.
+6. **Focus trapping in sheets/popovers** (25.5) is not implemented yet: the cards are reachable and labelled, but Tab is not trapped. It lands with the accessibility pass in Phase 12.

@@ -1,0 +1,72 @@
+import { useEffect, useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { create } from 'zustand';
+
+import { font, radius, space, weight } from '../theme/tokens';
+
+interface ToastState {
+    message: string;
+    /** Bumped on every show, so the same message restarts the clock (6.4). */
+    id: number;
+    show(message: string): void;
+    clear(): void;
+}
+
+export const useToast = create<ToastState>((set) => ({
+    message: '',
+    id: 0,
+    show: (message) => set((state) => ({ message, id: state.id + 1 })),
+    clear: () => set({ message: '', id: 0 }),
+}));
+
+const VISIBLE_MS = 3000;
+const FADE_MS = 400;
+
+/** 48 high, 50% black, centred near the top of the content (6.4). */
+export function Toast() {
+    const message = useToast((state) => state.message);
+    const id = useToast((state) => state.id);
+    const clear = useToast((state) => state.clear);
+    const [opacity] = useState(() => new Animated.Value(0));
+
+    useEffect(() => {
+        if (!message) return;
+        opacity.setValue(1);
+        const hide = setTimeout(() => {
+            Animated.timing(opacity, { toValue: 0, duration: FADE_MS, useNativeDriver: true }).start(({ finished }) => {
+                if (finished) clear();
+            });
+        }, VISIBLE_MS);
+        return () => clearTimeout(hide);
+    }, [id, message, opacity, clear]);
+
+    if (!message) return null;
+
+    return (
+        <View pointerEvents="none" style={styles.wrap}>
+            <Animated.View
+                style={[styles.pill, { opacity }]}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+            >
+                <Text style={styles.text} numberOfLines={2}>
+                    {message}
+                </Text>
+            </Animated.View>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    wrap: { position: 'absolute', top: 96, left: 0, right: 0, alignItems: 'center', paddingHorizontal: space[4] },
+    pill: {
+        minHeight: 48,
+        maxWidth: 420,
+        borderRadius: radius.pill,
+        backgroundColor: '#00000080',
+        paddingHorizontal: space[5],
+        paddingVertical: space[3],
+        justifyContent: 'center',
+    },
+    text: { color: '#FFFFFF', fontSize: font.caption, fontWeight: weight.semibold, textAlign: 'center' },
+});

@@ -1,0 +1,82 @@
+import { useWindowDimensions } from 'react-native';
+
+import { useInsets } from '../platform/insets';
+import { useInputMode, type InputMode } from './useInputMode';
+
+/**
+ * Responsive layout (architecture.md 25.1). Breakpoints are measured on the
+ * **window** width in dp / CSS px, not on the device, and they update live: a
+ * desktop window resize re-renders with a new breakpoint without remounting.
+ */
+export type Breakpoint = 'compact' | 'medium' | 'expanded' | 'large';
+
+export const BP = { medium: 600, expanded: 1024, large: 1440 } as const;
+
+export function breakpointFor(width: number): Breakpoint {
+    if (width >= BP.large) return 'large';
+    if (width >= BP.expanded) return 'expanded';
+    if (width >= BP.medium) return 'medium';
+    return 'compact';
+}
+
+export interface BreakpointMetrics {
+    /** Page gutter: the space between the window edge and content. */
+    gutter: number;
+    shelfCardW: number;
+    shelfCardH: number;
+    heroH: number;
+    /** 0 means the content may use the whole window. */
+    maxContent: number;
+    /** 0 for the floating tab bar; 80 for the rail; 232 for the sidebar. */
+    navWidth: number;
+}
+
+export const METRICS: Record<Breakpoint, BreakpointMetrics> = {
+    compact: { gutter: 16, shelfCardW: 132, shelfCardH: 246, heroH: 384, maxContent: 0, navWidth: 0 },
+    medium: { gutter: 24, shelfCardW: 148, shelfCardH: 270, heroH: 440, maxContent: 0, navWidth: 80 },
+    expanded: { gutter: 32, shelfCardW: 168, shelfCardH: 304, heroH: 520, maxContent: 1280, navWidth: 232 },
+    large: { gutter: 40, shelfCardW: 184, shelfCardH: 328, heroH: 560, maxContent: 1600, navWidth: 232 },
+};
+
+/** The content width inside the window: capped by `maxContent` and centred. */
+export function contentWidth(bp: Breakpoint, width: number): number {
+    const { maxContent, navWidth } = METRICS[bp];
+    const available = Math.max(0, width - navWidth);
+    return maxContent > 0 ? Math.min(available, maxContent) : available;
+}
+
+/**
+ * Discover grid columns (25.3):
+ * `clamp(2, floor((contentWidth - 2*gutter + gap) / (minCard + gap)), 8)`,
+ * with a fixed two columns on compact.
+ */
+export function gridColumns(bp: Breakpoint, width: number): number {
+    if (bp === 'compact') return 2;
+    const { gutter } = METRICS[bp];
+    const gap = bp === 'expanded' || bp === 'large' ? 16 : 12;
+    const minCard = 150;
+    const inner = contentWidth(bp, width) - 2 * gutter;
+    const columns = Math.floor((inner + gap) / (minCard + gap));
+    return Math.min(8, Math.max(2, columns));
+}
+
+export interface Layout extends BreakpointMetrics {
+    bp: Breakpoint;
+    isCompact: boolean;
+    columns: number;
+    width: number;
+    height: number;
+    inputMode: InputMode;
+    safe: { top: number; right: number; bottom: number; left: number };
+}
+
+export function metricsFor(bp: Breakpoint, width: number): Omit<Layout, 'width' | 'height' | 'inputMode' | 'safe'> {
+    return { ...METRICS[bp], bp, isCompact: bp === 'compact', columns: gridColumns(bp, width) };
+}
+
+export function useLayout(): Layout {
+    const { width, height } = useWindowDimensions();
+    const inputMode = useInputMode();
+    const safe = useInsets();
+    return { ...metricsFor(breakpointFor(width), width), width, height, inputMode, safe };
+}
