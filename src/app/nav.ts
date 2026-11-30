@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { motion } from '../theme/tokens';
 import { useMotionStore } from '../theme/useMotion';
 
 /**
@@ -30,12 +31,15 @@ export interface NavState {
     tab: Tab;
     /** Discover's search text, mirrored into `?q=` on the web (7.6). */
     query: string;
+    /** Bumped by `/`; Discover focuses its field when this changes (25.5). */
+    searchFocusAt: number;
     detail: DetailTarget | null;
     /** True between Back and unmount, so the page animates out (7.1). */
     detailClosing: boolean;
     player: PlayerTarget | null;
     setTab(tab: Tab): void;
     setQuery(query: string): void;
+    requestSearchFocus(): void;
     openDetail(target: DetailTarget): void;
     closeDetail(): void;
     openPlayer(target: PlayerTarget, startMs?: number): void;
@@ -45,16 +49,25 @@ export interface NavState {
 }
 
 /**
- * Page-local closers (filter sheet, settings picker, player menu) register
- * themselves here so Back closes the topmost one first. The stack is module
- * state on purpose: it is not rendered, and only the newest entry matters.
+ * Page-local closers (filter sheet, settings picker) and player-local ones (the
+ * player's menus) register themselves here so Back closes the topmost one first.
+ * 7.1's order is player menu → player → page sheet → detail, which is why the
+ * scope is part of the entry: a sheet left open on a tab page must not close
+ * before the player that covers it.
  */
-type Closer = { id: number; close: () => void };
+export type CloserScope = 'page' | 'player';
+
+interface Closer {
+    id: number;
+    scope: CloserScope;
+    close: () => void;
+}
+
 const closers: Closer[] = [];
 let nextCloserId = 1;
 
-export function registerCloser(close: () => void): () => void {
-    const entry: Closer = { id: nextCloserId++, close };
+export function registerCloser(close: () => void, scope: CloserScope = 'page'): () => void {
+    const entry: Closer = { id: nextCloserId++, scope, close };
     closers.push(entry);
     return () => {
         const index = closers.findIndex((candidate) => candidate.id === entry.id);
@@ -62,9 +75,13 @@ export function registerCloser(close: () => void): () => void {
     };
 }
 
-/** Number of registered closers; the top one is what Back would close. */
-export function closerCount(): number {
-    return closers.length;
+/** Newest registered closer in a scope; Back closes that one. */
+function topCloser(scope: CloserScope): Closer | undefined {
+    for (let index = closers.length - 1; index >= 0; index -= 1) {
+        const entry = closers[index];
+        if (entry && entry.scope === scope) return entry;
+    }
+    return undefined;
 }
 
 /**
@@ -83,33 +100,59 @@ export function setHistoryBridge(next: HistoryBridge | null): void {
     bridge = next;
 }
 
-function closingDelayMs(): number {
-    return useMotionStore.getState().animations ? 260 : 0;
+function closeDelay(): number {
+    return motion(useMotionStore.getState().animations).slow;
+}
+
+/** The Detail close animation, owned by the store so it can be cancelled. */
+let detailTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelDetailTimer(): void {
+    if (detailTimer === null) return;
+    clearTimeout(detailTimer);
+    detailTimer = null;
+}
+
+function finishDetailClose(closing: DetailTarget): void {
+    const state = useNav.getState();
+    // Only unmount the page this timer started on: a Detail opened while the
+    // old one was animating out is a different object and must survive.
+    if (state.detail !== closing || !state.detailClosing) return;
+    useNav.setState({ detail: null, detailClosing: false });
 }
 
 export const useNav = create<NavState>((set, get) => ({
     tab: 'home',
     query: '',
+    searchFocusAt: 0,
     detail: null,
     detailClosing: false,
     player: null,
 
     setTab: (tab) => set({ tab }),
     setQuery: (query) => set({ query }),
+    requestSearchFocus: () => set((state) => ({ searchFocusAt: state.searchFocusAt + 1 })),
 
-    openDetail: (detail) =>
+    openDetail: (detail) => {
+        cancelDetailTimer();
         set({
             detail,
             detailClosing: false,
             // A Detail page always lands on a tab underneath it, so closing has
             // somewhere to go (7.6).
             player: null,
-        }),
+        });
+    },
 
     closeDetail: () => {
-        if (!get().detail) return;
+        const { detail, detailClosing } = get();
+        if (!detail || detailClosing) return;
         set({ detailClosing: true });
-        setTimeout(() => set({ detail: null, detailClosing: false }), closingDelayMs());
+        cancelDetailTimer();
+        detailTimer = setTimeout(() => {
+            detailTimer = null;
+            finishDetailClose(detail);
+        }, closeDelay());
     },
 
     openPlayer: (player, startMs) =>
@@ -120,11 +163,12 @@ export const useNav = create<NavState>((set, get) => ({
     closePlayer: () => set({ player: null }),
 
     handleBack: () => {
-        const top = closers[closers.length - 1];
-        if (top) {
-            top.close();
+        const playerCloser = topCloser('player');
+        if (playerCloser) {
+            playerCloser.close();
             return true;
         }
+
         const state = get();
         // On the web an in-app Back pops the history entry we pushed, so Back
         // and the browser button stay in step; off the web there is no entry.
@@ -133,6 +177,13 @@ export const useNav = create<NavState>((set, get) => ({
             else state.closePlayer();
             return true;
         }
+
+        const pageCloser = topCloser('page');
+        if (pageCloser) {
+            pageCloser.close();
+            return true;
+        }
+
         if (state.detail) {
             if (bridge?.canGoBack()) bridge.back();
             else state.closeDetail();
@@ -152,16 +203,21 @@ export interface NavRoute {
 /** Apply a route that came from the outside (a deep link or a popstate, 7.6). */
 export function applyRoute(route: NavRoute): void {
     const current = useNav.getState();
-    const closingDetail = Boolean(current.detail) && !route.detail;
+    const closing = Boolean(current.detail) && !route.detail;
 
-    if (closingDetail) {
+    if (closing) {
+        const closingDetail = current.detail;
         useNav.setState({ tab: route.tab, query: route.query, player: route.player, detailClosing: true });
-        setTimeout(() => {
-            if (useNav.getState().detailClosing) useNav.setState({ detail: null, detailClosing: false });
-        }, closingDelayMs());
+        if (!closingDetail) return;
+        cancelDetailTimer();
+        detailTimer = setTimeout(() => {
+            detailTimer = null;
+            finishDetailClose(closingDetail);
+        }, closeDelay());
         return;
     }
 
+    cancelDetailTimer();
     useNav.setState({
         tab: route.tab,
         query: route.query,

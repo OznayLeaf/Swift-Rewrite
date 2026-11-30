@@ -6,6 +6,8 @@
  * original tokens; there is no theme switch.
  */
 
+import { Platform } from 'react-native';
+
 export const dark = {
     bg: '#0A0A0C',
     surface: '#16161B',
@@ -79,7 +81,12 @@ export const glass = {
     nav: '#0F0F13',
     navHover: '#FFFFFF0D',
     navCapsule: '#FFFFFF14',
+    /** 1 px hairline on the sheet and the popover. */
+    border: '#FFFFFF1F',
 } as const;
 
-export const gradientStops = (colors: readonly string[]): readonly [number, number, number] =>
-    colors.length === 3 ? [0, 0.58, 1] : [0, 0.5, 1];
+/**
+ * The native driver is Android/iOS only; on the web it warns and falls back to
+ * JS, so every animation passes this instead of a literal `true`.
+ */
+export const NATIVE_DRIVER = Platform.OS !== 'web';

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { font, glass, palette, scrim, space, weight } from '../theme/tokens';
-import { useLayout } from '../theme/layout';
+import { NATIVE_DRIVER, glass, palette, scrim, space, weight } from '../theme/tokens';
+import type { Layout } from '../theme/layout';
 import { useMotion } from '../theme/useMotion';
 import type { Tab } from '../app/nav';
 import { Icon, type IconName } from './icons';
@@ -17,6 +17,7 @@ const TABS: readonly { tab: Tab; label: string; glyph: IconName }[] = [
 export interface TabBarProps {
     current: Tab;
     onSelect(tab: Tab): void;
+    layout: Layout;
 }
 
 const HEIGHT = 62;
@@ -29,9 +30,9 @@ const PADDING = 6;
  * canvas without intercepting touches, and the bar hides while Detail or the
  * Player covers the window (its caller decides that).
  */
-export function TabBar({ current, onSelect }: TabBarProps) {
-    const { width, safe } = useLayout();
+export function TabBar({ current, onSelect, layout }: TabBarProps) {
     const motion = useMotion();
+    const { width, safe } = layout;
     const barWidth = Math.max(0, width - safe.left - safe.right - space[4] * 2);
     const slot = (barWidth - PADDING * 2) / TABS.length;
     const index = Math.max(
@@ -45,21 +46,21 @@ export function TabBar({ current, onSelect }: TabBarProps) {
     useEffect(() => {
         if (motion.slow === 0) {
             slide.setValue(index);
-        } else {
-            Animated.timing(slide, {
-                toValue: index,
-                duration: motion.slow,
-                easing: Easing.inOut(Easing.ease),
-                useNativeDriver: true,
-            }).start();
+            return;
         }
+        Animated.timing(slide, {
+            toValue: index,
+            duration: motion.slow,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: NATIVE_DRIVER,
+        }).start();
     }, [index, motion.slow, slide]);
 
     useEffect(() => {
         activeValues.forEach((value, i) => {
             const to = i === index ? 1 : 0;
             if (motion.fast === 0) value.setValue(to);
-            else Animated.timing(value, { toValue: to, duration: motion.fast, useNativeDriver: true }).start();
+            else Animated.timing(value, { toValue: to, duration: motion.fast, useNativeDriver: NATIVE_DRIVER }).start();
         });
     }, [index, motion.fast, activeValues]);
 
@@ -104,7 +105,8 @@ export function TabBar({ current, onSelect }: TabBarProps) {
                     ]}
                 />
                 {TABS.map((entry, i) => {
-                    const progress = activeValues[i] ?? new Animated.Value(0);
+                    // Built from TABS, so every index has a value.
+                    const progress = activeValues[i] as Animated.Value;
                     const active = entry.tab === current;
                     return (
                         <Pressable
@@ -156,6 +158,7 @@ export function TabBar({ current, onSelect }: TabBarProps) {
                             <Animated.Text
                                 style={[
                                     styles.label,
+                                    active && styles.labelActive,
                                     {
                                         color: progress.interpolate({
                                             inputRange: [0, 1],
@@ -176,9 +179,10 @@ export function TabBar({ current, onSelect }: TabBarProps) {
 }
 
 const styles = StyleSheet.create({
-    fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    fade: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2 },
     bar: {
         position: 'absolute',
+        zIndex: 2,
         height: HEIGHT,
         borderRadius: 31,
         backgroundColor: glass.tabBar,
@@ -201,6 +205,7 @@ const styles = StyleSheet.create({
         backgroundColor: glass.tabCapsule,
     },
     item: { flex: 1, height: HEIGHT },
+    // Reference (tab_bar.slint:47): semibold when active, regular otherwise.
     label: {
         position: 'absolute',
         top: 38,
@@ -209,11 +214,9 @@ const styles = StyleSheet.create({
         height: 14,
         textAlign: 'center',
         fontSize: 10,
-        fontWeight: weight.semibold,
-        fontFamily: 'Inter_600SemiBold',
+        fontWeight: weight.regular,
+        fontFamily: 'Inter_400Regular',
         lineHeight: 14,
     },
+    labelActive: { fontWeight: weight.semibold, fontFamily: 'Inter_600SemiBold' },
 });
-
-export const TAB_BAR_CLEARANCE = HEIGHT + 20;
-export const TAB_LABEL_SIZE = font.micro;

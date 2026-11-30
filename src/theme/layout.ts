@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { useInsets } from '../platform/insets';
+import { useSettledInsets } from '../platform/insets';
+import type { Insets } from '../platform/insets.types';
 import { useInputMode, type InputMode } from './useInputMode';
 
 /**
@@ -66,17 +68,37 @@ export interface Layout extends BreakpointMetrics {
     columns: number;
     width: number;
     height: number;
+    /** The window width minus the navigation, capped by `maxContent`. */
+    contentWidth: number;
     inputMode: InputMode;
-    safe: { top: number; right: number; bottom: number; left: number };
+    safe: Insets;
 }
 
-export function metricsFor(bp: Breakpoint, width: number): Omit<Layout, 'width' | 'height' | 'inputMode' | 'safe'> {
+export type LayoutMetrics = Omit<Layout, 'width' | 'height' | 'contentWidth' | 'inputMode' | 'safe'>;
+
+export function metricsFor(bp: Breakpoint, width: number): LayoutMetrics {
     return { ...METRICS[bp], bp, isCompact: bp === 'compact', columns: gridColumns(bp, width) };
 }
 
+/**
+ * The layout every component reads. The object keeps its identity between
+ * renders that do not change the window, the breakpoint, the pointer or the safe
+ * areas, so a page wrapped in `memo` skips a tab switch it is not part of.
+ */
 export function useLayout(): Layout {
     const { width, height } = useWindowDimensions();
     const inputMode = useInputMode();
-    const safe = useInsets();
-    return { ...metricsFor(breakpointFor(width), width), width, height, inputMode, safe };
+    const { top, right, bottom, left } = useSettledInsets();
+
+    return useMemo(() => {
+        const bp = breakpointFor(width);
+        return {
+            ...metricsFor(bp, width),
+            width,
+            height,
+            contentWidth: contentWidth(bp, width),
+            inputMode,
+            safe: { top, right, bottom, left },
+        };
+    }, [width, height, inputMode, top, right, bottom, left]);
 }

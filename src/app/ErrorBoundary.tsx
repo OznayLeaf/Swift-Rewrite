@@ -27,7 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     componentDidCatch(error: Error, info: ErrorInfo): void {
-        console.error(`[swift] ${this.props.label ?? 'page'} render error`, error, info.componentStack);
+        // Release builds stay quiet (21.4): the card already shows the message,
+        // and Phase 9 owns a real logger.
+        if (__DEV__) console.error(`[swift] ${this.props.label ?? 'page'} render error`, error, info.componentStack);
     }
 
     private retry = (): void => this.setState({ error: null });

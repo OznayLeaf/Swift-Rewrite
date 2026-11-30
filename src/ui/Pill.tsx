@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { palette, radius, size, space, weight } from '../theme/tokens';
 import { Icon, type IconName } from './icons';
+import { useHover } from './useHover';
 
 export interface PillProps {
     label: string;
@@ -10,7 +11,6 @@ export interface PillProps {
     variant?: 'primary' | 'secondary';
     icon?: IconName;
     disabled?: boolean;
-    /** Extra leading gap tweaks (the Watch Now triangle sits 1px right). */
     iconSize?: number;
     style?: StyleProp<ViewStyle>;
     accessibilityLabel?: string;
@@ -19,8 +19,9 @@ export interface PillProps {
 
 /**
  * Primary pill (6.4): 48 high, fully rounded, white with a black label; the
- * secondary variant is a surface with a white label. Both lighten one step while
- * pressed.
+ * secondary variant is a surface with a white label. Pressed lightens one step;
+ * mouse hover lightens the secondary variant the same way (25.5). White is
+ * already the lightest surface, so the primary pill only reacts to a press.
  */
 export function Pill({
     label,
@@ -34,6 +35,9 @@ export function Pill({
     testID,
 }: PillProps) {
     const primary = variant === 'primary';
+    const hover = useHover();
+    const highlighted = hover.hovered && !primary;
+
     return (
         <Pressable
             accessibilityRole="button"
@@ -41,6 +45,8 @@ export function Pill({
             accessibilityState={{ disabled }}
             disabled={disabled || !onPress}
             onPress={onPress}
+            onHoverIn={hover.onHoverIn}
+            onHoverOut={hover.onHoverOut}
             testID={testID}
             style={({ pressed }) => [
                 styles.base,
@@ -51,7 +57,7 @@ export function Pill({
                           ? pressed
                               ? '#D9D9DE'
                               : '#FFFFFF'
-                          : pressed
+                          : pressed || highlighted
                             ? palette.surfaceElevated
                             : palette.surface,
                 },

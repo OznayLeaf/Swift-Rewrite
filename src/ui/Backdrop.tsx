@@ -4,7 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { palette, scrim } from '../theme/tokens';
+import { NATIVE_DRIVER, palette, scrim } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 
 export interface BackdropProps {
@@ -46,7 +46,7 @@ export function Backdrop({ uri, visible = true }: BackdropProps) {
             setPrevious(null);
             return;
         }
-        Animated.timing(fade, { toValue: 0, duration, useNativeDriver: true }).start(({ finished }) => {
+        Animated.timing(fade, { toValue: 0, duration, useNativeDriver: NATIVE_DRIVER }).start(({ finished }) => {
             if (finished) setPrevious(null);
         });
     }, [uri, fade, motion.slow]);
@@ -54,7 +54,11 @@ export function Backdrop({ uri, visible = true }: BackdropProps) {
     if (!visible) return null;
 
     return (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: palette.bg }]} testID="backdrop">
+        <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, styles.layer, { backgroundColor: palette.bg }]}
+            testID="backdrop"
+        >
             {uri ? (
                 // Blur is done by expo-image at decode size (6.5); a full-size
                 // backdrop is never decoded just to blur it.
@@ -85,3 +89,7 @@ export function Backdrop({ uri, visible = true }: BackdropProps) {
         </View>
     );
 }
+
+const styles = StyleSheet.create({
+    layer: { zIndex: 0 },
+});

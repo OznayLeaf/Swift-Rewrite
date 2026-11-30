@@ -16,8 +16,10 @@ import { useNav, type Tab } from './nav';
 import { startNavSync } from './nav-sync';
 
 /**
- * The shell (architecture.md 7.2). Bottom to top: Backdrop → active tab page →
- * tab-bar fade + TabBar (compact) or SideNav (medium and up) → Detail → Player.
+ * The shell (architecture.md 7.2). Painting order, bottom to top: Backdrop →
+ * active tab page → navigation → Detail → Toast → Player. The navigation is
+ * *rendered* before the page even though it paints above it, so Tab reaches it
+ * first (25.5: logical order is navigation, then the page).
  *
  * Tabs mount lazily and stay mounted, so Home keeps its scroll position and
  * Discover keeps its query; the hidden ones are `display: none` and get
@@ -47,7 +49,8 @@ export function Shell() {
     }, []);
 
     // 25.5: Esc closes the topmost thing in the same order as Back; `/` opens
-    // Discover. Both are web-only (Android has no keyboard in scope).
+    // Discover with the caret in its field. Both are web-only (Android has no
+    // keyboard in scope).
     useEffect(() => {
         if (Platform.OS !== 'web' || typeof window === 'undefined') return;
         const onKeyDown = (event: KeyboardEvent) => {
@@ -60,8 +63,11 @@ export function Shell() {
                 return;
             }
             if (event.key === '/' && !typing) {
+                const state = useNav.getState();
+                if (state.player) return;
                 event.preventDefault();
-                useNav.getState().setTab('discover');
+                state.setTab('discover');
+                state.requestSearchFocus();
             }
         };
         window.addEventListener('keydown', onKeyDown);
@@ -72,49 +78,51 @@ export function Shell() {
         <View style={styles.root} testID="shell">
             <Backdrop uri={null} visible={!player} />
 
+            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={setTab} layout={layout} /> : null}
+            {layout.isCompact && !detail && !player ? <TabBar current={tab} onSelect={setTab} layout={layout} /> : null}
+
             {/*
              * `marginLeft`, not `paddingLeft`: an absolutely positioned child (the
              * tab layers) is positioned against the padding box, so padding left
              * the pages under the sidebar and the sidebar swallowed their clicks.
              */}
-            <View style={[{ flex: 1, marginLeft: layout.navWidth }]} testID="content">
+            <View style={[styles.content, { marginLeft: layout.navWidth }]} testID="content">
                 {visited.home ? (
-                    <TabLayer active={tab === 'home'} label="home">
+                    <TabLayer active={tab === 'home'} tab="home">
                         <HomePage layout={layout} isFocused={tab === 'home'} />
                     </TabLayer>
                 ) : null}
                 {visited.discover ? (
-                    <TabLayer active={tab === 'discover'} label="discover">
+                    <TabLayer active={tab === 'discover'} tab="discover">
                         <DiscoverPage layout={layout} isFocused={tab === 'discover'} />
                     </TabLayer>
                 ) : null}
                 {visited.settings ? (
-                    <TabLayer active={tab === 'settings'} label="settings">
+                    <TabLayer active={tab === 'settings'} tab="settings">
                         <SettingsPage layout={layout} isFocused={tab === 'settings'} />
                     </TabLayer>
                 ) : null}
             </View>
 
-            {layout.isCompact && !detail && !player ? <TabBar current={tab} onSelect={setTab} /> : null}
-            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={setTab} layout={layout} /> : null}
-
-            <Toast />
-
             {detail && !player ? <DetailStub layout={layout} /> : null}
+            <Toast insetLeft={layout.navWidth} />
             {player ? <PlayerStub layout={layout} /> : null}
         </View>
     );
 }
 
-function TabLayer({ active, label, children }: { active: boolean; label: string; children: React.ReactNode }) {
+function TabLayer({ active, tab, children }: { active: boolean; tab: Tab; children: React.ReactNode }) {
     return (
         <View
-            style={[StyleSheet.absoluteFill, !active && styles.hidden]}
+            style={[StyleSheet.absoluteFill, styles.page, !active && styles.hidden]}
+            // `display: none` already keeps the hidden layer out of the Tab order;
+            // `aria-hidden` tells a screen reader the same thing on the web.
+            aria-hidden={!active}
             accessibilityElementsHidden={!active}
             importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
-            testID={`layer-${label}`}
+            testID={`layer-${tab}`}
         >
-            <ErrorBoundary label={label}>{children}</ErrorBoundary>
+            <ErrorBoundary label={tab}>{children}</ErrorBoundary>
         </View>
     );
 }
@@ -122,14 +130,15 @@ function TabLayer({ active, label, children }: { active: boolean; label: string;
 /**
  * Placeholder for the Detail page: Phase 1 needs something for the open/close
  * state and for the Back order, and Phase 4 replaces it (architecture.md 15).
+ * Back goes through `handleBack` so the browser entry is popped, not replaced.
  */
 function DetailStub({ layout }: { layout: Layout }) {
     const detail = useNav((state) => state.detail);
-    const closeDetail = useNav((state) => state.closeDetail);
+    const back = useNav((state) => state.handleBack);
     if (!detail) return null;
 
     return (
-        <View style={[StyleSheet.absoluteFill, styles.overlay, { left: layout.navWidth }]} testID="detail-stub">
+        <View style={[StyleSheet.absoluteFill, styles.detail]} testID="detail-stub">
             <View style={{ paddingTop: layout.safe.top + space[2], paddingHorizontal: layout.gutter }}>
                 <View style={styles.stubRow}>
                     <RoundButton
@@ -137,7 +146,7 @@ function DetailStub({ layout }: { layout: Layout }) {
                         diameter={40}
                         iconSize={18}
                         accessibilityLabel="Back"
-                        onPress={closeDetail}
+                        onPress={back}
                         testID="detail-back"
                     />
                     <Text style={styles.stubTitle}>
@@ -153,7 +162,7 @@ function DetailStub({ layout }: { layout: Layout }) {
 /** Placeholder for the Player: Phase 8 replaces it. */
 function PlayerStub({ layout }: { layout: Layout }) {
     const player = useNav((state) => state.player);
-    const closePlayer = useNav((state) => state.closePlayer);
+    const back = useNav((state) => state.handleBack);
     if (!player) return null;
 
     return (
@@ -165,7 +174,7 @@ function PlayerStub({ layout }: { layout: Layout }) {
                         diameter={40}
                         iconSize={18}
                         accessibilityLabel="Back"
-                        onPress={closePlayer}
+                        onPress={back}
                         testID="player-back"
                     />
                     <Text style={styles.stubTitle}>
@@ -178,12 +187,14 @@ function PlayerStub({ layout }: { layout: Layout }) {
     );
 }
 
+/** 7.2's stack: page 1, navigation 2, Detail 3, Toast 4, Player 5. */
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: palette.bg },
-    fill: { flex: 1 },
+    content: { flex: 1, zIndex: 1 },
+    page: { zIndex: 1 },
     hidden: { display: 'none' },
-    overlay: { backgroundColor: palette.bg },
-    player: { backgroundColor: '#000000' },
+    detail: { backgroundColor: palette.bg, zIndex: 3 },
+    player: { backgroundColor: '#000000', zIndex: 5 },
     stubRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], height: 48 },
     stubTitle: { color: palette.textPrimary, fontSize: font.title, fontWeight: weight.bold },
     stubNote: { color: palette.textSecondary, fontSize: font.caption, paddingTop: space[4] },

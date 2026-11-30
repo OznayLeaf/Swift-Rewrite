@@ -6,14 +6,35 @@ import { isTabOnly, parseRoute, pathForRoute, titleFor } from './route';
  * (7.6). Tabs replace the current entry, Detail and the Player push a new one;
  * `popstate` maps the URL back into the store and runs the same closing
  * animations. No router library.
+ *
+ * Depth lives in each entry's state (`swiftIndex`) rather than in a counter: a
+ * counter drifted as soon as the user pressed Forward or stepped back onto an
+ * entry the app did not push, which then made in-app Back replace the URL
+ * instead of popping it.
  */
+interface SwiftHistoryState {
+    swiftIndex: number;
+}
+
 let started = false;
-/** Entries this app pushed, so in-app Back only calls `history.back()` when it can. */
-let depth = 0;
 let applying = false;
+/** Depth of the entry showing right now; 0 is the one the app loaded on. */
+let index = 0;
+
+function depthOf(state: unknown): number | null {
+    if (state === null || typeof state !== 'object') return null;
+    const value = (state as { swiftIndex?: unknown }).swiftIndex;
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
 
 function currentUrl(): string {
     return `${window.location.pathname}${window.location.search}`;
+}
+
+function writeState(mode: 'push' | 'replace', path: string): void {
+    const state: SwiftHistoryState = { swiftIndex: index };
+    if (mode === 'push') window.history.pushState(state, '', path);
+    else window.history.replaceState(state, '', path);
 }
 
 export function startNavSync(): () => void {
@@ -23,20 +44,21 @@ export function startNavSync(): () => void {
     // A deep link becomes state before the first paint; the URL is normalised so
     // `/discover/` and `/` look the same to the code above.
     const initial = parseRoute(window.location.pathname, window.location.search);
+    index = depthOf(window.history.state) ?? 0;
     applyRoute(initial);
-    window.history.replaceState({ swift: true }, '', pathForRoute(initial));
+    writeState('replace', pathForRoute(initial));
     document.title = titleFor(initial);
 
     setHistoryBridge({
-        canGoBack: () => depth > 0,
+        canGoBack: () => index > 0,
         back: () => window.history.back(),
     });
 
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
         applying = true;
         const route = parseRoute(window.location.pathname, window.location.search);
         applyRoute(route);
-        depth = Math.max(0, depth - 1);
+        index = depthOf(event.state) ?? 0;
         document.title = titleFor(route);
         applying = false;
     };
@@ -48,11 +70,11 @@ export function startNavSync(): () => void {
         const route = { tab: state.tab, query: state.query, detail: state.detail, player: state.player };
         const path = pathForRoute(route);
         if (path === currentUrl()) return;
-        const replace = isTabOnly(route);
-        if (replace) window.history.replaceState({ swift: true }, '', path);
-        else {
-            window.history.pushState({ swift: true }, '', path);
-            depth += 1;
+        if (isTabOnly(route)) {
+            writeState('replace', path);
+        } else {
+            index += 1;
+            writeState('push', path);
         }
         document.title = titleFor(route);
     });

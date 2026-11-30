@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { font, glass, palette, radius, space, weight } from '../theme/tokens';
+import { useHover } from './useHover';
 import type { Layout } from '../theme/layout';
 import { APP_VERSION } from '../config';
 import type { Tab } from '../app/nav';
@@ -73,7 +73,7 @@ function NavItem({
     wide: boolean;
     onPress(): void;
 }) {
-    const [hovered, setHovered] = useState(false);
+    const hover = useHover();
 
     return (
         <Pressable
@@ -82,13 +82,13 @@ function NavItem({
             accessibilityState={{ selected: active }}
             accessibilityLabel={item.label}
             onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
+            onHoverIn={hover.onHoverIn}
+            onHoverOut={hover.onHoverOut}
             style={[
                 styles.item,
                 wide ? styles.itemWide : styles.itemRail,
                 active && { backgroundColor: glass.navCapsule },
-                !active && hovered && { backgroundColor: glass.navHover },
+                !active && hover.hovered && { backgroundColor: glass.navHover },
             ]}
         >
             {/* SideNav keeps the icons as outlines (25.2); only the tab bar fills. */}
@@ -118,6 +118,7 @@ function NavItem({
 const styles = StyleSheet.create({
     panel: {
         position: 'absolute',
+        zIndex: 2,
         left: 0,
         top: 0,
         bottom: 0,

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SETTLE_MS, type Insets } from './insets.types';
 
 export type { Insets } from './insets.types';
-export { ZERO_INSETS } from './insets.types';
 
 export function useInsets(): Insets {
     const insets = useSafeAreaInsets();

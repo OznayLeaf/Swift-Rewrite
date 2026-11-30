@@ -4,17 +4,17 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { font, palette, space, weight } from '../theme/tokens';
 import type { Layout } from '../theme/layout';
 
+/** 62 high bar + 20 offset + 30 breathing room above the pill (6.4). */
 const TAB_BAR_ROOM = 112;
 const TITLE_ROW = 48;
 
 /**
  * The page frame every tab page shares (25.3): safe-top + 12 above the title,
  * the layout gutter left and right, room for the floating pill on compact, and
- * content centred inside `maxContent` on a wide window.
+ * content centred inside `maxContent` on a wide window. `layout.contentWidth` is
+ * the single place that maths lives.
  */
 export function PageScroll({ layout, children, testID }: { layout: Layout; children: ReactNode; testID?: string }) {
-    const available = Math.max(0, layout.width - layout.navWidth);
-    const contentWidth = layout.maxContent > 0 ? Math.min(available, layout.maxContent) : available;
     const bottom = layout.isCompact ? space[6] + TAB_BAR_ROOM : space[6] + space[5];
 
     return (
@@ -26,7 +26,7 @@ export function PageScroll({ layout, children, testID }: { layout: Layout; child
         >
             <View
                 style={{
-                    width: contentWidth,
+                    width: layout.contentWidth,
                     paddingTop: layout.safe.top + space[3],
                     paddingBottom: bottom,
                     paddingLeft: layout.gutter,

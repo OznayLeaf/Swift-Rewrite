@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
+import { NATIVE_DRIVER } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 
 export interface RevealProps {
@@ -34,7 +35,7 @@ export function Reveal({ children, style, delayMs = 0 }: RevealProps) {
             duration: motion.slow,
             delay: delayMs,
             easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
+            useNativeDriver: NATIVE_DRIVER,
         }).start();
     }, [delayMs, motion.slow, progress]);
 

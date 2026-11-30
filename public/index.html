@@ -48,6 +48,18 @@
             body {
                 margin: 0;
             }
+            /* 25.5: a 2 px accent ring, 2 px outside the control, keyboard focus
+               only. Mouse clicks keep the pressed state and no ring. */
+            [role='button']:focus-visible,
+            [role='tab']:focus-visible,
+            [role='link']:focus-visible,
+            input:focus-visible,
+            textarea:focus-visible,
+            [tabindex]:focus-visible {
+                outline: 2px solid #0a84ff;
+                outline-offset: 2px;
+                border-radius: 4px;
+            }
         </style>
     </head>
 

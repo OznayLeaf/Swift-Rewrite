@@ -17,7 +17,10 @@ export const useMotionStore = create<MotionState>((set) => ({
     setAnimations: (animations) => set({ animations }),
 }));
 
+/** One object per setting, so `motion` keeps its identity across renders. */
+const MOTION: Record<'on' | 'off', Motion> = { on: motion(true), off: motion(false) };
+
 export function useMotion(): Motion {
     const on = useMotionStore((state) => state.animations);
-    return motion(on);
+    return on ? MOTION.on : MOTION.off;
 }

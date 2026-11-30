@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { glass, palette, radius, space, weight } from '../theme/tokens';
+import { NATIVE_DRIVER, glass, palette, radius, space, weight } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 import { Icon } from './icons';
 import { useInsets } from '../platform/insets';
@@ -45,7 +45,7 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                 progress.setValue(1);
                 return;
             }
-            Animated.spring(progress, { toValue: 1, useNativeDriver: true, ...SPRING_OPEN }).start();
+            Animated.spring(progress, { toValue: 1, useNativeDriver: NATIVE_DRIVER, ...SPRING_OPEN }).start();
             return;
         }
         if (!mounted) return;
@@ -55,9 +55,11 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
             finish();
             return;
         }
-        Animated.spring(progress, { toValue: 0, useNativeDriver: true, ...SPRING_CLOSE }).start(({ finished }) => {
-            if (finished) finish();
-        });
+        Animated.spring(progress, { toValue: 0, useNativeDriver: NATIVE_DRIVER, ...SPRING_CLOSE }).start(
+            ({ finished }) => {
+                if (finished) finish();
+            },
+        );
     }, [open, motion.slow, progress, mounted]);
 
     const translateY = progress.interpolate({
@@ -77,7 +79,6 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                 onPress={onClose}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
-                accessibilityElementsHidden={false}
             >
                 <Animated.View
                     pointerEvents="none"
@@ -99,6 +100,7 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                     },
                 ]}
                 onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+                accessibilityViewIsModal
             >
                 <View style={styles.header}>
                     <Text style={styles.title} numberOfLines={1}>
@@ -108,6 +110,8 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                         onPress={onClose}
                         accessibilityRole="button"
                         accessibilityLabel="Close"
+                        // 25.5: 44 px of touch area around the 30 px control (6.4).
+                        hitSlop={7}
                         style={({ pressed }) => [styles.close, pressed && { backgroundColor: palette.surfaceElevated }]}
                     >
                         <Icon glyph="close" size={16} color={palette.textPrimary} strokeWidth={1.9} />
@@ -130,7 +134,7 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: radius.sheet,
         borderTopRightRadius: radius.sheet,
         borderTopWidth: 1,
-        borderColor: '#FFFFFF1F',
+        borderColor: glass.border,
     },
     header: {
         flexDirection: 'row',
@@ -150,6 +154,3 @@ const styles = StyleSheet.create({
         backgroundColor: palette.surface,
     },
 });
-
-/** Used by pages that need the easing of the open spring elsewhere. */
-export const sheetEasing = Easing.out(Easing.cubic);

@@ -1,4 +1,4 @@
-import type { MediaKind, NavRoute, Tab } from './nav';
+import type { MediaKind, NavRoute } from './nav';
 
 /**
  * URL mapping for the web shell (architecture.md 7.6). Pure functions, so the
@@ -12,8 +12,6 @@ import type { MediaKind, NavRoute, Tab } from './nav';
  */
 export const HOME_ROUTE: NavRoute = { tab: 'home', query: '', detail: null, player: null };
 
-const TABS: readonly string[] = ['home', 'discover', 'settings'];
-
 function positiveInt(value: string | undefined): number | null {
     if (!value) return null;
     if (!/^\d+$/.test(value)) return null;
@@ -25,7 +23,7 @@ function kindOf(value: string | undefined): MediaKind | null {
     return value === 'movie' || value === 'tv' ? value : null;
 }
 
-export function queryFrom(search: string): string {
+function queryFrom(search: string): string {
     if (!search) return '';
     const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     return params.get('q') ?? '';
@@ -113,8 +111,4 @@ export function titleFor(route: NavRoute): string {
     if (route.tab === 'discover') return 'Swift · Discover';
     if (route.tab === 'settings') return 'Swift · Settings';
     return 'Swift';
-}
-
-export function isTab(value: string): value is Tab {
-    return TABS.includes(value);
 }

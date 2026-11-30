@@ -1,33 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 /**
  * Mouse or touch (architecture.md 25.5). Only the web can answer: Android is
  * always touch, and a pointer connected to a tablet is out of scope.
+ *
+ * One `matchMedia` query and one listener for the whole app: the layout, every
+ * hover style and the overlay decision all read the same value, so a mouse being
+ * plugged in re-renders once instead of once per component.
  */
 export type InputMode = 'touch' | 'mouse';
 
-export const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
+const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 
-function matchesFinePointer(): boolean {
-    if (Platform.OS !== 'web') return false;
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia(FINE_POINTER_QUERY).matches;
+let query: MediaQueryList | null | undefined;
+
+function finePointerQuery(): MediaQueryList | null {
+    if (query !== undefined) return query;
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        query = null;
+    } else {
+        query = window.matchMedia(FINE_POINTER_QUERY);
+    }
+    return query;
+}
+
+const listeners = new Set<() => void>();
+
+function emit(): void {
+    for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    if (listeners.size === 1) finePointerQuery()?.addEventListener('change', emit);
+    return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) finePointerQuery()?.removeEventListener('change', emit);
+    };
+}
+
+function snapshot(): InputMode {
+    return finePointerQuery()?.matches ? 'mouse' : 'touch';
 }
 
 export function useInputMode(): InputMode {
-    const [mode, setMode] = useState<InputMode>(() => (matchesFinePointer() ? 'mouse' : 'touch'));
-
-    useEffect(() => {
-        if (Platform.OS !== 'web') return;
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const query = window.matchMedia(FINE_POINTER_QUERY);
-        const update = () => setMode(query.matches ? 'mouse' : 'touch');
-        update();
-        // `change` covers a mouse being plugged in or a hybrid device switching.
-        query.addEventListener('change', update);
-        return () => query.removeEventListener('change', update);
-    }, []);
-
-    return mode;
+    return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

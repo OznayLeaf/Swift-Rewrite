@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { glass, palette, radius, space } from '../theme/tokens';
+import { NATIVE_DRIVER, glass, radius, space } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 
 export interface AnchorRect {
@@ -30,7 +30,7 @@ const GAP = 8;
  */
 export function Popover({ open, onClose, anchor, width = 360, children, testID }: PopoverProps) {
     const motion = useMotion();
-    const { height: windowHeight } = useWindowDimensions();
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [progress] = useState(() => new Animated.Value(0));
     const [mounted, setMounted] = useState(open);
     const [measured, setMeasured] = useState(0);
@@ -48,12 +48,12 @@ export function Popover({ open, onClose, anchor, width = 360, children, testID }
             Animated.timing(progress, {
                 toValue: 1,
                 duration: motion.fast,
-                useNativeDriver: true,
+                useNativeDriver: NATIVE_DRIVER,
             }).start();
             return;
         }
         if (!mounted || motion.fast === 0) return;
-        Animated.timing(progress, { toValue: 0, duration: motion.fast, useNativeDriver: true }).start(
+        Animated.timing(progress, { toValue: 0, duration: motion.fast, useNativeDriver: NATIVE_DRIVER }).start(
             ({ finished }) => {
                 if (finished) setMounted(false);
             },
@@ -67,10 +67,7 @@ export function Popover({ open, onClose, anchor, width = 360, children, testID }
     const below = anchor.y + anchor.height + GAP;
     const fitsBelow = measured === 0 || below + measured <= windowHeight - GAP;
     const top = fitsBelow ? below : Math.max(GAP, anchor.y - GAP - measured);
-    const left = Math.max(
-        GAP,
-        Math.min(anchor.x, (typeof window !== 'undefined' ? window.innerWidth : anchor.x + width) - width - GAP),
-    );
+    const left = Math.max(GAP, Math.min(anchor.x, windowWidth - width - GAP));
 
     return (
         // A Modal, so the card is positioned against the window: the anchor comes
@@ -114,7 +111,7 @@ const styles = StyleSheet.create({
         backgroundColor: glass.sheet,
         borderRadius: radius.card,
         borderWidth: 1,
-        borderColor: '#FFFFFF1F',
+        borderColor: glass.border,
         paddingVertical: space[2],
         shadowColor: '#000000',
         shadowOpacity: 0.4,
@@ -124,5 +121,3 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
 });
-
-export const POPOVER_SURFACE = palette.surface;

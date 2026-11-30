@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { ZERO_INSETS, type Insets } from './insets.types';
 
 export type { Insets } from './insets.types';
-export { ZERO_INSETS } from './insets.types';
 
 const PROBE_ID = 'swift-safe-probe';
 

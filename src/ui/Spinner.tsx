@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { NATIVE_DRIVER } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 
 export interface SpinnerProps {
@@ -26,7 +27,7 @@ export function Spinner({ color = '#FFFFFF', dotSize = 8, accessibilityLabel = '
                 Animated.timing(value, {
                     toValue: (step + index) % 3 === 0 ? 1 : 0.22,
                     duration: 180,
-                    useNativeDriver: false,
+                    useNativeDriver: NATIVE_DRIVER,
                 }).start();
             });
             step = (step + 1) % 3;
