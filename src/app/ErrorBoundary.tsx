@@ -55,7 +55,9 @@ const styles = StyleSheet.create({
     card: {
         maxWidth: 420,
         borderRadius: 20,
-        backgroundColor: palette.surface,
+        // One step above `surface`: the Try again pill is a surface too, and on
+        // the same colour the button was invisible (docs/phase1 before the fix).
+        backgroundColor: palette.surfaceElevated,
         padding: space[5],
         gap: space[4],
         alignItems: 'center',

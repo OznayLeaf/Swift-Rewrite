@@ -27,7 +27,9 @@ tab bar on phones, a rail at 600 and a sidebar from 1024, the blurred-artwork ba
 navigation with Android Back and browser Back/Forward and deep links, and the `public/` PWA
 skeleton. The three tab pages are empty placeholders until Phases 3-6 — the section headers are
 already the reference app's. `NOTES.md` §7 has the numbers, the screenshots are in
-`docs/phase1/`.
+`docs/phase1/`. A review pass on 2026-11-30 fixed six shell defects, tightened the keyboard
+and overlay behaviour and removed the dead exports it found; §8 lists every finding with its
+evidence, and `phase1:web` now runs 48 checks.
 
 What an honest reading of the numbers says: the player side is solid (headers survive
 redirects, keys and segments; HLS works in Chromium and Firefox; MP4 works everywhere), and
@@ -74,6 +76,7 @@ npm run matrix:allowlist  # merge matrices -> core/providers.allowlist.json
 npm run audit:reference   # audit reference/engine/resolvers with the same allowlist
 npm run verify:streams    # fetch every source: HLS master, child playlist, first segment
 npm run phase1:web        # shell acceptance in Chromium: 4 sizes, breakpoints, history, screenshots
+npm run phase1:soak       # 200 tab switches + resizes + sheets: listeners, heap, history
 npm run playback:web      # play the sources in Chromium/Firefox/WebKit (hls.js), controls first
 npm run allowlist         # stream-verify + matrices + browser run -> providers.allowlist.json
 npm run headers:chain     # header chain on the device: master, child, key, segment, redirects

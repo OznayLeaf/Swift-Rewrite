@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { DiscoverPage } from '../pages/DiscoverPage';
@@ -104,9 +105,17 @@ export function Shell() {
                 ) : null}
             </View>
 
-            {detail && !player ? <DetailStub layout={layout} /> : null}
+            {detail && !player ? (
+                <ErrorBoundary label="detail">
+                    <DetailStub layout={layout} />
+                </ErrorBoundary>
+            ) : null}
             <Toast insetLeft={layout.navWidth} />
-            {player ? <PlayerStub layout={layout} /> : null}
+            {player ? (
+                <ErrorBoundary label="player">
+                    <PlayerStub layout={layout} />
+                </ErrorBoundary>
+            ) : null}
         </View>
     );
 }

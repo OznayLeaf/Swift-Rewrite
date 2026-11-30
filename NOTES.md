@@ -3,8 +3,8 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 complete and hardened** (§4, §4.9) and **Phase 1 built and measured** (§7).
-Phase 2 has not started.
+Status: **Phase 0 complete and hardened** (§4, §4.9) and **Phase 1 built, measured and
+reviewed** (§7, §8). Phase 2 has not started.
 
 ---
 
@@ -61,6 +61,12 @@ SDK without extra configuration; recorded in case a later build disagrees.
 - **D29** | **Tabs replace a history entry, Detail and the Player push one, and in-app Back calls `history.back()` when the app pushed** | 7.6. `nav-sync.web.ts` counts the entries it pushed; `handleBack()` asks the bridge first, so the browser button and an in-app Back land on the same screen. A deep link starts at depth 0, where closing instead replaces the URL with `/`. Measured: a tab switch leaves `history.length` unchanged; Back/Forward across document navigations re-apply the route.
 - **D30** | **The search field is 16 px, not the reference's 15** | 25.6: iOS Safari zooms the page into a focused input below 16 px. One pixel, and the field keeps its 46 high pill.
 - **D31** | **The Phase 0 spike screens stay in `src/dev/` but are no longer reachable** | `App` renders `Shell` unconditionally; the spike screens remain because `scripts/android-playback.mjs` and `scripts/header-chain.mjs` read their log tags, and they are still absent from both release bundles (`check:bundles` re-verified). Phase 3 replaces the Home placeholder and the harness can retire with it.
+- **D32** | **An overlay derives `open` from the mode it was opened in and the tab's focus, instead of storing a second flag** | Storing `sheetOpen`/`popoverOpen` and closing them on resize needed a state sync, which cost an extra render on every breakpoint change and left a hidden sheet mounted inside a `display:none` layer (§8.1 #1). `open = overlay === mode && isFocused` closes on a tab switch, a breakpoint change or a pointer change without a second pass, and the `registerCloser` effect unregisters with it.
+- **D33** | **Closers carry a scope (`page` | `player`)** | 7.1 fixes the order as player menu → player → page sheet → detail. A single stack could not express it: a filter sheet left open under the player would close first (§8.1 #3).
+- **D34** | **History depth lives in each entry's state (`swiftIndex`), not in a counter** | The counter drifted on Forward and on entries the app did not push, after which in-app Back replaced the URL instead of popping it (§8.1 #5). `popstate` now reads the depth from the entry it landed on.
+- **D35** | **The ErrorBoundary card is `surfaceElevated`** | 7.4 does not name a colour. On `surface` the secondary "Try again" pill was the same colour as the card and invisible (`docs/phase1/error-boundary-390x844.png` before the fix).
+- **D36** | **`NATIVE_DRIVER` is one exported constant, false on web** | `useNativeDriver: true` on RN-web logs `Animated: useNativeDriver is not supported` for every animation start — console noise in a release build (21.4). One constant in `theme/tokens.ts`, used by all six animated components.
+- **D37** | **The tab label is 400 when inactive, 600 when active** | `reference/Swift/ui/components/tab_bar.slint:47` binds the weight to `root.active`. The Phase 1 port had 600 on all three (§8.1 #10).
 
 ---
 
@@ -713,3 +719,180 @@ Same page, no reload, measured: 1024 sidebar → 600 rail (80 px) → 599 floati
 4. **Chromium only on web.** Safari/iOS insets, `black-translucent` status bars and the collapsing toolbar (`visualViewport`) cannot be exercised on Windows; the code paths exist and are reported as unverified, not as working.
 5. **The emulator is x86_64.** The floating bar, the sheet and the Back order were measured there; arm64 is built but not run.
 6. **Focus trapping in sheets/popovers** (25.5) is not implemented yet: the cards are reachable and labelled, but Tab is not trapped. It lands with the accessibility pass in Phase 12.
+
+---
+
+## 8. Phase 1 review and hardening (measured 2026-11-30)
+
+The brief was correctness, not new features: click every control, force the
+error boundary, resize with overlays open, rotate the emulator, audit the
+keyboard, then remove what is dead and prove the rest. Nothing here is Phase 2.
+
+### 8.1 Findings
+
+| # | Where | What was wrong | Fix | Evidence |
+|---|---|---|---|---|
+| 1 | `pages/DiscoverPage.tsx` | A hidden tab kept its filter sheet mounted **and** its closer registered, so Escape and Android Back were swallowed while nothing was visible | `open` is derived (`overlay === mode && isFocused`), and the closer is an effect on that value | Before: `sheetInDom=true` after a tab switch; after: `phase1:web` "switching tabs closes the sheet" and "Escape on Settings has nothing left to close" |
+| 2 | `app/nav.ts` | The Detail close timer was never cancelled, so a title opened within 260 ms was unmounted by the previous close | The store owns one timer, cancels it in `openDetail`/`applyRoute`, and only clears the target it started on | Tests "does not unmount a Detail opened while the previous one was animating out", "ignores a second close" |
+| 3 | `app/nav.ts` | A page sheet closed before the player that covered it; 7.1 says player menu → player → sheet → detail | Closers carry a scope; `handleBack` walks that order | Tests "closes the player before a page sheet…" (both orders) |
+| 4 | `app/Shell.tsx` | The navigation was rendered after the page, so Tab reached content first (25.5) | Navigation first in the tree, layered with z-index 0/1/2/3/4/5 (7.2) | `phase1:web` "Tab reaches the navigation first — tab-home → tab-discover → tab-settings → home-search" |
+| 5 | `app/nav-sync.web.ts` | History depth was a counter; it drifted on Forward and on entries the app did not push, after which in-app Back replaced the URL instead of popping it | Depth is stored per entry (`swiftIndex`) and read back on `popstate`; Detail/Player Back go through `handleBack` | `phase1:web` "Detail Back pops its history entry instead of stacking another" |
+| 6 | `ui/Popover.tsx` | The left clamp used `window.innerWidth` with a native fallback that evaluated to `anchor.x - 8` | Uses the `useWindowDimensions().width` it already had | Typecheck + popover still opens under the button at 1280 |
+| 7 | `app/ErrorBoundary.tsx` | Detail and Player were not inside any boundary (7.4 asks for both) | Both stubs are wrapped in `Shell` | Player crash: card shown, Escape returns to `/` |
+| 8 | `app/ErrorBoundary.tsx` | The card was `surface` and so was the "Try again" pill — the button was invisible | Card is `surfaceElevated` (D35) | `docs/phase1/error-boundary-390x844.png` |
+| 9 | `ui/TabBar.tsx` | `new Animated.Value(0)` allocated on every render for every inactive slot | Indexed read of the array that is built once | Typecheck; no behavioural change |
+| 10 | `ui/TabBar.tsx` | Label weight was 600 on all three tabs | 400 inactive / 600 active, as `tab_bar.slint:47` binds it (D37) | Android + web screenshots: Home semibold, Discover/Settings regular |
+| 11 | `app/boot.ts` | `setGlobalHandler` replaced React Native's handler, swallowing the development overlay | Chains to `getGlobalHandler()` | Code + typecheck |
+| 12 | `theme/useInputMode.ts` | One `matchMedia` query, listener and state per consumer (layout + every hoverable control) | One module-level query behind `useSyncExternalStore` | Typecheck; hover still gates on mouse |
+| 13 | `theme/layout.ts` | `useLayout()` returned a new object every render, so every page re-rendered on every tab switch | `useMemo` over primitives + `memo` on the three pages | Render counts in 8.2 |
+| 14 | `ui/Page.tsx`, `pages/SettingsPage.tsx` | Content-width maths written out three times | `Layout.contentWidth` from `theme/layout.ts` | Same pixels at all four sizes |
+| 15 | `public/index.html` | No focus ring: the browser's 1 px white `auto` outline | 2 px `#0A84FF`, 2 px offset, `:focus-visible` only (25.5) | Computed style `solid 2px rgb(10, 132, 255)`, offset 2 px |
+| 16 | `app/Shell.tsx` | `/` switched to Discover without focusing the field (25.5) | `requestSearchFocus()` in the store; Discover focuses on the bump | `phase1:web`: focused element is `discover-search` |
+| 17 | `ui/Sheet.tsx` | The X is 30 px, below the 44 px touch minimum (25.5) | `hitSlop={7}` keeps the 30 px look and gives 44 px of area | `phase1:web`: the X measures 30 |
+| 18 | `ui/Toast.tsx` | Toast was centred on the window, not the content area (25.3) | `insetLeft` from the shell | `docs/phase1/toast-390x844.png` |
+| 19 | `ui/Spinner.tsx` | Opacity animated with `useNativeDriver: false` | Native driver where available | Code |
+| 20 | six animated components | `useNativeDriver: true` on web logs a warning per animation start | One `NATIVE_DRIVER` constant, false on web (D36) | Web console: 0 errors, no driver warning |
+| 21-22 | `ui/RoundButton.tsx`, `theme/tokens.ts`, `ui/Popover.tsx`, `ui/Sheet.tsx`, `ui/TabBar.tsx`, `app/route.ts`, `app/nav.ts`, `ui/icons.tsx`, `theme/useInputMode.ts`, `platform/insets*.ts` | Dead code: `active` prop, `gradientStops`, `POPOVER_SURFACE`, `sheetEasing`, `TAB_BAR_CLEARANCE`, `TAB_LABEL_SIZE`, `isTab`, `closerCount`, exported `GLYPHS`/`FINE_POINTER_QUERY`/`queryFrom`, two `ZERO_INSETS` re-exports | Removed or made module-private | `npx knip` + `tsc` clean of app-level unused exports |
+| 23 | `app/boot.ts`, `app/ErrorBoundary.tsx` | `console.error` in release builds (21.4) | `__DEV__` only; the boundary card still shows the message | Code |
+
+Not a defect, but missing from Phase 1: 25.5's mouse hover. `ui/useHover.ts` is
+one mouse-only hook, used by the round buttons, the secondary pill and the
+navigation rows. A touch window gets no hover at all — asserted in `phase1:web`
+("no sticky hover on a touch window", background stays `rgba(0, 0, 0, 0)`).
+
+### 8.2 Numbers
+
+| Measure | Before | After |
+|---|---|---|
+| Page renders, three-tab switch (3 pages) | 9 | 6 |
+| `DiscoverPage` renders, 390 → 1280 → 390 | 4 | 2 |
+| `TabBar` renders, one resize | 2 | 1 |
+| Sheet open / close renders | 3 / 2 | 3 / 2 (unchanged) |
+| Phase 1 source (app, theme, ui, pages, platform) | 2,533 lines | 2,749 lines (+460/−230 across 29 files; ~95 of the added lines are comments recording these measurements) |
+| Tests | 129 in 12 suites | 140 in 13 suites |
+| `phase1:web` checks | 31 | 48, all pass |
+| Web export | 28 files, 7.1 MiB | 28 files, 7.1 MiB |
+| Android export | 27 files, 8.1 MiB | 27 files, 8.1 MiB |
+
+`npm run phase1:soak` (200 tab switches, 40 resizes, 40 sheet open/close cycles
+in 9 s): live listeners on `window`/`document` identical before and after
+(`resize` 3, `orientationchange` 2, `popstate` 1, `keydown` 2, …), JS heap after
+a forced GC 8.1 → 8.9 MB, `history.length` 2 → 2, no page errors.
+
+### 8.3 What knip reports, and why each survivor stays
+
+`npx knip` lists `src/dev/*`, `src/engine/*`, `src/player/*`, the reference
+`build.mjs` files and `scripts/android-playback.mjs` as unused files. They are
+the Phase 0 spike, still exercised by `check:bundles` (as absent) and owned by
+Phase 8, which replaces them with the real player. `src/ui/Reveal.tsx` and
+`src/ui/Spinner.tsx` are specified components (6.3, 6.4) with no caller until
+Phase 3's cards and shelves; `useToast`/`Toast` likewise wait for the first real
+transient message. `theme/tokens.ts` exports the full 6.1 token set, `config.ts`
+the two placeholders 4 requires, and `expo-navigation-bar` is the system-bar
+module 7.3 uses when the player lands. All of those are recorded as
+spec-owned rather than removed.
+
+### 8.4 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium 158, 390x844 / 820x1180 / 1280x800 / 1920x1080 | 48 checks: layouts, live breakpoints, history, deep links, keyboard order and ring, Enter/Space, `/`, scrim tap, Escape, tab-switch and resize overlay state, touch emulation, console clean |
+| Firefox 159, 390x844 and 1280x800 | tab bar → rail at 1280, filter popover opens and Escape closes it, 0 console errors |
+| Android emulator (Pixel_6, x86_64) | shell with the floating bar, filter sheet, **Back closes the she
+---
+
+## 8. Phase 1 review and hardening (measured 2026-11-30)
+
+The brief was correctness, not new features: click every control, force the
+error boundary, resize with overlays open, rotate the emulator, audit the
+keyboard, then remove what is dead and prove the rest. Nothing here is Phase 2.
+
+### 8.1 Findings
+
+| # | Where | What was wrong | Fix | Evidence |
+|---|---|---|---|---|
+| 1 | `pages/DiscoverPage.tsx` | A hidden tab kept its filter sheet mounted **and** its closer registered, so Escape and Android Back were swallowed while nothing was visible | `open` is derived (`overlay === mode && isFocused`), and the closer is an effect on that value | Before: `sheetInDom=true` after a tab switch; after: `phase1:web` "switching tabs closes the sheet" and "Escape on Settings has nothing left to close" |
+| 2 | `app/nav.ts` | The Detail close timer was never cancelled, so a title opened within 260 ms was unmounted by the previous close | The store owns one timer, cancels it in `openDetail`/`applyRoute`, and only clears the target it started on | Tests "does not unmount a Detail opened while the previous one was animating out", "ignores a second close" |
+| 3 | `app/nav.ts` | A page sheet closed before the player that covered it; 7.1 says player menu → player → sheet → detail | Closers carry a scope; `handleBack` walks that order | Tests "closes the player before a page sheet…" (both orders) |
+| 4 | `app/Shell.tsx` | The navigation was rendered after the page, so Tab reached content first (25.5) | Navigation first in the tree, layered with z-index 0/1/2/3/4/5 (7.2) | `phase1:web` "Tab reaches the navigation first — tab-home → tab-discover → tab-settings → home-search" |
+| 5 | `app/nav-sync.web.ts` | History depth was a counter; it drifted on Forward and on entries the app did not push, after which in-app Back replaced the URL instead of popping it | Depth is stored per entry (`swiftIndex`) and read back on `popstate`; Detail/Player Back go through `handleBack` | `phase1:web` "Detail Back pops its history entry instead of stacking another" |
+| 6 | `ui/Popover.tsx` | The left clamp used `window.innerWidth` with a native fallback that evaluated to `anchor.x - 8` | Uses the `useWindowDimensions().width` it already had | Typecheck + the popover still opens under its button at 1280 |
+| 7 | `app/ErrorBoundary.tsx` | Detail and Player were not inside any boundary (7.4 asks for both) | Both stubs are wrapped in `Shell` | Player crash: card shown, Escape returns to `/` |
+| 8 | `app/ErrorBoundary.tsx` | The card was `surface` and so was the "Try again" pill — the button was invisible | Card is `surfaceElevated` (D35) | `docs/phase1/error-boundary-390x844.png` |
+| 9 | `ui/TabBar.tsx` | `new Animated.Value(0)` allocated on every render for every inactive slot | Indexed read of the array that is built once | Typecheck; no behavioural change |
+| 10 | `ui/TabBar.tsx` | Label weight was 600 on all three tabs | 400 inactive / 600 active, as `tab_bar.slint:47` binds it (D37) | Web and Android screenshots: Home semibold, Discover/Settings regular |
+| 11 | `app/boot.ts` | `setGlobalHandler` replaced React Native's handler, swallowing the development overlay | Chains to `getGlobalHandler()` | Code + typecheck |
+| 12 | `theme/useInputMode.ts` | One `matchMedia` query, listener and state per consumer (layout + every hoverable control) | One module-level query behind `useSyncExternalStore` | Typecheck; hover still gates on mouse |
+| 13 | `theme/layout.ts` | `useLayout()` returned a new object every render, so every page re-rendered on every tab switch | `useMemo` over primitives + `memo` on the three pages | Render counts in 8.2 |
+| 14 | `ui/Page.tsx`, `pages/SettingsPage.tsx` | Content-width maths written out three times | `Layout.contentWidth` from `theme/layout.ts` | Same pixels at all four sizes |
+| 15 | `public/index.html` | No focus ring: the browser's 1 px white `auto` outline | 2 px `#0A84FF`, 2 px offset, `:focus-visible` only (25.5) | Computed style `solid 2px rgb(10, 132, 255)`, offset 2 px |
+| 16 | `app/Shell.tsx` | `/` switched to Discover without focusing the field (25.5) | `requestSearchFocus()` in the store; Discover focuses on the bump | `phase1:web`: the focused element is `discover-search` |
+| 17 | `ui/Sheet.tsx` | The X is 30 px, below the 44 px touch minimum (25.5) | `hitSlop={7}` keeps the 30 px look and gives 44 px of area | `phase1:web`: the X still measures 30 |
+| 18 | `ui/Toast.tsx` | Toast was centred on the window, not the content area (25.3) | `insetLeft` from the shell | `docs/phase1/toast-390x844.png` |
+| 19 | `ui/Spinner.tsx` | Opacity animated with `useNativeDriver: false` | Native driver where available | Code |
+| 20 | six animated components | `useNativeDriver: true` on web logs a warning per animation start | One `NATIVE_DRIVER` constant, false on web (D36) | Web console: 0 errors, no driver warning |
+| 21-22 | `ui/RoundButton.tsx`, `theme/tokens.ts`, `ui/Popover.tsx`, `ui/Sheet.tsx`, `ui/TabBar.tsx`, `app/route.ts`, `app/nav.ts`, `ui/icons.tsx`, `theme/useInputMode.ts`, `platform/insets*.ts` | Dead code: the unused `active` prop, `gradientStops`, `POPOVER_SURFACE`, `sheetEasing`, `TAB_BAR_CLEARANCE`, `TAB_LABEL_SIZE`, `isTab`, `closerCount`, exported `GLYPHS`/`FINE_POINTER_QUERY`/`queryFrom`, two `ZERO_INSETS` re-exports | Removed or made module-private | `npx knip`: no unused export left in the Phase 1 modules |
+| 23 | `app/boot.ts`, `app/ErrorBoundary.tsx` | `console.error` in release builds (21.4) | `__DEV__` only; the boundary card still shows the message | Code |
+
+Not a defect, but missing from Phase 1: 25.5's mouse hover. `ui/useHover.ts` is
+one mouse-only hook, used by the round buttons, the secondary pill and the
+navigation rows. A touch window gets no hover at all — asserted in `phase1:web`
+("no sticky hover on a touch window", background stays `rgba(0, 0, 0, 0)`).
+
+### 8.2 Numbers
+
+| Measure | Before | After |
+|---|---|---|
+| Page renders, three-tab switch (3 pages) | 9 | 6 |
+| `DiscoverPage` renders, 390 → 1280 → 390 | 4 | 2 |
+| `TabBar` renders, one resize | 2 | 1 |
+| Sheet open / close renders | 3 / 2 | 3 / 2 (unchanged) |
+| Phase 1 source (app, theme, ui, pages, platform) | 2,533 lines | 2,749 lines (+460/−230 across 29 files; about 95 of the added lines are comments recording these measurements) |
+| Tests | 129 in 12 suites | 140 in 13 suites |
+| `phase1:web` checks | 31 | 48, all pass |
+| Web export | 28 files, 7.1 MiB | 28 files, 7.1 MiB |
+| Android export | 27 files, 8.1 MiB | 27 files, 8.1 MiB |
+
+`npm run phase1:soak` (200 tab switches, 40 resizes, 40 sheet open/close cycles
+in 9 s): live listeners on `window`/`document` identical before and after
+(`resize` 3, `orientationchange` 2, `popstate` 1, `keydown` 2, …), JS heap after
+a forced GC 8.1 → 8.9 MB, `history.length` 2 → 2, no page errors.
+
+### 8.3 What knip reports, and why each survivor stays
+
+`npx knip` lists `src/dev/*`, `src/engine/*`, `src/player/*`, the reference
+`build.mjs` files and `scripts/android-playback.mjs` as unused files. They are
+the Phase 0 spike, still exercised by `check:bundles` (as absent) and owned by
+Phase 8, which replaces them with the real player. `src/ui/Reveal.tsx` and
+`src/ui/Spinner.tsx` are specified components (6.3, 6.4) with no caller until
+Phase 3's cards and shelves; `useToast`/`Toast` likewise wait for the first real
+transient message. `theme/tokens.ts` exports the full 6.1 token set, `config.ts`
+the two placeholders chapter 4 requires, and `expo-navigation-bar` is the
+system-bar module 7.3 needs when the player lands. Those are recorded as
+spec-owned rather than deleted.
+
+### 8.4 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium 158, 390x844 / 820x1180 / 1280x800 / 1920x1080 | 48 checks: layouts, live breakpoints, history, deep links, keyboard order and ring, Enter/Space, `/`, scrim tap, Escape, tab-switch and resize overlay state, touch emulation, clean console |
+| Firefox 159, 390x844 and 1280x800 | floating bar → rail at 1280, filter popover opens and Escape closes it, 0 console errors |
+| Android emulator (Pixel_6, x86_64) | shell with the floating bar, filter sheet, **Back closes the sheet and the app stays**, second Back exits; debug build from Metro over `adb reverse` |
+| Android rotation (temporary unlock, reverted) | portrait `insets {top 48.76, right 0, bottom 24, left 0}`, window 411x914, compact → landscape `{top 24, right 0, bottom 24, left 48.76}`, window 914x411, **medium** (rail appears) → back to portrait with the original insets, no stale 0 (6.2) |
+| Error boundary | page crash card with a working tab bar and a usable other tab, then **Try again recovers**; player crash card, Escape back to `/`; `error-boundary-*.png` |
+| Toast | shown, removed after 3 s (`docs/phase1/toast-390x844.png`) |
+
+### 8.5 What is still unverified, and who owns it
+
+1. **Focus trapping** in sheets and popovers (25.5) — Phase 12. Escape, Tab
+   order, names and roles are measured; Tab is not trapped inside a card.
+2. **`prefers-reduced-motion`** — 6.1 routes every duration through
+   `useMotion()`, and the 0 ms path is unit-tested, but the Settings switch that
+   drives it arrives with Phase 6's settings store.
+3. **Scroll state across a resize** — no page has scrollable content until
+   Phase 3, so only the search query and the overlay state could be measured.
+4. **iOS/Safari** — insets, `black-translucent` status bars and the collapsing
+   toolbar cannot be exercised on Windows.
+5. **Real touch hardware** — touch is emulated (`hasTouch`); the hover and
+   overlay checks exercise the same code paths, but no physical device was used.
+6. **arm64** — the emulator is x86_64; the arm64 APK is built but not run.

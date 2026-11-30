@@ -27,6 +27,7 @@
     "headers:chain": "node scripts/header-chain.mjs --wait",
     "audit:reference": "node scripts/reference-audit.mjs",
     "phase1:web": "node scripts/phase1-web.mjs",
+    "phase1:soak": "node scripts/phase1-soak.mjs",
     "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },
