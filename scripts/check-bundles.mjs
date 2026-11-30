@@ -27,6 +27,7 @@ const DEV_MARKERS = [
     'engine feasibility spike',
     'header chain',
     '[spike-json]',
+    'swift-data-probe',
 ];
 const HLS_MARKERS = ['hls.js', 'MANIFEST_PARSED'];
 
