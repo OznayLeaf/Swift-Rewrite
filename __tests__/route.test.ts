@@ -60,6 +60,15 @@ describe('pathForRoute', () => {
         }
     });
 
+    it('trims the search text and drops an empty query', () => {
+        expect(pathForRoute({ ...HOME_ROUTE, tab: 'discover', query: '  dune  ' })).toBe('/discover?q=dune');
+        expect(pathForRoute({ ...HOME_ROUTE, tab: 'discover', query: '   ' })).toBe('/discover');
+    });
+
+    it('falls back to the film shape when an episode number is missing', () => {
+        expect(pathForRoute({ ...HOME_ROUTE, player: { kind: 'tv', id: 1399, season: 2 } })).toBe('/watch/tv/1399');
+    });
+
     it('does not write the default tab into the URL', () => {
         expect(pathForRoute({ ...HOME_ROUTE, detail: { kind: 'movie', id: 550, startTab: 'about' } })).toBe(
             '/movie/550',

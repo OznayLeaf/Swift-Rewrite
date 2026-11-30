@@ -170,12 +170,20 @@ async function main() {
     );
     check('tab bar is not rendered under Detail', !(await visible(page, '[data-testid="tab-bar"]')));
 
+    // The detail entry was pushed; its own Back button pops it instead of
+    // replacing the URL (a replace left two entries pointing at the same path).
+    const lengthAtDetail = await page.evaluate(() => history.length);
     await page.locator('[data-testid="detail-back"]').click();
     await page.waitForTimeout(500);
     check(
         'Detail Back lands on Home',
         new URL(page.url()).pathname === '/' && !(await visible(page, '[data-testid="detail-stub"]')),
         page.url(),
+    );
+    check(
+        'Detail Back pops its history entry instead of stacking another',
+        (await page.evaluate(() => history.length)) === lengthAtDetail,
+        `${lengthAtDetail} → ${await page.evaluate(() => history.length)}`,
     );
 
     await goto(page, '/watch/tv/1399/1/1');
@@ -201,7 +209,25 @@ async function main() {
     await page.locator('[data-testid="discover-filter"]').click();
     await page.waitForTimeout(500);
     check('filter button opens the sheet', await visible(page, '[data-testid="filter-sheet"]'));
+    const closeButton = await page.evaluate(() => {
+        // The scrim is also a labelled "Close" button; the X is the smallest one.
+        const buttons = [
+            ...document.querySelectorAll('[data-testid="filter-sheet"] [role="button"][aria-label="Close"]'),
+        ];
+        const boxes = buttons.map((button) => button.getBoundingClientRect());
+        const smallest = boxes.sort((a, b) => a.width * a.height - b.width * b.height)[0];
+        return smallest ? { w: Math.round(smallest.width), h: Math.round(smallest.height) } : null;
+    });
+    check('the sheet X keeps its 30 px look (44 via hitSlop)', closeButton?.w === 30, JSON.stringify(closeButton));
     await page.screenshot({ path: path.join(OUT_DIR, 'sheet-390x844.png') });
+
+    // A tap on the scrim closes it too, and the page underneath stays.
+    await page.mouse.click(195, 120);
+    await page.waitForTimeout(1000);
+    check('a tap on the scrim closes the sheet', !(await visible(page, '[data-testid="filter-sheet"]')));
+
+    await page.locator('[data-testid="discover-filter"]').click();
+    await page.waitForTimeout(500);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(1200);
     check(
@@ -217,9 +243,157 @@ async function main() {
     await page.waitForTimeout(400);
     check('filter button opens the popover', await visible(page, '[data-testid="filter-popover"]'));
     await page.screenshot({ path: path.join(OUT_DIR, 'popover-1280x800.png') });
+    await page.mouse.click(1200, 700);
+    await page.waitForTimeout(400);
+    check('a click outside closes the popover', !(await visible(page, '[data-testid="filter-popover"]')));
+
+    await page.locator('[data-testid="discover-filter"]').click();
+    await page.waitForTimeout(400);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     check('Escape closes the popover', !(await visible(page, '[data-testid="filter-popover"]')));
+
+    console.log('\n[keyboard]');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await goto(page, '/');
+
+    // 25.5: the navigation is reachable before the page content.
+    await page.evaluate(() => document.activeElement?.blur());
+    const order = [];
+    for (let i = 0; i < 5; i += 1) {
+        await page.keyboard.press('Tab');
+        order.push(
+            await page.evaluate(() => {
+                const el = document.activeElement;
+                const style = el ? getComputedStyle(el) : null;
+                return {
+                    testid: el?.getAttribute('data-testid') ?? null,
+                    outline: style ? `${style.outlineStyle} ${style.outlineWidth}` : '',
+                    outlineColor: style?.outlineColor ?? '',
+                };
+            }),
+        );
+    }
+    check(
+        'Tab reaches the navigation first (25.5)',
+        order[0]?.testid === 'tab-home' && order[3]?.testid === 'home-search',
+        order.map((entry) => entry.testid).join(' → '),
+    );
+    check(
+        'keyboard focus shows the 2 px accent ring',
+        order[0]?.outline === 'solid 2px' && order[0]?.outlineColor === 'rgb(10, 132, 255)',
+        `${order[0]?.outline} ${order[0]?.outlineColor}`,
+    );
+
+    // Enter activates a tab, Space activates a button.
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    check('Enter activates the focused tab', await visible(page, '[data-testid="page-home"]'));
+    await page.locator('[data-testid="home-search"]').focus();
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(400);
+    check(
+        'Space activates the search button',
+        (await visible(page, '[data-testid="page-discover"]')) && new URL(page.url()).pathname === '/discover',
+        page.url(),
+    );
+
+    // `/` opens Discover and focuses the field (25.5).
+    await page.locator('[data-testid="tab-home"]').first().click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('/');
+    await page.waitForTimeout(400);
+    const slash = await page.evaluate(() => ({
+        path: location.pathname,
+        focused: document.activeElement?.getAttribute('data-testid') ?? null,
+    }));
+    check(
+        '`/` opens Discover with the caret in the field',
+        slash.path === '/discover' && slash.focused === 'discover-search',
+        JSON.stringify(slash),
+    );
+
+    console.log('\n[overlays across tabs and resizes]');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await goto(page, '/discover');
+    await page.locator('[data-testid="discover-search"]').fill('dune');
+    await page.locator('[data-testid="discover-filter"]').click();
+    await page.waitForTimeout(600);
+    check('sheet is open before the switch', await visible(page, '[data-testid="filter-sheet"]'));
+
+    await page.locator('[data-testid="tab-settings"]').first().click({ force: true });
+    await page.waitForTimeout(1000);
+    const afterSwitch = await page.evaluate(() => ({
+        path: location.pathname,
+        sheet: !!document.querySelector('[data-testid="filter-sheet"]'),
+    }));
+    check(
+        'switching tabs closes the sheet instead of leaving a hidden overlay',
+        afterSwitch.path === '/settings' && afterSwitch.sheet === false,
+        JSON.stringify(afterSwitch),
+    );
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    check('Escape on Settings has nothing left to close', new URL(page.url()).pathname === '/settings');
+
+    await page.locator('[data-testid="tab-discover"]').first().click();
+    await page.waitForTimeout(400);
+    check(
+        'the query survives the tab switch',
+        (await page.locator('[data-testid="discover-search"]').inputValue()) === 'dune',
+    );
+
+    // 390 → 1024 swaps the sheet for a popover; the open sheet must not linger.
+    await page.locator('[data-testid="discover-filter"]').click();
+    await page.waitForTimeout(600);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.waitForTimeout(900);
+    const afterResize = await page.evaluate(() => ({
+        sheet: !!document.querySelector('[data-testid="filter-sheet"]'),
+        popover: !!document.querySelector('[data-testid="filter-popover"]'),
+        query: document.querySelector('[data-testid="discover-search"]')?.value ?? null,
+    }));
+    check(
+        'resizing into popover territory closes the sheet and keeps the query',
+        afterResize.sheet === false && afterResize.popover === false && afterResize.query === 'dune',
+        JSON.stringify(afterResize),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    check(
+        'the overlay does not come back when the window returns',
+        !(await visible(page, '[data-testid="filter-sheet"]')),
+    );
+
+    console.log('\n[touch vs mouse]');
+    const touchContext = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        hasTouch: true,
+        isMobile: false,
+    });
+    const touchPage = await touchContext.newPage();
+    await touchPage.goto(`${BASE}/discover`, { waitUntil: 'domcontentloaded' });
+    await waitForShell(touchPage);
+    await touchPage.locator('[data-testid="discover-filter"]').click();
+    await touchPage.waitForTimeout(700);
+    const touch = await touchPage.evaluate(() => ({
+        sheet: !!document.querySelector('[data-testid="filter-sheet"]'),
+        popover: !!document.querySelector('[data-testid="filter-popover"]'),
+    }));
+    check(
+        'a fine-pointer-less window gets the sheet, not the popover (25.3)',
+        touch.sheet && !touch.popover,
+        JSON.stringify(touch),
+    );
+    const stickyHover = await touchPage.evaluate(() => {
+        const el = document.querySelector('[data-testid="tab-home"]');
+        el?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        return getComputedStyle(el).backgroundColor;
+    });
+    check('no sticky hover on a touch window (25.5)', stickyHover === 'rgba(0, 0, 0, 0)', stickyHover);
+    await touchContext.close();
 
     console.log('\n[console]');
     check('no console errors or page errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
