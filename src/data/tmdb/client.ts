@@ -1,0 +1,254 @@
+import type { KV } from '../../storage/kv.types';
+import { cacheEntries, kv } from '../../storage/kv';
+import type { Detail, Episode, MediaKind } from '../models';
+import {
+    API_BASE,
+    DETAIL_TTL_MS,
+    EXTERNAL_TTL_MS,
+    LANGUAGE,
+    LIST_TTL_MS,
+    MEMORY_BODIES,
+    REQUEST_TIMEOUT_MS,
+    tmdbReadToken,
+} from './defaults';
+import { TmdbError, failureForStatus } from './errors';
+import { parseDetail, parseExternalIds, parseList, parseSeason, parseSearch, type ListPage } from './mapping';
+import {
+    cacheKey,
+    detailRequest,
+    externalIdsRequest,
+    fnv1a,
+    searchRequest,
+    seasonRequest,
+    type ApiRequest,
+    type ListRequest,
+} from './requests';
+
+/**
+ * The TMDb client (architecture.md 10.4): memory then disk then network, one
+ * request per key in flight, a 12 s timeout, two retries with backoff, and the
+ * oldest cached body served rather than an error when the network is gone.
+ */
+
+const BACKOFF_MS = [400, 1000];
+const MAX_RETRIES = 2;
+const MAX_RETRY_AFTER_MS = 10_000;
+
+interface Body {
+    body: string;
+    /** When the body was fetched; never the time it was read. */
+    at: number;
+}
+
+export interface TmdbClient {
+    list(request: ListRequest, page: number): Promise<ListPage>;
+    search(query: string, page: number): Promise<ListPage>;
+    detail(kind: MediaKind, id: number): Promise<Detail>;
+    season(tvId: number, season: number): Promise<Episode[]>;
+    externalId(kind: MediaKind, id: number): Promise<string | null>;
+}
+
+export interface TmdbDeps {
+    kv: KV;
+    fetch: typeof fetch;
+    now: () => number;
+    /** Cache entries kept on disk: 600 on Android, 200 on the web (9.3). */
+    cacheLimit: number;
+}
+
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function encodeParams(params: Record<string, string | number>): string {
+    return Object.entries(params)
+        .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`)
+        .join('&');
+}
+
+export function createTmdbClient(overrides: Partial<TmdbDeps> = {}): TmdbClient {
+    const deps: TmdbDeps = {
+        kv: overrides.kv ?? kv,
+        fetch: overrides.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+        now: overrides.now ?? Date.now,
+        cacheLimit: overrides.cacheLimit ?? cacheEntries,
+    };
+
+    /** LRU by insertion order: a hit is re-inserted. */
+    const memory = new Map<string, Body>();
+    const inflight = new Map<string, Promise<string>>();
+
+    function remember(key: string, entry: Body): void {
+        memory.delete(key);
+        memory.set(key, entry);
+        while (memory.size > MEMORY_BODIES) {
+            const oldest = memory.keys().next().value;
+            if (oldest === undefined) break;
+            memory.delete(oldest);
+        }
+    }
+
+    function buildUrl(request: ApiRequest, page?: number): string {
+        const params: Record<string, string | number> = { ...request.params, language: LANGUAGE };
+        if (page !== undefined) params.page = page;
+        return `${API_BASE}/${request.path}?${encodeParams(params)}`;
+    }
+
+    function readDisk(diskKey: string): Body | null {
+        const raw = deps.kv.getString(diskKey);
+        if (!raw) return null;
+        try {
+            const parsed = JSON.parse(raw) as { at?: unknown; body?: unknown };
+            if (typeof parsed.at !== 'number' || typeof parsed.body !== 'string') return null;
+            return { at: parsed.at, body: parsed.body };
+        } catch {
+            return null;
+        }
+    }
+
+    function writeDisk(diskKey: string, entry: Body): void {
+        deps.kv.set(diskKey, JSON.stringify(entry));
+        if (!diskKey.startsWith('tmdb:')) return;
+        const keys = deps.kv.keys('tmdb:');
+        if (keys.length <= deps.cacheLimit) return;
+        const rows = keys
+            .map((key) => ({ key, at: readDisk(key)?.at ?? 0 }))
+            .sort((a, b) => a.at - b.at)
+            .slice(0, keys.length - deps.cacheLimit);
+        for (const row of rows) deps.kv.delete(row.key);
+    }
+
+    function retryDelay(response: Response, attempt: number): number {
+        if (response.status === 429) {
+            const header = Number(response.headers.get('Retry-After'));
+            if (Number.isFinite(header) && header > 0) return Math.min(header * 1000, MAX_RETRY_AFTER_MS);
+        }
+        return BACKOFF_MS[attempt] ?? BACKOFF_MS[BACKOFF_MS.length - 1]!;
+    }
+
+    async function send(url: string, attempt: number): Promise<string> {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        try {
+            const response = await deps.fetch(url, {
+                headers: { Authorization: `Bearer ${tmdbReadToken}`, Accept: 'application/json' },
+                signal: controller.signal,
+            });
+            if (response.ok) return await response.text();
+            const retryable = response.status === 429 || response.status >= 500;
+            if (retryable && attempt < MAX_RETRIES) {
+                await delay(retryDelay(response, attempt));
+                return await send(url, attempt + 1);
+            }
+            throw new TmdbError(failureForStatus(response.status), response.status);
+        } catch (error) {
+            if (error instanceof TmdbError) throw error;
+            if (attempt < MAX_RETRIES) {
+                await delay(BACKOFF_MS[attempt] ?? BACKOFF_MS[BACKOFF_MS.length - 1]!);
+                return await send(url, attempt + 1);
+            }
+            throw new TmdbError('network');
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Memory → disk → network, with the in-flight gate. A stale body is served
+     * only when the network fails, and keeps its original age, so it never
+     * passes for fresh and never blocks the next attempt.
+     */
+    async function cachedBody(key: string, diskKey: string, ttl: number, load: () => Promise<string>): Promise<string> {
+        await deps.kv.ready;
+        const now = deps.now();
+        const cached = memory.get(key);
+        if (cached && now - cached.at < ttl) {
+            remember(key, cached);
+            return cached.body;
+        }
+
+        let stale: Body | null = cached ?? null;
+        const disk = readDisk(diskKey);
+        if (disk) {
+            if (now - disk.at < ttl) {
+                remember(key, disk);
+                return disk.body;
+            }
+            stale ??= disk;
+        }
+
+        const running = inflight.get(key);
+        if (running) return running;
+
+        const task = (async () => {
+            try {
+                const body = await load();
+                const entry: Body = { body, at: deps.now() };
+                remember(key, entry);
+                writeDisk(diskKey, entry);
+                return body;
+            } catch (error) {
+                if (stale && error instanceof TmdbError && error.kind === 'network') {
+                    remember(key, stale);
+                    return stale.body;
+                }
+                throw error;
+            }
+        })().finally(() => inflight.delete(key));
+
+        inflight.set(key, task);
+        return task;
+    }
+
+    function parseJson(body: string): unknown {
+        try {
+            return JSON.parse(body);
+        } catch {
+            throw new TmdbError('other');
+        }
+    }
+
+    async function list(request: ListRequest, page: number): Promise<ListPage> {
+        const key = cacheKey(request, page);
+        const body = await cachedBody(key, `tmdb:${fnv1a(key)}`, LIST_TTL_MS, () => send(buildUrl(request, page), 0));
+        return parseList(parseJson(body), request.kind);
+    }
+
+    return {
+        list,
+
+        async search(query: string, page: number): Promise<ListPage> {
+            const request = searchRequest(query);
+            const key = cacheKey(request, page);
+            const body = await cachedBody(key, `tmdb:${fnv1a(key)}`, LIST_TTL_MS, () =>
+                send(buildUrl(request, page), 0),
+            );
+            return parseSearch(parseJson(body));
+        },
+
+        async detail(kind: MediaKind, id: number): Promise<Detail> {
+            const request = detailRequest(kind, id);
+            const key = cacheKey(request);
+            const body = await cachedBody(key, `tmdb:${fnv1a(key)}`, DETAIL_TTL_MS, () => send(buildUrl(request), 0));
+            const detail = parseDetail(parseJson(body), kind);
+            if (!detail) throw new TmdbError('other');
+            return detail;
+        },
+
+        async season(tvId: number, season: number): Promise<Episode[]> {
+            const request = seasonRequest(tvId, season);
+            const key = cacheKey(request);
+            const body = await cachedBody(key, `tmdb:${fnv1a(key)}`, DETAIL_TTL_MS, () => send(buildUrl(request), 0));
+            return parseSeason(parseJson(body));
+        },
+
+        async externalId(kind: MediaKind, id: number): Promise<string | null> {
+            const request = externalIdsRequest(kind, id);
+            const key = `external:${kind}:${id}`;
+            const storeKey = `imdbid:${kind}:${id}`;
+            const body = await cachedBody(key, storeKey, EXTERNAL_TTL_MS, () => send(buildUrl(request), 0));
+            return parseExternalIds(parseJson(body));
+        },
+    };
+}
+
+/** The app's client: MMKV/IndexedDB cache, the device clock, the platform limit. */
+export const tmdb = createTmdbClient();
