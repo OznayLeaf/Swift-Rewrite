@@ -737,85 +737,6 @@ keyboard, then remove what is dead and prove the rest. Nothing here is Phase 2.
 | 3 | `app/nav.ts` | A page sheet closed before the player that covered it; 7.1 says player menu → player → sheet → detail | Closers carry a scope; `handleBack` walks that order | Tests "closes the player before a page sheet…" (both orders) |
 | 4 | `app/Shell.tsx` | The navigation was rendered after the page, so Tab reached content first (25.5) | Navigation first in the tree, layered with z-index 0/1/2/3/4/5 (7.2) | `phase1:web` "Tab reaches the navigation first — tab-home → tab-discover → tab-settings → home-search" |
 | 5 | `app/nav-sync.web.ts` | History depth was a counter; it drifted on Forward and on entries the app did not push, after which in-app Back replaced the URL instead of popping it | Depth is stored per entry (`swiftIndex`) and read back on `popstate`; Detail/Player Back go through `handleBack` | `phase1:web` "Detail Back pops its history entry instead of stacking another" |
-| 6 | `ui/Popover.tsx` | The left clamp used `window.innerWidth` with a native fallback that evaluated to `anchor.x - 8` | Uses the `useWindowDimensions().width` it already had | Typecheck + popover still opens under the button at 1280 |
-| 7 | `app/ErrorBoundary.tsx` | Detail and Player were not inside any boundary (7.4 asks for both) | Both stubs are wrapped in `Shell` | Player crash: card shown, Escape returns to `/` |
-| 8 | `app/ErrorBoundary.tsx` | The card was `surface` and so was the "Try again" pill — the button was invisible | Card is `surfaceElevated` (D35) | `docs/phase1/error-boundary-390x844.png` |
-| 9 | `ui/TabBar.tsx` | `new Animated.Value(0)` allocated on every render for every inactive slot | Indexed read of the array that is built once | Typecheck; no behavioural change |
-| 10 | `ui/TabBar.tsx` | Label weight was 600 on all three tabs | 400 inactive / 600 active, as `tab_bar.slint:47` binds it (D37) | Android + web screenshots: Home semibold, Discover/Settings regular |
-| 11 | `app/boot.ts` | `setGlobalHandler` replaced React Native's handler, swallowing the development overlay | Chains to `getGlobalHandler()` | Code + typecheck |
-| 12 | `theme/useInputMode.ts` | One `matchMedia` query, listener and state per consumer (layout + every hoverable control) | One module-level query behind `useSyncExternalStore` | Typecheck; hover still gates on mouse |
-| 13 | `theme/layout.ts` | `useLayout()` returned a new object every render, so every page re-rendered on every tab switch | `useMemo` over primitives + `memo` on the three pages | Render counts in 8.2 |
-| 14 | `ui/Page.tsx`, `pages/SettingsPage.tsx` | Content-width maths written out three times | `Layout.contentWidth` from `theme/layout.ts` | Same pixels at all four sizes |
-| 15 | `public/index.html` | No focus ring: the browser's 1 px white `auto` outline | 2 px `#0A84FF`, 2 px offset, `:focus-visible` only (25.5) | Computed style `solid 2px rgb(10, 132, 255)`, offset 2 px |
-| 16 | `app/Shell.tsx` | `/` switched to Discover without focusing the field (25.5) | `requestSearchFocus()` in the store; Discover focuses on the bump | `phase1:web`: focused element is `discover-search` |
-| 17 | `ui/Sheet.tsx` | The X is 30 px, below the 44 px touch minimum (25.5) | `hitSlop={7}` keeps the 30 px look and gives 44 px of area | `phase1:web`: the X measures 30 |
-| 18 | `ui/Toast.tsx` | Toast was centred on the window, not the content area (25.3) | `insetLeft` from the shell | `docs/phase1/toast-390x844.png` |
-| 19 | `ui/Spinner.tsx` | Opacity animated with `useNativeDriver: false` | Native driver where available | Code |
-| 20 | six animated components | `useNativeDriver: true` on web logs a warning per animation start | One `NATIVE_DRIVER` constant, false on web (D36) | Web console: 0 errors, no driver warning |
-| 21-22 | `ui/RoundButton.tsx`, `theme/tokens.ts`, `ui/Popover.tsx`, `ui/Sheet.tsx`, `ui/TabBar.tsx`, `app/route.ts`, `app/nav.ts`, `ui/icons.tsx`, `theme/useInputMode.ts`, `platform/insets*.ts` | Dead code: `active` prop, `gradientStops`, `POPOVER_SURFACE`, `sheetEasing`, `TAB_BAR_CLEARANCE`, `TAB_LABEL_SIZE`, `isTab`, `closerCount`, exported `GLYPHS`/`FINE_POINTER_QUERY`/`queryFrom`, two `ZERO_INSETS` re-exports | Removed or made module-private | `npx knip` + `tsc` clean of app-level unused exports |
-| 23 | `app/boot.ts`, `app/ErrorBoundary.tsx` | `console.error` in release builds (21.4) | `__DEV__` only; the boundary card still shows the message | Code |
-
-Not a defect, but missing from Phase 1: 25.5's mouse hover. `ui/useHover.ts` is
-one mouse-only hook, used by the round buttons, the secondary pill and the
-navigation rows. A touch window gets no hover at all — asserted in `phase1:web`
-("no sticky hover on a touch window", background stays `rgba(0, 0, 0, 0)`).
-
-### 8.2 Numbers
-
-| Measure | Before | After |
-|---|---|---|
-| Page renders, three-tab switch (3 pages) | 9 | 6 |
-| `DiscoverPage` renders, 390 → 1280 → 390 | 4 | 2 |
-| `TabBar` renders, one resize | 2 | 1 |
-| Sheet open / close renders | 3 / 2 | 3 / 2 (unchanged) |
-| Phase 1 source (app, theme, ui, pages, platform) | 2,533 lines | 2,749 lines (+460/−230 across 29 files; ~95 of the added lines are comments recording these measurements) |
-| Tests | 129 in 12 suites | 140 in 13 suites |
-| `phase1:web` checks | 31 | 48, all pass |
-| Web export | 28 files, 7.1 MiB | 28 files, 7.1 MiB |
-| Android export | 27 files, 8.1 MiB | 27 files, 8.1 MiB |
-
-`npm run phase1:soak` (200 tab switches, 40 resizes, 40 sheet open/close cycles
-in 9 s): live listeners on `window`/`document` identical before and after
-(`resize` 3, `orientationchange` 2, `popstate` 1, `keydown` 2, …), JS heap after
-a forced GC 8.1 → 8.9 MB, `history.length` 2 → 2, no page errors.
-
-### 8.3 What knip reports, and why each survivor stays
-
-`npx knip` lists `src/dev/*`, `src/engine/*`, `src/player/*`, the reference
-`build.mjs` files and `scripts/android-playback.mjs` as unused files. They are
-the Phase 0 spike, still exercised by `check:bundles` (as absent) and owned by
-Phase 8, which replaces them with the real player. `src/ui/Reveal.tsx` and
-`src/ui/Spinner.tsx` are specified components (6.3, 6.4) with no caller until
-Phase 3's cards and shelves; `useToast`/`Toast` likewise wait for the first real
-transient message. `theme/tokens.ts` exports the full 6.1 token set, `config.ts`
-the two placeholders 4 requires, and `expo-navigation-bar` is the system-bar
-module 7.3 uses when the player lands. All of those are recorded as
-spec-owned rather than removed.
-
-### 8.4 Verified on each runtime
-
-| Runtime | What was actually done |
-|---|---|
-| Chromium 158, 390x844 / 820x1180 / 1280x800 / 1920x1080 | 48 checks: layouts, live breakpoints, history, deep links, keyboard order and ring, Enter/Space, `/`, scrim tap, Escape, tab-switch and resize overlay state, touch emulation, console clean |
-| Firefox 159, 390x844 and 1280x800 | tab bar → rail at 1280, filter popover opens and Escape closes it, 0 console errors |
-| Android emulator (Pixel_6, x86_64) | shell with the floating bar, filter sheet, **Back closes the she
----
-
-## 8. Phase 1 review and hardening (measured 2026-11-30)
-
-The brief was correctness, not new features: click every control, force the
-error boundary, resize with overlays open, rotate the emulator, audit the
-keyboard, then remove what is dead and prove the rest. Nothing here is Phase 2.
-
-### 8.1 Findings
-
-| # | Where | What was wrong | Fix | Evidence |
-|---|---|---|---|---|
-| 1 | `pages/DiscoverPage.tsx` | A hidden tab kept its filter sheet mounted **and** its closer registered, so Escape and Android Back were swallowed while nothing was visible | `open` is derived (`overlay === mode && isFocused`), and the closer is an effect on that value | Before: `sheetInDom=true` after a tab switch; after: `phase1:web` "switching tabs closes the sheet" and "Escape on Settings has nothing left to close" |
-| 2 | `app/nav.ts` | The Detail close timer was never cancelled, so a title opened within 260 ms was unmounted by the previous close | The store owns one timer, cancels it in `openDetail`/`applyRoute`, and only clears the target it started on | Tests "does not unmount a Detail opened while the previous one was animating out", "ignores a second close" |
-| 3 | `app/nav.ts` | A page sheet closed before the player that covered it; 7.1 says player menu → player → sheet → detail | Closers carry a scope; `handleBack` walks that order | Tests "closes the player before a page sheet…" (both orders) |
-| 4 | `app/Shell.tsx` | The navigation was rendered after the page, so Tab reached content first (25.5) | Navigation first in the tree, layered with z-index 0/1/2/3/4/5 (7.2) | `phase1:web` "Tab reaches the navigation first — tab-home → tab-discover → tab-settings → home-search" |
-| 5 | `app/nav-sync.web.ts` | History depth was a counter; it drifted on Forward and on entries the app did not push, after which in-app Back replaced the URL instead of popping it | Depth is stored per entry (`swiftIndex`) and read back on `popstate`; Detail/Player Back go through `handleBack` | `phase1:web` "Detail Back pops its history entry instead of stacking another" |
 | 6 | `ui/Popover.tsx` | The left clamp used `window.innerWidth` with a native fallback that evaluated to `anchor.x - 8` | Uses the `useWindowDimensions().width` it already had | Typecheck + the popover still opens under its button at 1280 |
 | 7 | `app/ErrorBoundary.tsx` | Detail and Player were not inside any boundary (7.4 asks for both) | Both stubs are wrapped in `Shell` | Player crash: card shown, Escape returns to `/` |
 | 8 | `app/ErrorBoundary.tsx` | The card was `surface` and so was the "Try again" pill — the button was invisible | Card is `surfaceElevated` (D35) | `docs/phase1/error-boundary-390x844.png` |
@@ -896,3 +817,106 @@ spec-owned rather than deleted.
 5. **Real touch hardware** — touch is emulated (`hasTouch`); the hover and
    overlay checks exercise the same code paths, but no physical device was used.
 6. **arm64** — the emulator is x86_64; the arm64 APK is built but not run.
+
+## 9. Phase 2 — the data layer (measured 2026-11-30)
+
+Chapters 8 to 12 and 9.3 only: models and card view-models, the KV adapters, the
+five stores, the TMDb client, the ranker and the mature filter. No page reads
+them yet — Phase 3 draws the first shelf — so everything here was exercised
+through `src/dev/DataScreen.tsx`, a probe that is not imported by the app.
+
+### 9.1 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D38 | `react-native-mmkv` 4.3.2 plus its required peer `react-native-nitro-modules` 0.37.2 | 9.3 names MMKV; `expo install` resolves v4 for this SDK, and v4 is Nitro-based, so the peer is part of adding the sanctioned library rather than a second choice |
+| D39 | The web waits for `kv.ready` in `App.tsx`, not in `boot()` | `boot()` is synchronous and called from an effect; the gate is one `useState` that starts `true` on Android, so nothing changes there. Without it the first frame shows default settings and empty shelves |
+| D40 | `kv.ts` falls back to `createMemoryKv()` when MMKV cannot be created | The app keeps running with defaults instead of throwing at import; `persistent` reports which backend is live |
+| D41 | The parental cache is a class taking a `KV`; the mature filter and the TMDb client are factories taking deps | Tests inject a memory KV, a fake clock and a fake `fetch`; no test-only exports or module resets in production code. `parentalCache`, `mature` and `tmdb` are the singletons the app uses |
+| D42 | The severity vocabulary and `blocks()` live in `data/mature.ts`; `UNRATED_TTL_S` lives in `storage/parentalCache.ts` | Keeps the cache free of an import cycle with the filter that owns it |
+| D43 | `cacheEntries` (600 Android, 200 web) is exported by each KV adapter | 9.3 and 10.4 make it a platform difference; 3.1 says such differences live in the adapter |
+| D44 | Settings use the same `Debouncer`/`runOnBackground` as the envelopes, with a `touched` flag | One debounce implementation, one AppState listener, and the web hydration cannot overwrite a change made before IndexedDB finished opening |
+| D45 | The web KV calls `unref()` on its `BroadcastChannel` when the host has it | Node keeps the event loop alive for a channel; browsers have no `unref`, hence the optional call |
+| D46 | The offline fallback serves a stale body only after a **network** failure | A 401/403 keeps failing loudly instead of hiding a bad key behind a cache |
+| D47 | `language` is appended when the URL is built, not in `params` | Cache keys stay independent of transport details while every request still sends `en-US` (10.2) |
+| D48 | An item with no name is dropped alongside one with no poster | Both would render as an empty card; TMDb returns an empty string now and then |
+| D49 | `formatDate` rejects impossible days (`2026-13-01`), not just malformed strings | A wrong date is worse than the em dash the UI shows for `''` |
+| D50 | A missing IMDb id is cached for 30 days like a found one | 9.2 fixes the `imdbid:<kind>:<id>` shape for a month; a title TMDb does not link stays unrated instead of being re-asked on every shelf |
+| D51 | The probe is mounted by swapping `index.ts` for a measurement run, then restored | It must not be importable or Metro would ship it; `check:bundles` now also greps `swift-data-probe` and reports 4/4 PASS |
+
+### 9.2 Numbers
+
+| Measure | Phase 1 | Phase 2 |
+|---|---|---|
+| Tests | 140 in 13 suites | 203 in 20 suites (+63) |
+| Data-layer source (`src/data`, `src/storage`) | — | 2,291 lines in 14 files |
+| Probe screen | — | 275 lines, dev only |
+| New test source | — | 1,142 lines |
+| Web export | 28 files, 7.1 MiB | 28 files, 7.10 MiB (JS 740 KB) |
+| Android export | 27 files, 8.1 MiB | 27 files, 8.15 MiB (hbc 1,826 KB) |
+| `expo-doctor` | 20/20 | 20/20 |
+| `check:bundles` | 4/4 | 4/4 |
+
+The export totals did not move at the recorded precision: no page imports the
+data layer yet, so it is tree-shaken out of both release bundles (the probe is
+the only caller and it is not in the graph). That is the same property
+`check:bundles` measures for the Phase 0 screens.
+
+### 9.3 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium (Playwright, channel `chrome`, 390x844) | Probe: 81 TMDb requests, 4 IMDb requests, 0 failed, 0 console errors, 10.8 s for the whole page. Ranked Home lists for films and shows with the filter off and on; detail with certification; season; external id; timings below |
+| Chromium, persistence | "Write sample" then reload: `saved=1 watched=1 progress=1` and `autoplay=false` from `settings`; the row read back out of IndexedDB |
+| Chromium, corrupt storage | `progress` overwritten with broken JSON, reload: `progress=0` while `saved=1 watched=1` and the settings survive; the page keeps running (`docs/phase2/web-corrupt.png`) |
+| Chromium, offline | Every non-localhost request aborted, page reloaded: lists 0–16 ms, mature `48 of 60` in 10 ms and `35 of 60` in 2 ms, detail/season/external id 0–1 ms, **0 external attempts** (`docs/phase2/web-offline.png`) |
+| Android (Pixel_6, x86_64) | Probe: lists 72–847 ms cold, 0–1 ms warm; detail 74 ms; season 101 ms; external id 0 ms; mature `48 of 60` in 1,925 ms and `35 of 60` in 1,561 ms, `degraded=false` (`docs/phase2/android-probe*.png`) |
+| Android, restart | Force-stop then relaunch: `autoplay=false`, `saved=1 watched=1 progress=1`, every list 0–7 ms, mature 5 ms and 2 ms (`docs/phase2/android-after-restart.png`) |
+| Android, corrupt storage | `progress` corrupted on disk, restart: `progress=0`, `saved=1 watched=1`, settings intact, app running (`docs/phase2/android-corrupt-reset.png`) |
+| Android, offline | `iptables -I OUTPUT ! -o lo -j REJECT` with `10.0.2.2` (Metro) allowed, app restarted: every list served from MMKV in 0–9 ms, mature `48 of 60` in 10 ms and `35 of 60` in 2 ms, detail/season/external id cached (`docs/phase2/android-offline*.png`) |
+| Android, after restoring `index.ts` | Debug build reinstalled and launched: the Phase 1 shell renders with the MMKV module in the APK (`docs/phase2/android-shell-after-phase2.png`) |
+| IMDb parents guide | **Works on both runtimes.** Chromium: 60 titles, 4 GraphQL requests, `degraded=false`; Android: the same lists, `degraded=false`. The certification fallback never engaged in a live run; its blocked path is unit-tested |
+
+Live timings (milliseconds; cold is the first request for that key):
+
+| Call | Chromium | Android |
+|---|---|---|
+| `discover/movie` US | 413 / 263 | 847 |
+| `discover/movie` GB | 334 | 72 |
+| `trending/movie/week` | 309 | 73 |
+| `discover/tv` US | 330 | 76 |
+| `discover/tv` GB | 318 | 77 |
+| `trending/tv/week` | 316 | 182 |
+| `movie/{id}` detail | 309 | 74 |
+| `tv/{id}` detail | 318 | 178 |
+| `tv/{id}/season/1` | 332 | 101 |
+| `{kind}/{id}/external_ids` | 0 (cached) | 0 (cached) |
+| Every call above, warm | 0 | 0–1 |
+| Mature filter, 60 films / 60 shows | 2,457 / 2,952 | 1,925 / 1,561 |
+| Same, from the parental cache | 10 / 2 | 10 / 2 |
+
+### 9.4 What is still unverified, and who would own it
+
+1. **Safari/iOS `kv.web`.** `navigator.storage.persist()`, IndexedDB eviction and
+   `BroadcastChannel` are exercised in Chromium and in jest (fake-indexeddb), not
+   on an Apple browser. Phase 12 owns the device matrix.
+2. **The IMDb degradation, live.** Both runtimes reached `api.graphql.imdb.com`,
+   so the browser-blocked path shipped untested against the real endpoint. The
+   unit test covers the blocked branch (a throwing `fetch` flips `degraded()`,
+   everything is kept, nothing is retried). If IMDb later refuses browser
+   origins, the certification cap in 12 is already wired behind `degraded()`.
+3. **Cache ages beyond their TTL, live.** The runs stayed inside 30 minutes for
+   lists and 24 hours for details; "stale bodies keep their real age" is unit
+   tested with an injected clock, not measured over a day.
+4. **Eviction at the real limits.** The 600/200 caps are exercised with a limit
+   of 2 and three bodies. Nothing was run with 600 real bodies.
+5. **Airplane mode on Android.** Airplane mode also stops the Metro dev bundle,
+   so the offline run rejected every non-loopback destination with `iptables`
+   while the bundle stayed reachable over `10.0.2.2`. The app made no TMDb or
+   IMDb request during that run (every call was a cache hit). A release APK
+   would allow the literal airplane-mode test.
+6. **Two windows at once.** Cross-tab `BroadcastChannel` sync is unit tested (two
+   `createWebKv` instances, one write, the other reloads it); no live two-window
+   run was performed.
+7. **`discoverParams` and the search year splitter** (Phase 5's filters and query
+   parsing) are not part of this phase and are not implemented yet.
