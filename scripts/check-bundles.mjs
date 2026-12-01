@@ -108,7 +108,23 @@ function hlsReferences() {
     return out;
 }
 
+/**
+ * Phase 3 split the cache limits out of `config/defaults` (which reads the
+ * credential environment) into `data/constants`, so a module that only needs a
+ * number cannot drag credential parsing into its bundle. This holds that split.
+ */
+function constantsFile() {
+    const file = path.join(ROOT, 'src', 'data', 'constants.ts');
+    if (!fs.existsSync(file)) return { pass: false, detail: 'src/data/constants.ts is missing' };
+    const source = fs.readFileSync(file, 'utf8');
+    const leaks = [];
+    if (/from\s+['"][^'"]*config\/defaults['"]/.test(source)) leaks.push('imports config/defaults');
+    if (/process\.env/.test(source)) leaks.push('reads process.env');
+    return { pass: leaks.length === 0, detail: leaks };
+}
+
 const strayHls = hlsReferences();
+const cacheLimits = constantsFile();
 
 const results = [
     { claim: 'no dev screens in the release web bundle', pass: webDev.length === 0, detail: webDev },
@@ -118,6 +134,13 @@ const results = [
         claim: 'hls.js is imported only by web-only modules',
         pass: strayHls.length === 0,
         detail: strayHls.map((file) => ({ file, marker: "import 'hls.js'" })),
+    },
+    {
+        claim: 'the cache limits do not read credentials',
+        pass: cacheLimits.pass,
+        detail: Array.isArray(cacheLimits.detail)
+            ? cacheLimits.detail.map((marker) => ({ file: 'src/data/constants.ts', marker }))
+            : cacheLimits.detail,
     },
 ];
 

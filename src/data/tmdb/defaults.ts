@@ -34,5 +34,4 @@ export const DETAIL_TTL_MS = 24 * 3_600_000;
 export const EXTERNAL_TTL_MS = 30 * 24 * 3_600_000; // imdb ids
 
 export const MEMORY_BODIES = 96;
-export const CACHE_ENTRIES = 600;
 export const REQUEST_TIMEOUT_MS = 12_000;

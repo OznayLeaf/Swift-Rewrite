@@ -1,6 +1,6 @@
 import { createMMKV } from 'react-native-mmkv';
 
-import { CACHE_ENTRIES } from '../data/tmdb/defaults';
+import { CACHE_ENTRIES } from '../data/constants';
 import { createMemoryKv } from './memoryKv';
 
 import type { KV } from './kv.types';
@@ -27,7 +27,11 @@ function open(): { store: ReturnType<typeof createMMKV> | null; persistent: bool
 const opened = open();
 const fallback = createMemoryKv();
 
-/** Disk cache entries (architecture.md 10.2, 9.3): the Android catalogue cache. */
+/**
+ * Disk cache entries (architecture.md 10.2, 9.3): the Android catalogue cache.
+ * `data/constants`, not `data/tmdb/defaults`, so importing the adapter does not
+ * pull the TMDb credentials into the bundle (D52).
+ */
 export const cacheEntries = CACHE_ENTRIES;
 
 export const persistent = opened.persistent;
