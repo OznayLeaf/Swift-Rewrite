@@ -920,3 +920,98 @@ Live timings (milliseconds; cold is the first request for that key):
    run was performed.
 7. **`discoverParams` and the search year splitter** (Phase 5's filters and query
    parsing) are not part of this phase and are not implemented yet.
+
+## 10. Phase 3 — Home (measured 2026-12-01)
+
+Chapter 13, section 6.6 and sections 25.1/25.3: the featured pager, the four
+shelves, the loading/error/offline states and the backdrop hand-off, drawn on the
+Phase 2 data layer. Detail and Discover stay Phase 1 placeholders; Home only
+calls the two navigation functions that Phase 4 and 5 will own.
+
+### 10.1 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D52 | `CACHE_ENTRIES` moved out of `config/defaults.ts` into `data/constants.ts` | `storage/kv.ts` only needs the number, and `defaults.ts` reads the credential environment; the split keeps that read out of every module that imports a limit. `check:bundles` now fails if `data/constants.ts` imports `config/defaults` or reads `process.env` (5/5) |
+| D53 | The hero pager owns its gesture with React Native's responder (`onMoveShouldSetResponder` + `onResponderRelease`), not a gesture library | A 1-card-per-swipe pager is one axis and one threshold; adding `react-native-gesture-handler` and `reanimated` would be two dependencies for it. The responder declines every move under 10 px, so a tap still reaches the artwork and the pill underneath |
+| D54 | Auto-advance is one 1 s interval with a quiet counter of 7, not a 7 s timeout | A swipe during a tick resets the counter instead of racing a restarted timeout, and hiding the page only has to stop the interval (6.6). Measured in §10.3 |
+| D55 | Hover regions are a platform adapter (`ui/hoverRegion.ts` / `.web.ts` / `.types.ts`), not `Pressable` | React Native Web's `useHover` locks hover exclusively: entering a nested `Pressable` dispatches `react-gui:hover:lock` and ends the parent's hover, so a card killed the shelf's chevrons the moment the pointer reached them. Pointer-enter/leave on the region's own view has no such rule, and native gets no handlers at all |
+| D56 | Shelf chevrons stay mounted and follow the region's hover with an opacity animation | Mounting them on hover put the button under the pointer after the hover had already ended, which flickered. Mount-and-hide also keeps the focus ring honest: `tabIndex` is -1 while invisible |
+| D57 | `HomeLoader` runs three independent tasks behind one generation counter | Each shelf paints its own answer, a failed shelf never blocks the other, and a response for a retired generation is dropped rather than overwriting a newer one. The stage guard keeps a cached body from replacing a network answer that landed first |
+| D58 | The inline error appears only when **both** suggestion shelves are empty | One shelf that failed while the other painted is not a page-level failure; the Retry pill re-runs the whole request and the cache pass, so a recovered network repaints immediately |
+| D59 | The library is read once per revision, keyed by the sum of the three store counters (`storage/revisions.ts`, `home/library.ts`) | The stores are classes, not hooks; a counter read through a zustand selector re-reads them on write and returns the same `Set`/array identities otherwise, which is what keeps the card view-models memoised across a hero tick or a resize |
+| D60 | Continue Watching eligibility is `>= 3 s` and `< 95%` watched | 17.9's two edges: below 3 s nothing has really started, and past 95% the title belongs in Watched, not in a resume row |
+| D61 | The Install slot is a web-only adapter behind `beforeinstallprompt`, and renders nothing on Android | 13.1/F10 ask for a placeholder "only when applicable"; Android is either installed or a dev build, so the header keeps Search alone there. The button is absent until the browser offers install, and disappears after one prompt |
+| D62 | Home publishes the visible slide's blur through `app/backdrop.ts`; a slide without artwork publishes nothing | 13.3/6.5: the previous backdrop should stay until the next one is real, and the store returns the same state object for an unchanged URI so the shell does not re-render |
+| D63 | `scripts/phase3-web.mjs` cuts only the two catalogue hosts for the offline run | A Playwright route interceptor also disables the browser's HTTP cache, so aborting everything failed the artwork for a reason the app cannot control. Artwork is allowed to come from cache; the assertion that matters is that no list request leaves the page |
+
+### 10.2 Numbers
+
+| Measure | Phase 2 | Phase 3 |
+|---|---|---|
+| Tests | 203 in 20 suites | 226 in 21 suites (+23) |
+| Home orchestration (`src/home`) | — | 612 lines in 5 files |
+| Cards, shelf and pager (`src/ui`) | — | 884 lines (PosterCard 151, Shelf 215, HeroCard 234, HeroPager 284) |
+| Home page | 71 lines (placeholder) | 203 lines |
+| Smaller new modules | — | `backdrop` 19, `install` 3 files 60, `useAppActive` 21, `data/constants` 13, `storage/revisions` 30, `hoverRegion` 64 |
+| New test source | — | 437 lines, 23 tests |
+| Acceptance script | `phase1:web`, 48 checks | `phase3:web`, 50 checks |
+| Web release export | 28 files, 7.10 MiB (JS 740 KB) | 28 files, 7.2 MiB (JS 810 KB) |
+| Android release export | 27 files, 8.15 MiB | 27 files, 8.3 MiB |
+| `expo-doctor` | 20/20 | 20/20 |
+| `check:bundles` | 4/4 | 5/5 |
+
+The web bundle grew by 70 KB because Home is now the first page that actually
+imports the data layer; the Android bundle grew by 0.15 MiB for the same reason.
+No dependency was added in this phase.
+
+### 10.3 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium (Playwright, channel `chrome`) | `phase3:web`, 50/50 checks: layout at 390x844, 820x1180, 1280x800 and 1920x1080 (hero 358x384 / 692x440 / 984x520 / 1280x560, cards 132x246 / 148x270 / 168x304 / 184x328, headings 20/700 and 22/700, gutters 16/24/32/84, 14 cards per shelf, 0 px horizontal overflow); a left swipe moves exactly one slide (16 → −354); no move on a swipe that starts on the pill; auto-advance 1 → 2 after seven quiet seconds; a hidden document stays on slide 2; hover pauses the banner; hero chevrons appear at both edges and advance one slide; shelf chevrons appear, page by 80% of the visible width (0 → 787) and stop at the edges; the first Tab stop is the navigation; Enter on a card opens Detail; Escape returns; the hero artwork opens Detail; Watch Now opens the player for a film; a vertical wheel scrolls the page and leaves the shelf at 0; a horizontal wheel scrolls the shelf; Install appears only with the browser's offer; seeded stores give Continue Watching (2 entries, show labelled `S1E2 · 12 min left`) and Your Saved (2, newest first) with the eye badge; shelf order is fixed; offline reload paints both shelves from cache in 341–387 ms with no catalogue request and no error card |
+| Chromium, idle | 0 DOM mutations in 5 s with the pointer over the banner (a slide transition is the only mutation source: 340 in 6 s, 245 of them inside the pager, 0 inside any shelf strip) |
+| Chromium, navigation | 84 catalogue requests for the first Home; still 84 after Discover → Home, so a remount re-reads the cache and refetches nothing (13.2 item 8) |
+| Android (Pixel_6, x86_64, debug build installed and launched) | Hero 5 slides, both suggestion shelves with 14 titles, ratings, artwork; touch swipe advanced exactly one slide per gesture; page scroll and shelf pan measured below; a card tap opened Detail and Back returned to Home; no React Native warning or error in logcat; the Install slot is absent |
+| Android, warm start | Force-stop then relaunch: hero in 7 ms and 10 ms, both shelves in 13 ms and 20 ms (against 622 / 3,108 / 3,693 ms on the first cold run) |
+| Android, backgrounding | Backgrounded for 13 s: the slide was unchanged on return (`The Rookie` → `The Rookie`), then advanced one slide 9 s after the app was active again |
+| Android, gestures | Diagonal drag (700 px left, 450 up) over the movies strip: the page scrolled 530 px and the strip's first card stayed at x=42. Mostly-horizontal drag (650 px left, 100 up): the strip paged (card 0 → card 2 at the left edge) and the page's y did not move |
+
+Live timings (milliseconds):
+
+| Measure | Chromium 1280 | Android cold | Android warm |
+|---|---|---|---|
+| Hero, five slides | 349 | 622 | 7–10 |
+| Suggested Movies (14) | 1,827 | 3,108 | 13–20 |
+| Suggested TV Shows (14) | 1,948 | 3,693 | 13–20 |
+| Cached repaint (offline reload) | 341–387 to 14 cards | — | 13–20 |
+
+Screenshots: `docs/phase3/home-390x844.png`, `home-820x1180.png`,
+`home-1280x800.png`, `home-1920x1080.png`, `hero-swiped-390x844.png`,
+`hero-hover-1280x800.png`, `shelf-paged-1280x800.png`,
+`home-library-1280x800.png`, `home-offline-1280x800.png`, and on the device
+`android-home.png`, `android-hero-swiped.png`, `android-scrolled.png`,
+`android-detail.png`, `android-warm-start.png`.
+
+### 10.4 What is still unverified, and who would own it
+
+1. **Continue Watching and Your Saved, live on the device.** The emulator's
+   stores were empty (nothing has been played or saved yet), so the shelves were
+   verified in Chromium with seeded stores and in the 23 unit tests; their
+   absence on the device is 13.1's "only when something is resumable". Phase 4/6
+   will produce real entries.
+2. **The real PWA install dialog.** Chrome only fires `beforeinstallprompt` for
+   an installable site over HTTPS with a service worker, which a Metro dev server
+   is not, so the header path was exercised with a synthetic event. The manifest
+   half is Phase 1's and is unchanged.
+3. **iOS and Safari.** The responder pager, the hover adapter and the install
+   adapter are all unmeasured on Safari and on a physical iPhone; Phase 12 owns
+   the device matrix.
+4. **Windows wider than 1920.** The layout is centred on `maxContent` from 1280
+   up, and 1920 is the widest window measured.
+5. **arm64.** The debug build was x86_64 only, as in Phases 0–2.
+6. **The backdrop dissolve during a slide change** was observed on both runtimes
+   but not frame-measured; the fade duration is `motion.hero` from the tokens.
+7. **A stale-while-revalidate refresh older than 30 minutes.** The runs stayed
+   inside the list TTL, so the network-replaces-cache path is unit tested (stale
+   response, newer request, retired generation) rather than measured over time.

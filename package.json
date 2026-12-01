@@ -28,6 +28,7 @@
     "audit:reference": "node scripts/reference-audit.mjs",
     "phase1:web": "node scripts/phase1-web.mjs",
     "phase1:soak": "node scripts/phase1-soak.mjs",
+    "phase3:web": "node scripts/phase3-web.mjs",
     "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },
