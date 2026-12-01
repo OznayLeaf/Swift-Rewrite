@@ -849,7 +849,7 @@ through `src/dev/DataScreen.tsx`, a probe that is not imported by the app.
 | Measure | Phase 1 | Phase 2 |
 |---|---|---|
 | Tests | 140 in 13 suites | 203 in 20 suites (+63) |
-| Data-layer source (`src/data`, `src/storage`) | — | 2,291 lines in 14 files |
+| Data-layer source (`src/data`, `src/storage`) | — | 2,291 lines in 21 files |
 | Probe screen | — | 275 lines, dev only |
 | New test source | — | 1,142 lines |
 | Web export | 28 files, 7.1 MiB | 28 files, 7.10 MiB (JS 740 KB) |
