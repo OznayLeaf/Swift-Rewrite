@@ -1,50 +1,215 @@
-import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useNav } from '../app/nav';
-import { font, palette, space, weight } from '../theme/tokens';
+import { useBackdrop } from '../app/backdrop';
+import { useInstallPrompt } from '../app/install';
+import { useNav, type PlayerTarget } from '../app/nav';
+import { font, palette, radius, space, weight } from '../theme/tokens';
 import type { Layout } from '../theme/layout';
+import { useHomeData, type HomeShelf } from '../home/useHomeData';
+import { HEADING } from '../home/feeds';
+import { HeroPager } from '../ui/HeroPager';
 import { PageScroll, PageTitle } from '../ui/Page';
 import { RoundButton } from '../ui/RoundButton';
+import { Reveal } from '../ui/Reveal';
+import { Shelf } from '../ui/Shelf';
 
 export interface PageProps {
     layout: Layout;
-    /** False while another tab is showing; Phase 3's tickers read this. */
+    /** False while another tab is showing; the hero ticker reads this. */
     isFocused: boolean;
 }
 
 /**
- * Home (F10): the large "Swift" title and the round search shortcut. The hero,
- * shelves and Continue Watching arrive in Phase 3; the header is the reference
- * app's exact geometry so the phone layout is already final.
+ * Home (architecture.md 13, 25.3, F10-F16).
  *
- * Memoised: a tab switch re-renders Shell, and a page that is not the one being
- * shown should not re-render with it (measured in NOTES 8.6).
+ * The header and the page frame are Phase 1's; this adds the hero pager, the
+ * four shelves in their fixed order, the inline loading and error states, and
+ * the backdrop hand-off. Each shelf draws its own data the moment it lands, so
+ * nothing waits for the slowest request, and a card tap is routed by the shelf's
+ * heading rather than by its index.
+ *
+ * Memoised: a tab switch re-renders Shell, and the two pages that are not being
+ * shown should not re-render with it.
  */
-export const HomePage = memo(function HomePage({ layout }: PageProps) {
+export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps) {
+    const data = useHomeData();
     const setTab = useNav((state) => state.setTab);
+    const requestSearchFocus = useNav((state) => state.requestSearchFocus);
+    const openDetail = useNav((state) => state.openDetail);
+    const openPlayer = useNav((state) => state.openPlayer);
+    const setBackdropUri = useBackdrop((state) => state.setUri);
+    const install = useInstallPrompt();
+
+    const [heroIndex, setHeroIndex] = useState(0);
+    const heroCount = data.hero.length;
+    const index = heroCount > 0 ? heroIndex % heroCount : 0;
+
+    // A fresh set of slides starts at the first one, exactly as the reference
+    // does when the banner's data changes (13.3).
+    useEffect(() => {
+        setHeroIndex(0);
+    }, [data.hero]);
+
+    // 13.3: the window's backdrop is the visible slide's blurred artwork; if that
+    // slide has none yet, publishing nothing keeps the previous one in place.
+    useEffect(() => {
+        const slide = data.hero[index];
+        if (slide?.blurUri) setBackdropUri(slide.blurUri);
+    }, [data.hero, index, setBackdropUri]);
+
+    const openSlide = (slideIndex: number) => {
+        const slide = data.hero[slideIndex];
+        if (!slide) return;
+        openDetail({ kind: slide.kind === 0 ? 'movie' : 'tv', id: slide.id });
+    };
+
+    // A show has no single file to play: Watch opens its Detail, where the
+    // season and episode picker lives (F36). A film goes straight to the player.
+    const watchSlide = (slideIndex: number) => {
+        const slide = data.hero[slideIndex];
+        if (!slide) return;
+        if (slide.kind === 0) openPlayer({ kind: 'movie', id: slide.id });
+        else openDetail({ kind: 'tv', id: slide.id });
+    };
+
+    const openShelf = (shelf: HomeShelf, cardIndex: number) => {
+        if (shelf.heading === HEADING.continue) {
+            const entry = data.continueEntries[cardIndex];
+            if (!entry) return;
+            const target: PlayerTarget = { kind: entry.kind, id: entry.id };
+            if (entry.season !== undefined && entry.episode !== undefined) {
+                target.season = entry.season;
+                target.episode = entry.episode;
+            }
+            openPlayer(target, entry.positionMs);
+            return;
+        }
+        const title = shelf.titles[cardIndex];
+        if (title) openDetail({ kind: title.kind, id: title.id });
+    };
+
+    const empty = heroCount === 0 && data.shelves.length === 0;
 
     return (
         <PageScroll layout={layout} testID="page-home">
-            <PageTitle
-                title="Swift"
-                right={
-                    <RoundButton
-                        glyph="search"
-                        accessibilityLabel="Search"
-                        testID="home-search"
-                        onPress={() => setTab('discover')}
+            <Reveal>
+                <View style={styles.stack}>
+                    <PageTitle
+                        title="Swift"
+                        right={
+                            <View style={styles.cluster}>
+                                {install ? (
+                                    <RoundButton
+                                        glyph="download"
+                                        accessibilityLabel="Install Swift"
+                                        testID="home-install"
+                                        onPress={install.prompt}
+                                    />
+                                ) : null}
+                                <RoundButton
+                                    glyph="search"
+                                    accessibilityLabel="Search"
+                                    testID="home-search"
+                                    onPress={() => {
+                                        setTab('discover');
+                                        requestSearchFocus();
+                                    }}
+                                />
+                            </View>
+                        }
                     />
-                }
-            />
-            <View style={styles.note}>
-                <Text style={styles.noteText}>Home · shelves arrive in Phase 3</Text>
-            </View>
+
+                    {heroCount > 0 ? (
+                        <HeroPager
+                            slides={data.hero}
+                            index={index}
+                            layout={layout}
+                            isFocused={isFocused}
+                            onIndexChange={setHeroIndex}
+                            onOpen={openSlide}
+                            onWatch={watchSlide}
+                        />
+                    ) : null}
+
+                    {data.shelves.map((shelf) => (
+                        <Shelf
+                            key={shelf.heading}
+                            heading={shelf.heading}
+                            items={shelf.items}
+                            layout={layout}
+                            onOpen={(cardIndex) => openShelf(shelf, cardIndex)}
+                            testID={`shelf-${shelf.heading.toLowerCase().replace(/\s+/g, '-')}`}
+                        />
+                    ))}
+
+                    {data.loading && empty ? (
+                        <View style={styles.loading} testID="home-loading">
+                            <Text style={styles.loadingText}>Loading your catalogue…</Text>
+                        </View>
+                    ) : null}
+
+                    {data.error ? (
+                        <View style={styles.error} testID="home-error">
+                            <Text style={styles.errorText}>{data.error}</Text>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Retry loading Home"
+                                onPress={data.retry}
+                                testID="home-retry"
+                                style={({ pressed }) => [styles.retry, pressed && { opacity: 0.7 }]}
+                            >
+                                <Text style={styles.retryText}>Retry</Text>
+                            </Pressable>
+                        </View>
+                    ) : null}
+                </View>
+            </Reveal>
         </PageScroll>
     );
 });
 
 const styles = StyleSheet.create({
-    note: { paddingTop: space[6] },
-    noteText: { color: palette.textSecondary, fontSize: font.caption, fontWeight: weight.regular },
+    // 24 between blocks (13.1).
+    stack: { gap: space[5] },
+    // Install and Search, 8 apart (F10).
+    cluster: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    loading: { height: 120, alignItems: 'center', justifyContent: 'center' },
+    loadingText: {
+        color: palette.textSecondary,
+        fontSize: font.caption,
+        fontWeight: weight.regular,
+        fontFamily: 'Inter_400Regular',
+    },
+    error: {
+        minHeight: 76,
+        borderRadius: radius.card,
+        backgroundColor: palette.surface,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: space[4],
+        paddingRight: space[2],
+        gap: space[3],
+    },
+    errorText: {
+        flex: 1,
+        color: palette.textSecondary,
+        fontSize: font.caption,
+        lineHeight: 18,
+        fontFamily: 'Inter_400Regular',
+    },
+    retry: {
+        width: 84,
+        height: 36,
+        borderRadius: radius.pill,
+        backgroundColor: palette.surfaceElevated,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    retryText: {
+        color: palette.textPrimary,
+        fontSize: font.caption,
+        fontWeight: weight.semibold,
+        fontFamily: 'Inter_600SemiBold',
+    },
 });

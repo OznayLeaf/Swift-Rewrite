@@ -12,6 +12,7 @@ import { RoundButton } from '../ui/RoundButton';
 import { SideNav } from '../ui/SideNav';
 import { TabBar } from '../ui/TabBar';
 import { Toast } from '../ui/Toast';
+import { useBackdrop } from './backdrop';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useNav, type Tab } from './nav';
 import { startNavSync } from './nav-sync';
@@ -32,6 +33,9 @@ export function Shell() {
     const detail = useNav((state) => state.detail);
     const player = useNav((state) => state.player);
     const setTab = useNav((state) => state.setTab);
+    // 6.5: Home publishes the visible slide's blur; Discover and Settings keep
+    // whatever was last shown, and the player hides the layer entirely.
+    const backdropUri = useBackdrop((state) => state.uri);
 
     const [visited, setVisited] = useState<Record<Tab, boolean>>({ home: true, discover: false, settings: false });
 
@@ -77,7 +81,7 @@ export function Shell() {
 
     return (
         <View style={styles.root} testID="shell">
-            <Backdrop uri={null} visible={!player} />
+            <Backdrop uri={backdropUri} visible={!player} />
 
             {!layout.isCompact && !player ? <SideNav current={tab} onSelect={setTab} layout={layout} /> : null}
             {layout.isCompact && !detail && !player ? <TabBar current={tab} onSelect={setTab} layout={layout} /> : null}
