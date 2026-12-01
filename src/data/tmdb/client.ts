@@ -42,6 +42,12 @@ interface Body {
 
 export interface TmdbClient {
     list(request: ListRequest, page: number): Promise<ListPage>;
+    /**
+     * The list already on disk or in memory, ignoring its TTL, or `null`.
+     * Synchronous on purpose: Home paints from this before the network is
+     * touched (13.2, stale-while-revalidate).
+     */
+    listCached(request: ListRequest, page: number): ListPage | null;
     search(query: string, page: number): Promise<ListPage>;
     detail(kind: MediaKind, id: number): Promise<Detail>;
     season(tvId: number, season: number): Promise<Episode[]>;
@@ -212,8 +218,24 @@ export function createTmdbClient(overrides: Partial<TmdbDeps> = {}): TmdbClient 
         return parseList(parseJson(body), request.kind);
     }
 
+    /** Memory first, then disk: the cache-first paint reads through this. */
+    function listCached(request: ListRequest, page: number): ListPage | null {
+        const key = cacheKey(request, page);
+        const diskKey = `tmdb:${fnv1a(key)}`;
+        const cached = memory.get(key);
+        const body = cached ?? readDisk(diskKey);
+        if (!body) return null;
+        if (cached) remember(key, cached);
+        try {
+            return parseList(parseJson(body.body), request.kind);
+        } catch {
+            return null;
+        }
+    }
+
     return {
         list,
+        listCached,
 
         async search(query: string, page: number): Promise<ListPage> {
             const request = searchRequest(query);

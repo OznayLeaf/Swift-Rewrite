@@ -2,6 +2,7 @@ import type { MediaKind, ProgressEntry } from '../data/models';
 import { EnvelopeStore } from './envelope';
 import { kv } from './kv';
 import { int, isRecord, mediaKind, num, optionalInt, optionalText, text } from '../data/validate';
+import { bumpProgress } from './revisions';
 
 /**
  * Continue watching (architecture.md 9, `progress`): one entry per title, a show
@@ -62,11 +63,15 @@ export interface ProgressInput {
 export function saveProgress(input: ProgressInput, now: number): boolean {
     const entry: ProgressEntry = { ...input, updatedAt: now };
     const others = progressStore.items.filter((item) => item.kind !== input.kind || item.id !== input.id);
-    return progressStore.write([entry, ...others]);
+    const changed = progressStore.write([entry, ...others]);
+    if (changed) bumpProgress();
+    return changed;
 }
 
 export function removeProgress(kind: MediaKind, id: number): boolean {
-    return progressStore.write(progressStore.items.filter((item) => item.kind !== kind || item.id !== id));
+    const changed = progressStore.write(progressStore.items.filter((item) => item.kind !== kind || item.id !== id));
+    if (changed) bumpProgress();
+    return changed;
 }
 
 export function progressFor(kind: MediaKind, id: number): ProgressEntry | undefined {

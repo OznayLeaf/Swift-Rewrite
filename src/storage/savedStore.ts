@@ -2,6 +2,7 @@ import type { MediaKind, SavedEntry, Title } from '../data/models';
 import { EnvelopeStore } from './envelope';
 import { kv } from './kv';
 import { int, isRecord, mediaKind, num, text } from '../data/validate';
+import { bumpSaved } from './revisions';
 
 /**
  * Watch Later (architecture.md 9, `watch_later`): newest first, no cap, and
@@ -54,11 +55,14 @@ export function addSaved(title: Title, now: number): boolean {
         addedAt: now,
     };
     savedStore.write([entry, ...savedStore.items]);
+    bumpSaved();
     return true;
 }
 
 export function removeSaved(kind: MediaKind, id: number): boolean {
-    return savedStore.write(savedStore.items.filter((entry) => entry.kind !== kind || entry.id !== id));
+    const changed = savedStore.write(savedStore.items.filter((entry) => entry.kind !== kind || entry.id !== id));
+    if (changed) bumpSaved();
+    return changed;
 }
 
 /** Returns true when the title is saved after the toggle. */

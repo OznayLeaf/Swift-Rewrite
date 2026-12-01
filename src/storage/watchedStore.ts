@@ -2,6 +2,7 @@ import type { MediaKind, WatchedEntry } from '../data/models';
 import { EnvelopeStore } from './envelope';
 import { kv } from './kv';
 import { int, isRecord, mediaKind, num, optionalInt, text } from '../data/validate';
+import { bumpWatched } from './revisions';
 
 /**
  * Watched (architecture.md 9, `watched`): `contains` matches one exact play,
@@ -74,14 +75,17 @@ export function markWatched(target: WatchTarget, now: number): boolean {
         watchedAt: now,
     };
     watchedStore.write([entry, ...watchedStore.items]);
+    bumpWatched();
     return true;
 }
 
 export function unwatch(kind: MediaKind, id: number, season?: number, episode?: number): boolean {
-    return watchedStore.write(
+    const changed = watchedStore.write(
         watchedStore.items.filter(
             (entry) =>
                 !(entry.kind === kind && entry.id === id && entry.season === season && entry.episode === episode),
         ),
     );
+    if (changed) bumpWatched();
+    return changed;
 }
