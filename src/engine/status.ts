@@ -40,9 +40,16 @@ export function providers(): ProviderState[] {
     }));
 }
 
-/** The providers this platform is allowed to run (the allowlist's own list). */
+/** The providers this platform is allowed to run (ok + partial measured). */
 export function allowedProviders(): string[] {
-    return [...measured[enginePlatform()]];
+    const platform = enginePlatform();
+    const ids = measured.providers
+        .filter((provider: { id: string; android: string; web: string }) =>
+            provider[platform] === 'ok' || provider[platform] === 'partial',
+        )
+        .map((provider: { id: string }) => provider.id);
+    if (ids.length === 0) return [...measured[platform]];
+    return ids;
 }
 
 /** `Ready · N providers` once Phase 7 starts them. */

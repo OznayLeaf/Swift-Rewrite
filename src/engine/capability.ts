@@ -11,8 +11,17 @@ export function enginePlatform(): EnginePlatform {
 }
 
 export function allowedProviderIds(platform: EnginePlatform = enginePlatform()): string[] {
-    const list = (allowlist as { android: string[]; web: string[] })[platform];
-    return Array.isArray(list) ? [...list] : [];
+    const measured = allowlist as {
+        android: string[];
+        web: string[];
+        providers: { id: string; android: string; web: string }[];
+    };
+    const ids = measured.providers
+        .filter((provider) => provider[platform] === 'ok' || provider[platform] === 'partial')
+        .map((provider) => provider.id);
+    // Fall back to the measured allowlist if the providers table is missing.
+    if (ids.length === 0 && Array.isArray(measured[platform])) return [...measured[platform]];
+    return ids;
 }
 
 export function isProviderAllowed(id: string, platform: EnginePlatform = enginePlatform()): boolean {

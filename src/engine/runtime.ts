@@ -5,7 +5,7 @@ import { installHttpAdapter as installHttpNative } from '../platform/http';
 import { installHttpAdapter as installHttpWeb } from '../platform/http.web';
 import { ensureCrypto } from '../platform/crypto';
 import { enginePlatform, allowedProviderIds, isSuitable, computeWebPlayable } from './capability';
-import { qualityFromUrl, audioHints, dedupeKey, scoreSource } from './normalize';
+import { qualityFromUrl, audioHints, dedupeKey, scoreSource, extensionType } from './normalize';
 import type { StreamSource, SubtitleTrack, ResolvedMedia } from '../data/models';
 
 import { tmdb } from '../data/tmdb/client';
@@ -42,10 +42,10 @@ interface CoreResult {
 }
 
 const PROVIDER_TIMEOUT_MS = Platform.OS === 'web' ? 6000 : 8000;
-const GLOBAL_BUDGET_MS = 12000;
+const GLOBAL_BUDGET_MS = 15000;
 const FIRST_BATCH_GRACE_MS = 700;
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const CONCURRENCY = 8;
+const CONCURRENCY = 12;
 const CIRCUIT_BREAK_AFTER = 3;
 const CIRCUIT_BREAK_MS = 5 * 60 * 1000;
 
@@ -97,7 +97,8 @@ async function ensureCore(): Promise<CoreModule> {
         if (Platform.OS === 'web') installHttpWeb();
         else installHttpNative();
         ensureCrypto();
-        const mod = (await import('../../core/out/swift-core')) as unknown as CoreModule;
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const mod = require('../../core/out/swift-core') as CoreModule;
         coreModule = mod;
         return mod;
     })();
@@ -161,7 +162,7 @@ function normalizeProviderSources(
         const structural = qualityFromUrl(url);
         const height = structural ?? (claimed ? Number(claimed) : 0);
         const quality = height ? `${height}p` : 'Auto';
-        const type = s.type === 'http' ? (extensionTypeLocal(url) as StreamSource['type']) : (s.type as StreamSource['type']);
+        const type = s.type === 'http' ? (extensionType(url) as StreamSource['type']) : (s.type as StreamSource['type']);
         const progressive = type !== 'hls' && type !== 'dash';
         if (progressive && height >= 2160) continue;
         const headers = core.headersFor(s.url) ?? {};
@@ -192,25 +193,6 @@ function normalizeProviderSources(
     return { sources: collected, subtitles };
 }
 
-function extensionTypeLocal(url: string): string {
-    const path = url.split(/[?#]/)[0]?.toLowerCase() ?? '';
-    const extension = path.slice(path.lastIndexOf('.') + 1);
-    switch (extension) {
-        case 'm3u8':
-            return 'hls';
-        case 'mpd':
-            return 'dash';
-        case 'mkv':
-            return 'mkv';
-        case 'webm':
-            return 'webm';
-        case 'm4v':
-        case 'mp4':
-            return 'mp4';
-        default:
-            return 'http';
-    }
-}
 
 export async function resolve(target: ResolveTarget, options: ResolveOptions = {}): Promise<ResolvedMedia> {
     const key = cacheKey(target);
@@ -336,6 +318,12 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
         }
         await Promise.all(workers);
 
+        if (linkedSignal.aborted) {
+            inflight.delete(key);
+            abort();
+            throw new Error('aborted');
+        }
+
         // Final batch.
         // Dedupe by dedupeKey, keep best score.
         const unique = new Map<string, StreamSource>();
@@ -350,7 +338,7 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
         const result: ResolvedMedia = {
             sources: finalSources,
             subtitles: allSubtitles,
-            originalLanguage: media.releaseYear ? '' : '',
+            originalLanguage: detail?.title?.originalLanguage ?? '',
         };
         // Fetch original language? skip for now; could call tmdb detail but already have.
         // Try to get original language from detail? tmdb detail doesn't include original_language in our model. Leave empty.
