@@ -161,4 +161,4 @@ void kv.ready.then(() => {
     syncMotion(settings);
 });
 
-export const currentSettings = (): Settings => useSettings.getState().settings;
+

@@ -37,7 +37,7 @@ export function coerceProgress(value: unknown): ProgressEntry | null {
     };
 }
 
-export const progressStore = new EnvelopeStore<ProgressEntry>({
+const progressStore = new EnvelopeStore<ProgressEntry>({
     kv,
     key: 'progress',
     version: VERSION,
@@ -68,11 +68,6 @@ export function saveProgress(input: ProgressInput, now: number): boolean {
     return changed;
 }
 
-export function removeProgress(kind: MediaKind, id: number): boolean {
-    const changed = progressStore.write(progressStore.items.filter((item) => item.kind !== kind || item.id !== id));
-    if (changed) bumpProgress();
-    return changed;
-}
 
 export function progressFor(kind: MediaKind, id: number): ProgressEntry | undefined {
     return progressStore.items.find((item) => item.kind === kind && item.id === id);

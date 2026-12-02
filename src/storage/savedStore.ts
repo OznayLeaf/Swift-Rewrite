@@ -29,7 +29,7 @@ export function coerceSaved(value: unknown): SavedEntry | null {
     };
 }
 
-export const savedStore = new EnvelopeStore<SavedEntry>({
+const savedStore = new EnvelopeStore<SavedEntry>({
     kv,
     key: 'watch_later',
     version: VERSION,
@@ -59,7 +59,7 @@ export function addSaved(title: Title, now: number): boolean {
     return true;
 }
 
-export function removeSaved(kind: MediaKind, id: number): boolean {
+function removeSaved(kind: MediaKind, id: number): boolean {
     const changed = savedStore.write(savedStore.items.filter((entry) => entry.kind !== kind || entry.id !== id));
     if (changed) bumpSaved();
     return changed;

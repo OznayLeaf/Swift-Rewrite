@@ -31,7 +31,7 @@ export function coerceWatched(value: unknown): WatchedEntry | null {
     };
 }
 
-export const watchedStore = new EnvelopeStore<WatchedEntry>({
+const watchedStore = new EnvelopeStore<WatchedEntry>({
     kv,
     key: 'watched',
     version: VERSION,
@@ -79,13 +79,3 @@ export function markWatched(target: WatchTarget, now: number): boolean {
     return true;
 }
 
-export function unwatch(kind: MediaKind, id: number, season?: number, episode?: number): boolean {
-    const changed = watchedStore.write(
-        watchedStore.items.filter(
-            (entry) =>
-                !(entry.kind === kind && entry.id === id && entry.season === season && entry.episode === episode),
-        ),
-    );
-    if (changed) bumpWatched();
-    return changed;
-}
