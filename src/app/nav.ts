@@ -11,12 +11,26 @@ import { useMotionStore } from '../theme/useMotion';
 export type Tab = 'home' | 'discover' | 'settings';
 export type MediaKind = 'movie' | 'tv';
 
+/**
+ * What a card already knows, so Detail can paint its title and artwork on the
+ * first frame instead of showing an empty header until TMDb answers (15.3).
+ * A deep link has no preview and simply fills in when the request lands.
+ */
+export interface DetailPreview {
+    title: string;
+    meta: string;
+    backdropUri: string | null;
+    blurUri: string | null;
+    posterUri: string | null;
+}
+
 export interface DetailTarget {
     kind: MediaKind;
     id: number;
     startTab?: 'about' | 'episodes';
     /** Opened from Continue Watching: closing returns to this title's Detail. */
     from?: 'continue';
+    preview?: DetailPreview;
 }
 
 export interface PlayerTarget {
@@ -25,6 +39,15 @@ export interface PlayerTarget {
     season?: number;
     episode?: number;
     startMs?: number;
+    /** 17.1: the top bar's title and the Media Session metadata. */
+    title?: string;
+    posterPath?: string | null;
+    episodeName?: string;
+    /**
+     * The whole rest of the season, in order (15.3 item 4). A single next
+     * episode would leave the player without a Next button after one hand-off.
+     */
+    next?: PlayerTarget[];
 }
 
 export interface NavState {
