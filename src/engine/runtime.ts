@@ -36,7 +36,15 @@ interface CoreMedia {
     title: string;
 }
 interface CoreResult {
-    sources: { url: string; type: string; quality: string; streamable?: boolean; audioTracks?: { language: string }[]; subtitles?: { url: string; label: string; format: string }[]; provider?: { id: string; name: string } }[];
+    sources: {
+        url: string;
+        type: string;
+        quality: string;
+        streamable?: boolean;
+        audioTracks?: { language: string }[];
+        subtitles?: { url: string; label: string; format: string }[];
+        provider?: { id: string; name: string };
+    }[];
     subtitles: { url: string; label: string; format: string }[];
     diagnostics: { code: string; message: string }[];
 }
@@ -156,7 +164,8 @@ function normalizeProviderSources(
         const structural = qualityFromUrl(url);
         const height = structural ?? (claimed ? Number(claimed) : 0);
         const quality = height ? `${height}p` : 'Auto';
-        const type = s.type === 'http' ? (extensionType(url) as StreamSource['type']) : (s.type as StreamSource['type']);
+        const type =
+            s.type === 'http' ? (extensionType(url) as StreamSource['type']) : (s.type as StreamSource['type']);
         const progressive = type !== 'hls' && type !== 'dash';
         if (progressive && height >= 2160) continue;
         const headers = core.headersFor(s.url) ?? {};

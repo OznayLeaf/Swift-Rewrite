@@ -18,4 +18,3 @@ export const int = (value: unknown): number | null => {
 export const bool = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null);
 
 export const mediaKind = (value: unknown): MediaKind | null => (value === 'movie' || value === 'tv' ? value : null);
-

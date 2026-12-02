@@ -194,7 +194,7 @@ export function parsePlaylist(text: string): ParsedPlaylist {
         heights: [...heights],
         audio: [...audio],
         audioCodecs: [...audioCodecs],
-        codec: codecs.has('avc') ? 'avc' : [...codecs][0] ?? '',
+        codec: codecs.has('avc') ? 'avc' : ([...codecs][0] ?? ''),
         segments: segments.length,
         imageOnly,
         imageHead,

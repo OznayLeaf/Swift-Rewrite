@@ -29,16 +29,7 @@ const SPRING_CLOSE = { stiffness: 270, damping: 33, mass: 1 };
  * sheet swallows touches on its own padding and gaps, and the scrim behind it
  * closes on a tap.
  */
-export function Sheet({
-    open,
-    onClose,
-    title,
-    children,
-    bottomClearance,
-    maxHeight,
-    panelTestID,
-    testID,
-}: SheetProps) {
+export function Sheet({ open, onClose, title, children, bottomClearance, maxHeight, panelTestID, testID }: SheetProps) {
     const motion = useMotion();
     const insets = useInsets();
     const [progress] = useState(() => new Animated.Value(0));

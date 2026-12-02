@@ -30,7 +30,10 @@ export interface SideNavProps {
 export function SideNav({ current, onSelect, layout }: SideNavProps) {
     const motion = useMotion();
     const { safe, height } = layout;
-    const index = Math.max(0, TABS.findIndex((entry) => entry.tab === current));
+    const index = Math.max(
+        0,
+        TABS.findIndex((entry) => entry.tab === current),
+    );
     const barHeight = TABS.length * SLOT + PADDING * 2;
     const top = Math.max(safe.top + space[3], Math.round((height - barHeight) / 2));
 
@@ -110,7 +113,13 @@ export function SideNav({ current, onSelect, layout }: SideNavProps) {
                                         opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
                                     }}
                                 >
-                                    <Icon glyph={entry.glyph} size={23} color={palette.textSecondary} strokeWidth={1.7} filled={false} />
+                                    <Icon
+                                        glyph={entry.glyph}
+                                        size={23}
+                                        color={palette.textSecondary}
+                                        strokeWidth={1.7}
+                                        filled={false}
+                                    />
                                 </Animated.View>
                                 <Animated.View style={{ position: 'absolute', opacity: progress }}>
                                     <Icon glyph={entry.glyph} size={23} color="#FFFFFF" strokeWidth={1.9} filled />

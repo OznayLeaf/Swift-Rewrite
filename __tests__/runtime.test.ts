@@ -5,55 +5,103 @@ jest.mock('../src/engine/polyfills', () => ({ installPolyfills: () => {} }));
 
 const mockProviders: any[] = [];
 
-jest.mock('../core/out/swift-core', () => {
-    const p1 = {
-        id: 'p1',
-        name: 'P1',
-        enabled: true,
-        BASE_URL: 'https://p1',
-        capabilities: { supportedContentTypes: ['movies'] },
-        getMovieSources: jest.fn(async () => ({
-            sources: [{ url: 'https://cdn.example.com/v/1080p/video.m3u8', type: 'hls', quality: '1080p', streamable: true }],
-            subtitles: [{ url: 'https://cdn.example.com/sub.vtt', label: 'English', format: 'vtt' }],
-            diagnostics: [],
-        })),
-        getTVSources: jest.fn(async () => ({ sources: [], subtitles: [], diagnostics: [] })),
-    };
-    const p2 = {
-        id: 'p2',
-        name: 'P2',
-        enabled: true,
-        BASE_URL: 'https://p2',
-        capabilities: { supportedContentTypes: ['movies'] },
-        getMovieSources: jest.fn(async () => {
-            await new Promise((r) => setTimeout(r, 50));
-            return { sources: [{ url: 'https://cdn.example.com/v/720p/video.mp4', type: 'mp4', quality: '720p', streamable: true }], subtitles: [], diagnostics: [] };
-        }),
-        getTVSources: jest.fn(async () => ({ sources: [], subtitles: [], diagnostics: [] })),
-    };
-    mockProviders.push(p1, p2);
-    return {
-        providerClasses: [function () { return p1; }, function () { return p2; }],
-        headersFor: () => ({}),
-        clearHeaderRegistry: () => {},
-        classifyError: (e: unknown) => String(e),
-    };
-}, { virtual: true });
+jest.mock(
+    '../core/out/swift-core',
+    () => {
+        const p1 = {
+            id: 'p1',
+            name: 'P1',
+            enabled: true,
+            BASE_URL: 'https://p1',
+            capabilities: { supportedContentTypes: ['movies'] },
+            getMovieSources: jest.fn(async () => ({
+                sources: [
+                    {
+                        url: 'https://cdn.example.com/v/1080p/video.m3u8',
+                        type: 'hls',
+                        quality: '1080p',
+                        streamable: true,
+                    },
+                ],
+                subtitles: [{ url: 'https://cdn.example.com/sub.vtt', label: 'English', format: 'vtt' }],
+                diagnostics: [],
+            })),
+            getTVSources: jest.fn(async () => ({ sources: [], subtitles: [], diagnostics: [] })),
+        };
+        const p2 = {
+            id: 'p2',
+            name: 'P2',
+            enabled: true,
+            BASE_URL: 'https://p2',
+            capabilities: { supportedContentTypes: ['movies'] },
+            getMovieSources: jest.fn(async () => {
+                await new Promise((r) => setTimeout(r, 50));
+                return {
+                    sources: [
+                        {
+                            url: 'https://cdn.example.com/v/720p/video.mp4',
+                            type: 'mp4',
+                            quality: '720p',
+                            streamable: true,
+                        },
+                    ],
+                    subtitles: [],
+                    diagnostics: [],
+                };
+            }),
+            getTVSources: jest.fn(async () => ({ sources: [], subtitles: [], diagnostics: [] })),
+        };
+        mockProviders.push(p1, p2);
+        return {
+            providerClasses: [
+                function () {
+                    return p1;
+                },
+                function () {
+                    return p2;
+                },
+            ],
+            headersFor: () => ({}),
+            clearHeaderRegistry: () => {},
+            classifyError: (e: unknown) => String(e),
+        };
+    },
+    { virtual: true },
+);
 
-jest.mock('../core/providers.allowlist.json', () => ({
-    android: ['p1', 'p2'],
-    web: ['p1', 'p2'],
-    providers: [
-        { id: 'p1', name: 'P1', android: 'allowed', web: 'allowed', validSources: 1 },
-        { id: 'p2', name: 'P2', android: 'allowed', web: 'allowed', validSources: 1 },
-    ],
-    generatedAt: '2026-01-01',
-}), { virtual: true });
+jest.mock(
+    '../core/providers.allowlist.json',
+    () => ({
+        android: ['p1', 'p2'],
+        web: ['p1', 'p2'],
+        providers: [
+            { id: 'p1', name: 'P1', android: 'allowed', web: 'allowed', validSources: 1 },
+            { id: 'p2', name: 'P2', android: 'allowed', web: 'allowed', validSources: 1 },
+        ],
+        generatedAt: '2026-01-01',
+    }),
+    { virtual: true },
+);
 
 jest.mock('../src/data/tmdb/client', () => ({
     tmdb: {
         detail: jest.fn(async () => ({
-            title: { id: 550, kind: 'movie', name: 'Fight Club', year: 1999, overview: '', posterPath: null, backdropPath: null, rating: 0, genreIds: [], popularity: 0, voteCount: 0, originalLanguage: 'en', certification: null, releaseDate: null },
+            title: {
+                id: 550,
+                kind: 'movie',
+                name: 'Fight Club',
+                year: 1999,
+                overview: '',
+                posterPath: null,
+                backdropPath: null,
+                rating: 0,
+                genreIds: [],
+                popularity: 0,
+                voteCount: 0,
+                originalLanguage: 'en',
+                certification: null,
+                releaseDate: null,
+            },
             runtimeMinutes: 139,
             genres: [],
             released: null,
@@ -95,9 +143,12 @@ describe('runtime first-batch', () => {
 
     it('emits a first batch before final', async () => {
         const batches: { count: number; final: boolean }[] = [];
-        await resolve({ kind: 'movie', id: 550 }, {
-            onBatch: (b) => batches.push({ count: b.sources.length, final: b.final }),
-        });
+        await resolve(
+            { kind: 'movie', id: 550 },
+            {
+                onBatch: (b) => batches.push({ count: b.sources.length, final: b.final }),
+            },
+        );
         expect(batches.length).toBeGreaterThanOrEqual(1);
         expect(batches[batches.length - 1].final).toBe(true);
     });

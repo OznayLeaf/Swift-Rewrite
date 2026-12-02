@@ -85,7 +85,12 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
                     ))}
                 </View>
 
-                <Pill label={running ? 'Running…' : 'Run live test'} variant="secondary" onPress={() => void runLive()} testID="lab-run" />
+                <Pill
+                    label={running ? 'Running…' : 'Run live test'}
+                    variant="secondary"
+                    onPress={() => void runLive()}
+                    testID="lab-run"
+                />
                 {liveResult ? <Text style={styles.summaryLine}>{liveResult}</Text> : null}
                 {Platform.OS === 'web' ? (
                     <Pill label="Copy JSON" variant="secondary" onPress={copy} testID="lab-copy" />

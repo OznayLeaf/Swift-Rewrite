@@ -1,11 +1,4 @@
-import {
-    LANGUAGES,
-    codeForName,
-    displayName,
-    normalize,
-    shortName,
-    stripQualifier,
-} from '../src/settings/languages';
+import { LANGUAGES, codeForName, displayName, normalize, shortName, stripQualifier } from '../src/settings/languages';
 import {
     AUDIO_OPTIONS,
     QUALITY_LABELS,
@@ -181,7 +174,13 @@ describe('settings store', () => {
             JSON.stringify({
                 blockMature: false,
                 defaultQuality: 999,
-                recommendation: { minRating: 9, includeAnime: true, market: 'nope', ranking: 'fresh', variety: 'strict' },
+                recommendation: {
+                    minRating: 9,
+                    includeAnime: true,
+                    market: 'nope',
+                    ranking: 'fresh',
+                    variety: 'strict',
+                },
             }),
         );
         expect(decoded.blockMature).toBe(false);

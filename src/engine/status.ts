@@ -1,4 +1,3 @@
-
 import allowlist from '../../core/providers.allowlist.json';
 import manifest from '../../core/out/providers.manifest.json';
 

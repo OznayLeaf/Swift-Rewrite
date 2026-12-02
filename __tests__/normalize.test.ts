@@ -1,4 +1,11 @@
-import { qualityFromUrl, dedupeKey, audioHints, scoreSource, parsePlaylist, extensionType } from '../src/engine/normalize';
+import {
+    qualityFromUrl,
+    dedupeKey,
+    audioHints,
+    scoreSource,
+    parsePlaylist,
+    extensionType,
+} from '../src/engine/normalize';
 import type { StreamSource } from '../src/data/models';
 
 describe('qualityFromUrl', () => {
@@ -26,7 +33,18 @@ describe('audioHints', () => {
 describe('scoreSource', () => {
     it('ranks hls above mp4', () => {
         const hls: StreamSource = {
-            url: 'https://x/a.m3u8', quality: '1080p', type: 'hls', streamable: true, audio: [], label: '', codec: '', heights: [1080], audioCodecs: [], headers: {}, webPlayable: true, provider: 'p',
+            url: 'https://x/a.m3u8',
+            quality: '1080p',
+            type: 'hls',
+            streamable: true,
+            audio: [],
+            label: '',
+            codec: '',
+            heights: [1080],
+            audioCodecs: [],
+            headers: {},
+            webPlayable: true,
+            provider: 'p',
         };
         const mp4: StreamSource = { ...hls, url: 'https://x/a.mp4', type: 'mp4' };
         expect(scoreSource(hls)).toBeGreaterThan(scoreSource(mp4));
