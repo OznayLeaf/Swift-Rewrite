@@ -26,7 +26,7 @@ export interface SideNavProps {
  * hover. There is no floating bar and no bottom gradient.
  */
 export function SideNav({ current, onSelect, layout }: SideNavProps) {
-    const wide = layout.bp !== 'medium';
+    const wide = false;
     const width = layout.navWidth;
 
     return (

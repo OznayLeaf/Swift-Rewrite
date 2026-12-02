@@ -36,8 +36,8 @@ export interface BreakpointMetrics {
 export const METRICS: Record<Breakpoint, BreakpointMetrics> = {
     compact: { gutter: 16, shelfCardW: 132, shelfCardH: 246, heroH: 384, maxContent: 0, navWidth: 0 },
     medium: { gutter: 24, shelfCardW: 148, shelfCardH: 270, heroH: 440, maxContent: 0, navWidth: 80 },
-    expanded: { gutter: 32, shelfCardW: 168, shelfCardH: 304, heroH: 520, maxContent: 1280, navWidth: 232 },
-    large: { gutter: 40, shelfCardW: 184, shelfCardH: 328, heroH: 560, maxContent: 1600, navWidth: 232 },
+    expanded: { gutter: 32, shelfCardW: 168, shelfCardH: 304, heroH: 520, maxContent: 1280, navWidth: 80 },
+    large: { gutter: 40, shelfCardW: 184, shelfCardH: 328, heroH: 560, maxContent: 1600, navWidth: 80 },
 };
 
 /** The content width inside the window: capped by `maxContent` and centred. */
