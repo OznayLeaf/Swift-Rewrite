@@ -26,48 +26,22 @@ class Utf8TextDecoder {
     }
 }
 
-export interface PolyfillReport {
-    platform: string;
-    installed: string[];
-    present: string[];
-}
-
-export function installPolyfills(): PolyfillReport {
-    const installed: string[] = [];
-    const present: string[] = [];
-
-    const note = (name: string, before: unknown) => (before ? present : installed).push(name);
-
+export function installPolyfills(): void {
     if (Platform.OS !== 'web') {
-        // React Native's own URL is incomplete; the polyfill is the documented one.
-        note('URL', undefined);
         host.URL = URLPolyfill;
         host.URLSearchParams = URLSearchParamsPolyfill;
-        installed.push('URLSearchParams');
-    } else {
-        present.push('URL', 'URLSearchParams');
     }
 
-    note('Buffer', host.Buffer);
     if (!host.Buffer) host.Buffer = Buffer;
-
-    note('TextEncoder', host.TextEncoder);
     if (!host.TextEncoder) host.TextEncoder = Utf8TextEncoder;
-
-    note('TextDecoder', host.TextDecoder);
     if (!host.TextDecoder) host.TextDecoder = Utf8TextDecoder;
-
-    note('atob', host.atob);
     if (!host.atob) {
         host.atob = (encoded: string) => Buffer.from(encoded, 'base64').toString('binary');
     }
-
-    note('btoa', host.btoa);
     if (!host.btoa) {
         host.btoa = (binary: string) => Buffer.from(binary, 'binary').toString('base64');
     }
 
-    note('AbortSignal.timeout', (host.AbortSignal as { timeout?: unknown } | undefined)?.timeout);
     const signalCtor = host.AbortSignal as { timeout?: (ms: number) => AbortSignal } | undefined;
     if (signalCtor && typeof signalCtor.timeout !== 'function') {
         signalCtor.timeout = (ms: number) => {
@@ -76,6 +50,4 @@ export function installPolyfills(): PolyfillReport {
             return controller.signal;
         };
     }
-
-    return { platform: Platform.OS, installed, present };
 }

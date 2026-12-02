@@ -4,8 +4,6 @@ const DEFAULT_TIMEOUT_MS = 6000;
 
 const SAFE_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'range']);
 
-export const droppedHeaders: string[] = [];
-
 function filterHeaders(headers: HeadersInit | undefined): HeadersInit {
     if (!headers) return {};
     const out: Record<string, string> = {};
@@ -18,8 +16,6 @@ function filterHeaders(headers: HeadersInit | undefined): HeadersInit {
     for (const [name, value] of Object.entries(source)) {
         if (SAFE_HEADERS.has(name.toLowerCase())) {
             out[name] = String(value);
-        } else {
-            droppedHeaders.push(name);
         }
     }
     return out;

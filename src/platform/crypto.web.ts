@@ -8,6 +8,3 @@ export function ensureCrypto(): CryptoAdapter {
     };
 }
 
-export function getCrypto(): CryptoAdapter {
-    return ensureCrypto();
-}

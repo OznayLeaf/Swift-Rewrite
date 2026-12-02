@@ -9,14 +9,13 @@ export interface PrefetchTarget {
 }
 
 export function prefetchSources(target: PrefetchTarget): void {
-    const resolveTarget: { kind: 'movie' | 'tv'; id: number; season?: number; episode?: number } = {
-        kind: target.kind,
-        id: target.id,
-    };
-    if (typeof target.season === 'number') resolveTarget.season = target.season;
-    if (typeof target.episode === 'number') resolveTarget.episode = target.episode;
     void resolve(
-        resolveTarget,
+        {
+            kind: target.kind,
+            id: target.id,
+            ...(typeof target.season === 'number' ? { season: target.season } : {}),
+            ...(typeof target.episode === 'number' ? { episode: target.episode } : {}),
+        },
         {},
     ).catch(() => {
         // Prefetch failures are silent (16.7).

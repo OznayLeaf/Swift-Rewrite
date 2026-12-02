@@ -137,17 +137,11 @@ function linkAbort(parent?: AbortSignal): { signal: AbortSignal; abort: () => vo
     return { signal: controller.signal, abort: () => controller.abort() };
 }
 
-function suitableSources(sources: StreamSource[], platform: ReturnType<typeof enginePlatform>): StreamSource[] {
-    return sources.filter((source) => isSuitable(source, platform));
-}
-
 function normalizeProviderSources(
     core: CoreModule,
     provider: CoreProvider,
     result: CoreResult,
 ): { sources: StreamSource[]; subtitles: SubtitleTrack[] } {
-    core.clearHeaderRegistry();
-    // headers are recorded during the call; read after.
     const collected: StreamSource[] = [];
     for (const s of result.sources ?? []) {
         if (!s?.url) continue;
@@ -177,12 +171,10 @@ function normalizeProviderSources(
             heights: height ? [height] : [],
             audioCodecs: [],
             headers,
-            webPlayable: computeWebPlayable(
-                { url, quality, type, streamable: true, audio: [], label: '', codec: '', heights: [], audioCodecs: [], headers, webPlayable: false, provider: provider.id } as StreamSource,
-                headers,
-            ),
+            webPlayable: false,
             provider: provider.id,
         };
+        source.webPlayable = computeWebPlayable(source, headers);
         collected.push(source);
     }
     const subtitles: SubtitleTrack[] = (result.subtitles ?? []).map((sub) => ({
@@ -192,7 +184,6 @@ function normalizeProviderSources(
     }));
     return { sources: collected, subtitles };
 }
-
 
 export async function resolve(target: ResolveTarget, options: ResolveOptions = {}): Promise<ResolvedMedia> {
     const key = cacheKey(target);
@@ -205,18 +196,19 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
 
     const promise = (async () => {
         const core = await ensureCore();
+        core.clearHeaderRegistry();
         const platform = enginePlatform();
         const allowed = new Set(allowedProviderIds(platform));
         const { signal: linkedSignal, abort } = linkAbort(options.signal);
         const startedAt = Date.now();
 
-        // Fetch TMDb detail for the media object.
         let detail: Awaited<ReturnType<typeof tmdb.detail>> | null = null;
         try {
             detail = await tmdb.detail(target.kind, target.id);
         } catch {
             detail = null;
         }
+        const mediaType: 'movies' | 'tv' = target.kind === 'movie' ? 'movies' : 'tv';
         const media: CoreMedia = {
             type: target.kind === 'movie' ? 'movie' : 'tv',
             tmdbId: String(target.id),
@@ -235,12 +227,9 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
         let firstBatchEmitted = false;
         const emitFirstBatch = (final: boolean) => {
             if (!options.onBatch) return;
-            const suitable = suitableSources(allSources, platform);
-            // rank
+            const suitable = allSources.filter((source) => isSuitable(source, platform));
             const ranked = [...suitable].sort((a, b) => scoreSource(b) - scoreSource(a));
-            const batchSources = ranked;
-            const batchSubs = allSubtitles;
-            options.onBatch({ sources: batchSources, subtitles: batchSubs, final });
+            options.onBatch({ sources: ranked, subtitles: allSubtitles, final });
             firstBatchEmitted = true;
         };
 
@@ -252,7 +241,7 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
                 return;
             }
             if (!provider.enabled) return;
-            if (!provider.capabilities.supportedContentTypes.includes(media.type === 'movie' ? 'movies' : 'tv')) return;
+            if (!provider.capabilities.supportedContentTypes.includes(mediaType)) return;
             if (!allowed.has(provider.id)) return;
             if (isCircuitBroken(provider.id)) return;
             if (Date.now() - startedAt > GLOBAL_BUDGET_MS) return;
@@ -274,7 +263,6 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
                 ]);
                 clearTimeout(timeoutTimer);
                 const { sources, subtitles } = normalizeProviderSources(core, provider, result as CoreResult);
-                // filter suitable
                 const suitable = sources.filter((s) => isSuitable(s, platform));
                 allSources.push(...suitable);
                 for (const sub of subtitles) {
@@ -297,11 +285,10 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
                 }
             } catch {
                 clearTimeout(timeoutTimer);
-                recordFailure(provider.id);
+                if (!linkedSignal.aborted) recordFailure(provider.id);
             }
         };
 
-        // Concurrency pool.
         const ctors = core.providerClasses;
         const queue = [...ctors];
         const workers: Promise<void>[] = [];
@@ -324,8 +311,6 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
             throw new Error('aborted');
         }
 
-        // Final batch.
-        // Dedupe by dedupeKey, keep best score.
         const unique = new Map<string, StreamSource>();
         for (const source of allSources) {
             const k = dedupeKey(source.url);
@@ -340,8 +325,6 @@ export async function resolve(target: ResolveTarget, options: ResolveOptions = {
             subtitles: allSubtitles,
             originalLanguage: detail?.title?.originalLanguage ?? '',
         };
-        // Fetch original language? skip for now; could call tmdb detail but already have.
-        // Try to get original language from detail? tmdb detail doesn't include original_language in our model. Leave empty.
 
         if (!firstBatchEmitted) {
             emitFirstBatch(true);
@@ -365,5 +348,4 @@ export function clearEngineCache(): void {
     inflight.clear();
 }
 
-// Re-export engine platform for convenience.
 export { enginePlatform };
