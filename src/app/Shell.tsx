@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { DetailPage } from '../pages/DetailPage';
 import { DiscoverPage } from '../pages/DiscoverPage';
 import { HomePage } from '../pages/HomePage';
 import { SettingsPage } from '../pages/SettingsPage';
@@ -25,14 +26,18 @@ import { startNavSync } from './nav-sync';
  *
  * Tabs mount lazily and stay mounted, so Home keeps its scroll position and
  * Discover keeps its query; the hidden ones are `display: none` and get
- * `isFocused={false}` so their timers can pause.
+ * `isFocused={false}` so their timers pause. A tab page also pauses while Detail
+ * or the Player covers it: the hero must not keep rotating (and publishing
+ * backdrops) behind an overlay.
+ *
+ * Detail lives inside the content area, not at the window's root, because on
+ * expanded and large windows the sidebar stays visible beside it (25.2).
  */
 export function Shell() {
     const layout = useLayout();
     const tab = useNav((state) => state.tab);
     const detail = useNav((state) => state.detail);
     const player = useNav((state) => state.player);
-    const setTab = useNav((state) => state.setTab);
     // 6.5: Home publishes the visible slide's blur; Discover and Settings keep
     // whatever was last shown, and the player hides the layer entirely.
     const backdropUri = useBackdrop((state) => state.uri);
@@ -43,6 +48,15 @@ export function Shell() {
     // documented pattern for "remember what has been shown" and avoids a
     // setState-in-effect render pass.
     if (!visited[tab]) setVisited({ ...visited, [tab]: true });
+
+    const overlay = detail !== null || player !== null;
+
+    /** A tab click from the sidebar closes the Detail page it was covering (25.2). */
+    const selectTab = (next: Tab) => {
+        const nav = useNav.getState();
+        if (nav.detail) nav.closeDetail();
+        nav.setTab(next);
+    };
 
     // Web: URLs and the browser's Back button (7.6). Native: BackHandler (7.1).
     useEffect(() => startNavSync(), []);
@@ -71,6 +85,7 @@ export function Shell() {
                 const state = useNav.getState();
                 if (state.player) return;
                 event.preventDefault();
+                if (state.detail) state.closeDetail();
                 state.setTab('discover');
                 state.requestSearchFocus();
             }
@@ -83,8 +98,10 @@ export function Shell() {
         <View style={styles.root} testID="shell">
             <Backdrop uri={backdropUri} visible={!player} />
 
-            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={setTab} layout={layout} /> : null}
-            {layout.isCompact && !detail && !player ? <TabBar current={tab} onSelect={setTab} layout={layout} /> : null}
+            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
+            {layout.isCompact && !detail && !player ? (
+                <TabBar current={tab} onSelect={selectTab} layout={layout} />
+            ) : null}
 
             {/*
              * `marginLeft`, not `paddingLeft`: an absolutely positioned child (the
@@ -94,26 +111,36 @@ export function Shell() {
             <View style={[styles.content, { marginLeft: layout.navWidth }]} testID="content">
                 {visited.home ? (
                     <TabLayer active={tab === 'home'} tab="home">
-                        <HomePage layout={layout} isFocused={tab === 'home'} />
+                        <HomePage layout={layout} isFocused={tab === 'home' && !overlay} />
                     </TabLayer>
                 ) : null}
                 {visited.discover ? (
                     <TabLayer active={tab === 'discover'} tab="discover">
-                        <DiscoverPage layout={layout} isFocused={tab === 'discover'} />
+                        <DiscoverPage layout={layout} isFocused={tab === 'discover' && !overlay} />
                     </TabLayer>
                 ) : null}
                 {visited.settings ? (
                     <TabLayer active={tab === 'settings'} tab="settings">
-                        <SettingsPage layout={layout} isFocused={tab === 'settings'} />
+                        <SettingsPage layout={layout} isFocused={tab === 'settings' && !overlay} />
                     </TabLayer>
+                ) : null}
+
+                {detail ? (
+                    // The player keeps Detail mounted underneath but not rendered
+                    // (7.1), so its season, scroll and loaded stills survive the
+                    // round trip.
+                    <View
+                        style={[styles.detailLayer, player ? styles.hidden : null]}
+                        pointerEvents={player ? 'none' : 'auto'}
+                        testID="detail-layer"
+                    >
+                        <ErrorBoundary label="detail">
+                            <DetailPage key={`${detail.kind}:${detail.id}`} target={detail} />
+                        </ErrorBoundary>
+                    </View>
                 ) : null}
             </View>
 
-            {detail && !player ? (
-                <ErrorBoundary label="detail">
-                    <DetailStub layout={layout} />
-                </ErrorBoundary>
-            ) : null}
             <Toast insetLeft={layout.navWidth} />
             {player ? (
                 <ErrorBoundary label="player">
@@ -140,38 +167,6 @@ function TabLayer({ active, tab, children }: { active: boolean; tab: Tab; childr
     );
 }
 
-/**
- * Placeholder for the Detail page: Phase 1 needs something for the open/close
- * state and for the Back order, and Phase 4 replaces it (architecture.md 15).
- * Back goes through `handleBack` so the browser entry is popped, not replaced.
- */
-function DetailStub({ layout }: { layout: Layout }) {
-    const detail = useNav((state) => state.detail);
-    const back = useNav((state) => state.handleBack);
-    if (!detail) return null;
-
-    return (
-        <View style={[StyleSheet.absoluteFill, styles.detail]} testID="detail-stub">
-            <View style={{ paddingTop: layout.safe.top + space[2], paddingHorizontal: layout.gutter }}>
-                <View style={styles.stubRow}>
-                    <RoundButton
-                        glyph="back"
-                        diameter={40}
-                        iconSize={18}
-                        accessibilityLabel="Back"
-                        onPress={back}
-                        testID="detail-back"
-                    />
-                    <Text style={styles.stubTitle}>
-                        Detail · {detail.kind}/{detail.id}
-                    </Text>
-                </View>
-                <Text style={styles.stubNote}>The Detail page arrives in Phase 4.</Text>
-            </View>
-        </View>
-    );
-}
-
 /** Placeholder for the Player: Phase 8 replaces it. */
 function PlayerStub({ layout }: { layout: Layout }) {
     const player = useNav((state) => state.player);
@@ -192,9 +187,17 @@ function PlayerStub({ layout }: { layout: Layout }) {
                     />
                     <Text style={styles.stubTitle}>
                         Player · {player.kind}/{player.id}
+                        {player.season && player.episode ? ` · S${player.season}E${player.episode}` : ''}
                     </Text>
                 </View>
-                <Text style={styles.stubNote}>The player arrives in Phase 8.</Text>
+                <Text style={styles.stubNote}>
+                    {player.title ? `${player.title} — ` : ''}the player arrives in Phase 8.
+                </Text>
+                {player.next && player.next.length > 0 ? (
+                    <Text style={styles.stubNote} testID="player-next-count">
+                        {player.next.length} more episode(s) queued
+                    </Text>
+                ) : null}
             </View>
         </View>
     );
@@ -206,7 +209,7 @@ const styles = StyleSheet.create({
     content: { flex: 1, zIndex: 1 },
     page: { zIndex: 1 },
     hidden: { display: 'none' },
-    detail: { backgroundColor: palette.bg, zIndex: 3 },
+    detailLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3 },
     player: { backgroundColor: '#000000', zIndex: 5 },
     stubRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], height: 48 },
     stubTitle: { color: palette.textPrimary, fontSize: font.title, fontWeight: weight.bold },

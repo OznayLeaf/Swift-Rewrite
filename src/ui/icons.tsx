@@ -20,6 +20,8 @@ export const GLYPHS = {
     eye: 'M12 5 C16.4 5 20.3 8 22 12 C20.3 16 16.4 19 12 19 C7.6 19 3.7 16 2 12 C3.7 8 7.6 5 12 5 Z M12 8.6 a3.4 3.4 0 1 0 0 6.8 a3.4 3.4 0 1 0 0 -6.8 Z',
     filter: 'M4 7 h9 M17 7 h3 M4 17 h4 M12 17 h8 M15 4.5 v5 M8 14.5 v5',
     download: 'M12 4 V14 M7.5 10 L12 14.5 L16.5 10 M5 19 H19',
+    // Save (6.3): outlined on the pill, filled when the title is in Watch Later.
+    bookmark: 'M7 3 h10 v18 l-5 -4 -5 4 Z',
     play: 'M 0 0 L 14 8 L 0 16 Z',
 } as const;
 

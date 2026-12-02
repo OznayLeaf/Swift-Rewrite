@@ -10,6 +10,8 @@ export interface PillProps {
     /** Primary is white on the canvas; secondary is a surface. */
     variant?: 'primary' | 'secondary';
     icon?: IconName;
+    /** The Save pill draws its bookmark filled once the title is saved. */
+    iconFilled?: boolean;
     disabled?: boolean;
     iconSize?: number;
     style?: StyleProp<ViewStyle>;
@@ -28,6 +30,7 @@ export function Pill({
     onPress,
     variant = 'primary',
     icon,
+    iconFilled = true,
     disabled = false,
     iconSize = 17,
     style,
@@ -71,7 +74,7 @@ export function Pill({
                         size={iconSize}
                         color={primary ? '#000000' : palette.textPrimary}
                         strokeWidth={1.8}
-                        filled
+                        filled={iconFilled}
                     />
                 ) : null}
                 <Text

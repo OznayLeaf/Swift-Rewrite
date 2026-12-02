@@ -53,15 +53,30 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
 
     // 13.3: the window's backdrop is the visible slide's blurred artwork; if that
     // slide has none yet, publishing nothing keeps the previous one in place.
+    // `isFocused` is a dependency so closing Detail hands the backdrop back to
+    // the visible slide (6.5); while an overlay covers Home nothing is published.
     useEffect(() => {
+        if (!isFocused) return;
         const slide = data.hero[index];
         if (slide?.blurUri) setBackdropUri(slide.blurUri);
-    }, [data.hero, index, setBackdropUri]);
+    }, [data.hero, index, isFocused, setBackdropUri]);
 
     const openSlide = (slideIndex: number) => {
         const slide = data.hero[slideIndex];
         if (!slide) return;
-        openDetail({ kind: slide.kind === 0 ? 'movie' : 'tv', id: slide.id });
+        openDetail({
+            kind: slide.kind === 0 ? 'movie' : 'tv',
+            id: slide.id,
+            // 15.3 item 1: the page paints what the card already knows while
+            // TMDb's detail request is in flight.
+            preview: {
+                title: slide.title,
+                meta: slide.meta,
+                backdropUri: slide.backdropUri,
+                blurUri: slide.blurUri,
+                posterUri: null,
+            },
+        });
     };
 
     // A show has no single file to play: Watch opens its Detail, where the
@@ -86,7 +101,23 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
             return;
         }
         const title = shelf.titles[cardIndex];
-        if (title) openDetail({ kind: title.kind, id: title.id });
+        const item = shelf.items[cardIndex];
+        if (!title) return;
+        openDetail({
+            kind: title.kind,
+            id: title.id,
+            ...(item
+                ? {
+                      preview: {
+                          title: item.title,
+                          meta: item.meta,
+                          backdropUri: null,
+                          blurUri: null,
+                          posterUri: item.posterUri,
+                      },
+                  }
+                : {}),
+        });
     };
 
     const empty = heroCount === 0 && data.shelves.length === 0;
