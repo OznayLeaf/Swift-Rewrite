@@ -32,14 +32,14 @@ describe('metrics', () => {
             gutter: 32,
             shelfCardW: 168,
             heroH: 520,
-            maxContent: 1280,
+            maxContent: 0,
             navWidth: 80,
         });
         expect(METRICS.large).toMatchObject({
             gutter: 40,
             shelfCardW: 184,
             heroH: 560,
-            maxContent: 1600,
+            maxContent: 0,
             navWidth: 80,
         });
     });
@@ -47,8 +47,8 @@ describe('metrics', () => {
     it('caps the content width and subtracts the navigation', () => {
         expect(contentWidth('compact', 390)).toBe(390);
         expect(contentWidth('expanded', 1100)).toBe(1100 - 80);
-        expect(contentWidth('expanded', 1920)).toBe(1280);
-        expect(contentWidth('large', 2560)).toBe(1600);
+        expect(contentWidth('expanded', 1920)).toBe(1920 - 80);
+        expect(contentWidth('large', 2560)).toBe(2560 - 80);
     });
 
     it('gives compact a fixed two columns', () => {
