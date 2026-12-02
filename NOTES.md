@@ -1116,3 +1116,103 @@ device `android-detail.png`, `android-saved.png`, `android-episodes.png`,
    the tests assert the calls, not a warmed player.
 7. **A season long enough to need virtualization.** 20 rows (The Rookie S2) and
    13 (Breaking Bad S2) render in one pass; nothing was measured past that.
+
+## 12. Phase 5 — Discover (measured 2026-12-02)
+
+Chapter 14 (with 6.4, 6.5 and 17.9) and section 25.3: the catalogue browser —
+the field and its Filter button, the five filter groups in a spring sheet on touch
+and an anchored popover on a desktop window, the ranked default view, the filtered
+view and TMDb-relevance search, and the endless grid whose column count follows
+the window and that loads its own next page. Discover was Phase 1's placeholder
+until now.
+
+### 12.1 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D74 | Discover is split the way Home is: pure `discover/filters.ts` and `discover/discoverData.ts`, a generation-guarded `DiscoverLoader`, `useDiscover` for store reads, and a revision-keyed `discover/library.ts` | Every filter, request and ranking rule is tested without a renderer (19 tests, 7 of them loader/append races). A query change retires the old page instead of letting it land on the new one |
+| D75 | The grid is a wrapping `View` inside the page's `ScrollView`, columns from the existing `gridColumns()` (2/4/6/8), card height `width x 1.5 + 58`; no FlashList | 14.2 asks for a page of cards that reflows; a second list library would own the scroll and fight F23's own loading trigger. The card height is the 2:3 art plus the title and meta lines measured in 14.2 |
+| D76 | The query lives raw in the nav store and reaches the loader as typed; `splitQueryYear` strips a trailing four-digit year for TMDb, while the field keeps the whole text | 14.4: the typing rule is presentation (the field shows `snow bride 2013`), the request is data (`query=snow bride` + the year filter). The empty state quotes the split text, not the number |
+| D77 | Draft filters live in the page; the panel edits the draft; Reset resets the draft; Show results applies and closes. The popover opens on `inputMode === 'mouse'` at expanded/large, the sheet otherwise | 14.6's sheet is a draft until Show results, and the reference's Reset keeps working before applying. Touch keeps the spring sheet from Phase 1's patterns; a pointer-fine window gets the anchored popover with the panel fully inside 360x652 |
+| D78 | Search is TMDb relevance order and applies only kind, year and the mature filter; the filtered view uses `rankWith`; the default view uses `rankFeeds` with Home's market and trending bonuses, and Top rated/Newest only reach page 1 | 14.4: a search is the catalogue's relevance, a filter is a ranking. 14.5's Top rated and Trending are the first screen only — page 2 asks for Popularity again. A year pill and a typed year are inclusive ranges (`2010s` = 2010–2019), and the typed year wins when both are present |
+| D79 | `DiscoverLoader.more()` does nothing while busy, after the last page, or while an error card is showing; a failed append keeps the page on screen and surfaces the message | 14.2: a dead network must not hammer itself, and a page that is already painted should not empty because page 3 failed |
+| D80 | The Filter button gains an `active` prop (white fill, black glyph) plus the accent dot, and the field's radius is 23 (`size.control / 2`) | 14.1's pill field and F20's active dot; 4.3's control height |
+| D81 | The mature filter's IMDb burst can answer 429 or fail CORS; the app degrades to TMDb's own results instead of dropping the page, and `phase5:web` filters those resource errors out of the console check | 12's degradation rule. The acceptance run on a fresh browser fires 80 `external_ids` lookups in one burst and TMDb rate-limits them; the page itself never failed |
+
+### 12.2 Numbers
+
+| Measure | Phase 4 | Phase 5 |
+|---|---|---|
+| Tests | 243 in 22 suites | 262 in 23 suites (+19) |
+| Discover data layer (`src/discover`) | — | 686 lines in 4 files (discoverData 358, filters 135, DiscoverLoader 115, useDiscover 78) |
+| New views (`src/ui`) | — | 317 lines (FilterPanel 168, GridCard 149) |
+| Discover page | 71-line placeholder | 398 lines (+296 −33) |
+| Shell, nav, Page, RoundButton | — | +38 −4 in 3 files |
+| New test source | — | 344 lines, 19 tests |
+| Acceptance script | `phase4:web`, 71 checks | `phase5:web`, 71 checks, 664 lines |
+| Web release export | 28 files, 7.3 MiB (JS 843 KB) | 28 files, 7.3 MiB (JS 868 KB) |
+| Android release export | 27 files, 8.3 MiB | 27 files, 8.3 MiB |
+| `expo-doctor` | 20/20 | 20/20 |
+| `check:bundles` | 5/5 | 5/5 |
+
+The web JS grew 25 KB for the whole page, its panel and its card. No dependency
+was added and no `any` was introduced.
+
+### 12.3 Geometry (Chromium, measured)
+
+| | 390x844 | 820x1180 | 1280x800 | 1920x1080 |
+|---|---|---|---|---|
+| Title | 34/700 | 34/700 | 34/700 | 34/700 |
+| Gutter | 16 | 104 (rail 80) | 264 (sidebar 232) | 316 (sidebar 276) |
+| Filter button / field | 16 / 70, field 304 wide | 104 / 158, field 638 | 264 / 318, field 640 | 316 / 370, field 640 |
+| Field height | 46 (pill) | 46 | 46 | 46 |
+| Columns | 2 x 173 | 4 x 164 | 6 x 150 | 8 x 176 |
+| Card height | 318 | 304 | 283 | 322 |
+| Horizontal overflow | 0 | 0 | 0 | 0 |
+
+The popover is 360 wide and 652 high at 1280x800, hanging under the button
+(top 114 against the button's bottom 106). The sheet was measured on the device:
+five groups (3, 6, 6, 4, 3 options at rest), the footer above the tab bar, and
+the page behind dimmed. Auto-load fills a short page at 1920 from 20 to 59 cards
+without scrolling, then stops; the 390 grid went 40 → 80 cards on scroll.
+
+### 12.4 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium (Playwright, channel `chrome`) | `phase5:web`, 71/71: layout at all four sizes (title, gutter, button and 640 field, 46 pill, columns 2/4/6/8, chips and stars on every card, 0 px overflow); a pointer-fine 1280 window opens the anchored popover (360x652, card top 114 against button bottom 106) and applies Drama (18) + Rating 7+ + Popular, the grid reloads with `with_genres=18` + the year floor and the button turns white; a coarse 390 window opens the sheet, "See more" expands genres to 14 and "See less" folds them; Reset restores every group; typing `the bear` sends one page-1 search 320 ms after the last keystroke, Enter searches at once and drops the keyboard, the results are the searched title, the typed year `the office 2005` is a filter and not text, `the bear 1999` yields the empty state with typographic quotes; the placed grid opens Detail (`/tv/79744`), the page fills its own next page below 1200 px and stops, a dead network shows one error card and its tap retries; Home's search button opens Discover with its field focused; no console or page errors outside the expected TMDb resource noise |
+| Chromium, deep-free cache | Swiping to the bottom of a search loads page 2, then page 3, without a reload |
+| Android (Pixel_6, x86_64, debug build installed and launched) | The APK predated this phase; rebuilt (assembleDebug) and reinstalled, and Discover works: the field and its 48 button, the 2-column grid with chips and stars, the spring sheet with all five groups and its footer inside the window, Drama + Show results reloads the grid as shows, `the bear` searches with the field's accent border and the keyboard, pages 1–3 fill on scroll, and a card opens The Bear's Detail (`/tv/136315`, TV-MA) with season 1's 8 episodes; no React Native warning or error in logcat |
+
+Live timings (milliseconds, Android): the first default page 1409; the filtered
+Drama page 1578; a search page 646 (6 titles) then page 2 in 939; warm hits are
+6–10 (the page cache) and the cached Detail 2. With Genre Drama the ranker
+returned 17 shows and 3 films at 390 in Chromium: 14.4's ranking is global, so
+popular shows outrank films, exactly as the reference app behaves.
+
+Screenshots: `docs/phase5/discover-390x844.png`, `discover-820x1180.png`,
+`discover-1280x800.png`, `discover-1920x1080.png`, `discover-sheet-390x844.png`,
+`discover-popover-1280x800.png`, `discover-search-390x844.png`,
+`discover-empty-390x844.png`, `discover-error-390x844.png`, and on the device
+`android-discover.png`, `android-filter-sheet.png`, `android-filtered.png`,
+`android-search.png`, `android-scrolled.png`, `android-detail.png`.
+
+### 12.5 What is still unverified, and who would own it
+
+1. **iOS and Safari.** Every geometry and gesture figure above is Chromium; the
+   popover's `inputMode` check and the sheet's spring motion are unmeasured on
+   Safari and on a physical iPhone. Phase 12 owns the device matrix.
+2. **The keyboard and Enter on the device.** Enter was pressed on the emulator and
+   the page stayed usable, but the keyboard's slide-down was not sampled there;
+   it is measured in Chromium only.
+3. **The 429 degradation under a real burst.** The mature lookup fires 80 IMDb
+   requests and TMDb can rate-limit them; the Chromium run saw no 429, so the
+   degrade path is covered by reading and by the unit tests, not by an observed
+   burst.
+4. **The decade range and a typed year together.** The year precedence is
+   measured (`the office 2005` filters 2005, `the bear 1999` is empty); a `2010s`
+   pill combined with a typed 2015 is unit-tested only.
+5. **Windows other than the four measured sizes.** The popover's 360x652, the
+   column maths and the auto-fill threshold are measured at 390x844, 820x1180,
+   1280x800 and 1920x1080; a short 1280x500 window was not run for Discover.
+6. **arm64.** The debug build was x86_64 only, as in Phases 0-4.

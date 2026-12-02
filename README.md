@@ -22,6 +22,14 @@ recorded in `NOTES.md` §4.9. The reference app's resolver adapters are part of 
 core (7 in the bundle; on the device CastleTV and VixSrc render a frame, and CastleTV is the
 one adapter a browser can drive end to end).
 
+**Phase 5** (Discover: chapter 14, section 25.3) is the catalogue browser: the
+search field with its 320 ms debounce and trailing-year rule, the five filter groups in
+a spring sheet on touch and an anchored popover on a desktop window, the ranked default
+view, the filtered view and TMDb-relevance search, and an endless grid that adapts its
+column count to the window and loads its own next page. `NOTES.md` §12 has the numbers
+and the decisions, the screenshots are in `docs/phase5/`, and `phase5:web` runs 71 checks
+in Chromium.
+
 **Phase 4** (Detail: chapter 15, section 25.3) gives every film and show a page:
 the artwork header with Back and Save, the title block, Play/Save, the About and Episodes
 tabs, season chips and episode rows with their watched eyes, the save toast, the open/close
@@ -93,6 +101,7 @@ npm run phase1:web        # shell acceptance in Chromium: 4 sizes, breakpoints, 
 npm run phase1:soak       # 200 tab switches + resizes + sheets: listeners, heap, history
 npm run phase3:web        # Home acceptance in Chromium: 4 sizes, hero, shelves, library, offline
 npm run phase4:web        # Detail acceptance in Chromium: 4 sizes, tabs, seasons, save, motion
+npm run phase5:web        # Discover acceptance in Chromium: 4 sizes, filters, search, endless grid
 npm run playback:web      # play the sources in Chromium/Firefox/WebKit (hls.js), controls first
 npm run allowlist         # stream-verify + matrices + browser run -> providers.allowlist.json
 npm run headers:chain     # header chain on the device: master, child, key, segment, redirects
