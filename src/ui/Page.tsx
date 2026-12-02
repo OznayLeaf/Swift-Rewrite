@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { font, palette, space, weight } from '../theme/tokens';
@@ -14,7 +14,17 @@ const TITLE_ROW = 48;
  * content centred inside `maxContent` on a wide window. `layout.contentWidth` is
  * the single place that maths lives.
  */
-export function PageScroll({ layout, children, testID }: { layout: Layout; children: ReactNode; testID?: string }) {
+export interface PageScrollProps {
+    layout: Layout;
+    children: ReactNode;
+    testID?: string;
+    /** Discover's endless grid reads the scroll position (14.2). */
+    onScroll?: ComponentProps<typeof ScrollView>['onScroll'];
+    onContentSizeChange?: (width: number, height: number) => void;
+    onLayout?: ComponentProps<typeof ScrollView>['onLayout'];
+}
+
+export function PageScroll({ layout, children, testID, onScroll, onContentSizeChange, onLayout }: PageScrollProps) {
     const bottom = layout.isCompact ? space[6] + TAB_BAR_ROOM : space[6] + space[5];
 
     return (
@@ -23,6 +33,10 @@ export function PageScroll({ layout, children, testID }: { layout: Layout; child
             style={styles.scroll}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            onContentSizeChange={onContentSizeChange}
+            onLayout={onLayout}
+            scrollEventThrottle={onScroll ? 80 : undefined}
         >
             <View
                 style={{

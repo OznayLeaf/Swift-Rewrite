@@ -12,6 +12,8 @@ export interface RoundButtonProps {
     iconSize?: number;
     /** The accent dot in the top-right corner (active filters). */
     dot?: boolean;
+    /** An active filter set draws the control solid white with a dark glyph (14.1). */
+    active?: boolean;
     accessibilityLabel: string;
     style?: StyleProp<ViewStyle>;
     testID?: string;
@@ -24,6 +26,7 @@ export function RoundButton({
     diameter = size.control,
     iconSize = 20,
     dot = false,
+    active = false,
     accessibilityLabel,
     style,
     testID,
@@ -38,18 +41,26 @@ export function RoundButton({
             onHoverIn={hover.onHoverIn}
             onHoverOut={hover.onHoverOut}
             testID={testID}
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
             style={({ pressed }) => [
                 styles.base,
                 {
                     width: diameter,
                     height: diameter,
                     borderRadius: diameter / 2,
-                    backgroundColor: pressed || hover.hovered ? palette.surfaceElevated : palette.surface,
+                    backgroundColor: active
+                        ? pressed
+                            ? '#D9D9DE'
+                            : '#FFFFFF'
+                        : pressed || hover.hovered
+                          ? palette.surfaceElevated
+                          : palette.surface,
                 },
                 style,
             ]}
         >
-            <Icon glyph={glyph} size={iconSize} color={palette.textPrimary} strokeWidth={1.8} />
+            <Icon glyph={glyph} size={iconSize} color={active ? '#000000' : palette.textPrimary} strokeWidth={1.8} />
             {dot ? <View style={styles.dot} /> : null}
         </Pressable>
     );
