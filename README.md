@@ -30,6 +30,14 @@ column count to the window and loads its own next page. `NOTES.md` §12 has the 
 and the decisions, the screenshots are in `docs/phase5/`, and `phase5:web` runs 71 checks
 in Chromium.
 
+**Phase 6** (Settings: chapter 18, section 25.3) is the preferences screen: every row,
+picker (spring sheet on touch, anchored popover on a pointer-fine window), switch and the
+restore-defaults pill, the recommendation inputs that re-run Home and Discover, the
+Animations switch driving the motion store, the web-only persistence note and the
+diagnostics copy, and the seven-tap hidden Engine Lab with the measured provider matrix.
+`NOTES.md` §13 has the numbers and the decisions, the screenshots are in `docs/phase6/`,
+and `phase6:web` runs 93 checks in Chromium.
+
 **Phase 4** (Detail: chapter 15, section 25.3) gives every film and show a page:
 the artwork header with Back and Save, the title block, Play/Save, the About and Episodes
 tabs, season chips and episode rows with their watched eyes, the save toast, the open/close

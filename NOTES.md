@@ -1216,3 +1216,67 @@ Screenshots: `docs/phase5/discover-390x844.png`, `discover-820x1180.png`,
    column maths and the auto-fill threshold are measured at 390x844, 820x1180,
    1280x800 and 1920x1080; a short 1280x500 window was not run for Discover.
 6. **arm64.** The debug build was x86_64 only, as in Phases 0-4.
+
+## 13. Phase 6 — Settings (chapter 18, section 25.3)
+
+### 13.1 Decisions
+
+- **D82 — Pure data layer.** Settings data lives in `src/settings/languages.ts`
+  (72 languages, `normalize`, `displayName`, `codeForName`, `stripQualifier`,
+  `shortName`, ported from `reference/Swift/src/languages.rs`) and
+  `src/settings/settingsData.ts` (picker titles/hints/options, `pickerIndex`,
+  `applied`, `rowValue`, `restoredRecommendation`) — all testable without a
+  renderer.
+- **D83 — Pickers.** A spring `Sheet` (existing component) on touch and compact;
+  an anchored `Popover` (width 320) only when `inputMode === 'mouse'` and bp is
+  expanded or large. Sheet height capped at `min(0.72h, 54 + 40 + rows*50 + 16 + 82 + safe.bottom + 8)`;
+  rows 50 high, inset 16, accent + check on the selected row. The popover flips
+  above the anchor when there is no room below.
+- **D84 — Immediate apply.** Picker values apply on pick and close the menu;
+  there is no Show-results step on this screen. The restore row resets all five
+  recommendation values only.
+- **D85 — Animations wire (F54).** The Animations switch writes `useMotionStore.setAnimations`
+  on update, replace and hydration, so every `Reveal`/`Sheet`/`Popover` reads it.
+- **D86 — Recommendation reloads.** `useHomeData` and `useDiscover` depend on
+  `cfg`, `market` and `blockMature`, so changing any of them re-runs both
+  loaders; the mature toggle reloads both.
+- **D87 — Honest phase gating.** Streaming sources reports `Unavailable · core <hash>`
+  (runtime is Phase 7, F55); App updates reports `Version 1.0.0` (EAS/GitHub/SW
+  arrive in Phase 10).
+- **D88 — Hidden Engine Lab.** Seven taps on the version line within 1500 ms open
+  `src/engine/lab.tsx`, which lists the Phase 0 measured provider matrix from
+  `core/providers.allowlist.json` and `core/out/providers.manifest.json` (28
+  providers, 1 allowed on web). No URL; the nav store's `lab` flag drives it and
+  Esc/Back closes it. Web adds Copy JSON.
+- **D89 — Web notes.** The honest persistence note and Copy diagnostics
+  (clipboard via `navigator.clipboard`) ship only on web; native hides them.
+- **D90 — Switch target.** The switch is 46x28 with 8 px vertical hit-slop (44 high)
+  per 25.5; the row lays out rather than toggling, so a tap on the web does not
+  double-fire.
+
+### 13.2 Geometry (measured in Chromium)
+
+Body column capped at 720 and centred: 358 at 390x844, 692 at 820x1180, 720 at
+1280x800 and 1920x1080. Group heights: CONTENT 138 (76 + 62), LANGUAGES 126
+(2x62 + border), RECOMMENDATIONS 312 (5x62 + border), APPEARANCE 62, SYSTEM 126.
+Section label 11/600/1.4, title 34/700 (41 high), restore pill 48, sheet at most
+72% of the window (583 of 844), popover 320. The Engine Lab lists 28 providers.
+
+### 13.3 Verified
+
+- `phase6:web`: 93/93 in Chromium at 390x844, 820x1180, 1280x800 and 1920x1080
+  (layout, groups, rows, switches, sheet, popover, pickers, persistence, recommendation
+  reloads, restore, animations on/off, seven-tap Lab, diagnostics copy, no console errors).
+- `jest`: 279 tests / 24 suites pass (17 in `settings.test.ts`).
+- `tsc --noEmit`: 0 errors. `expo lint`: 0 errors. `expo-doctor`: 20/20.
+- `check:bundles`: all claims hold. Web export: 28 files, 7.3 MiB.
+- Android debug build (x86_64) installed and launched; Settings, the quality sheet
+  and its options verified on the emulator; logcat clean of app errors.
+- Screenshots in `docs/phase6/`.
+
+### 13.4 Still unverified
+
+1. iOS and Safari: popover `inputMode`, sheet spring motion, seven-tap timing.
+2. Physical device touch behaviour and the keyboard.
+3. arm64 debug build.
+4. The 429 degradation path (unit-tested only).

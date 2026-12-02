@@ -31,6 +31,7 @@
     "phase3:web": "node scripts/phase3-web.mjs",
     "phase4:web": "node scripts/phase4-web.mjs",
     "phase5:web": "node scripts/phase5-web.mjs",
+    "phase6:web": "node scripts/phase6-web.mjs",
     "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },
@@ -39,7 +40,7 @@
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "buffer": "^6.0.3",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-image": "~58.0.19",
