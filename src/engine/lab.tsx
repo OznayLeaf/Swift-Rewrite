@@ -7,6 +7,7 @@ import { useToast } from '../ui/Toast';
 import { RoundButton } from '../ui/RoundButton';
 import { Pill } from '../ui/Pill';
 import { CORE_HASH, allowedProviders, enginePlatform, labJson, providers } from './status';
+import { resolve } from './runtime';
 
 /**
  * The hidden Engine Lab (architecture.md 16.6), opened by tapping the Settings
@@ -21,6 +22,21 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
     const [rows] = useState(providers);
     const [allowed] = useState(allowedProviders);
     const platform = enginePlatform();
+    const [running, setRunning] = useState(false);
+    const [liveResult, setLiveResult] = useState<string | null>(null);
+
+    const runLive = async () => {
+        setRunning(true);
+        setLiveResult(null);
+        try {
+            const result = await resolve({ kind: 'movie', id: 550 });
+            setLiveResult(`${result.sources.length} ranked source(s) · ${result.subtitles.length} subtitle(s)`);
+        } catch (error) {
+            setLiveResult(`Failed: ${error instanceof Error ? error.message : String(error)}`);
+        } finally {
+            setRunning(false);
+        }
+    };
 
     const copy = () => {
         if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.clipboard) {
@@ -69,6 +85,8 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
                     ))}
                 </View>
 
+                <Pill label={running ? 'Running…' : 'Run live test'} variant="secondary" onPress={() => void runLive()} testID="lab-run" />
+                {liveResult ? <Text style={styles.summaryLine}>{liveResult}</Text> : null}
                 {Platform.OS === 'web' ? (
                     <Pill label="Copy JSON" variant="secondary" onPress={copy} testID="lab-copy" />
                 ) : null}
