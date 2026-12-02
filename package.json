@@ -29,6 +29,7 @@
     "phase1:web": "node scripts/phase1-web.mjs",
     "phase1:soak": "node scripts/phase1-soak.mjs",
     "phase3:web": "node scripts/phase3-web.mjs",
+    "phase4:web": "node scripts/phase4-web.mjs",
     "playback:web": "node scripts/playback-web.mjs",
     "verify:streams": "node scripts/verify-streams.mjs"
   },

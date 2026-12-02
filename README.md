@@ -22,10 +22,19 @@ recorded in `NOTES.md` §4.9. The reference app's resolver adapters are part of 
 core (7 in the bundle; on the device CastleTV and VixSrc render a frame, and CastleTV is the
 one adapter a browser can drive end to end).
 
+**Phase 4** (Detail: chapter 15, section 25.3) gives every film and show a page:
+the artwork header with Back and Save, the title block, Play/Save, the About and Episodes
+tabs, season chips and episode rows with their watched eyes, the save toast, the open/close
+motion, and the desktop two-column page with a poster column that sticks while the rest
+scrolls. `NOTES.md` §11 has the numbers and the decisions, the screenshots are in
+`docs/phase4/`, and `phase4:web` runs 71 checks in Chromium. Discover is still Phase 1's
+placeholder, and the player is the Phase 3 stub (episode and queue shown, playback in
+Phase 8). Prefetch is the seam Phase 7 fills.
+
 **Phase 3** (Home: chapter 13, section 25.3) draws the featured pager, the four shelves and
 their loading, error and offline states on top of the Phase 2 data layer. `NOTES.md` §10 has
 the numbers and the decisions, the screenshots are in `docs/phase3/`, and `phase3:web` runs
-50 checks in Chromium. Detail and Discover are still Phase 1's placeholders.
+50 checks in Chromium. Detail and Discover were Phase 1's placeholders until Phase 4.
 
 **Phase 1** (shell, design system, platform adapters) is built and measured: the floating
 tab bar on phones, a rail at 600 and a sidebar from 1024, the blurred-artwork backdrop layer,
@@ -83,6 +92,7 @@ npm run verify:streams    # fetch every source: HLS master, child playlist, firs
 npm run phase1:web        # shell acceptance in Chromium: 4 sizes, breakpoints, history, screenshots
 npm run phase1:soak       # 200 tab switches + resizes + sheets: listeners, heap, history
 npm run phase3:web        # Home acceptance in Chromium: 4 sizes, hero, shelves, library, offline
+npm run phase4:web        # Detail acceptance in Chromium: 4 sizes, tabs, seasons, save, motion
 npm run playback:web      # play the sources in Chromium/Firefox/WebKit (hls.js), controls first
 npm run allowlist         # stream-verify + matrices + browser run -> providers.allowlist.json
 npm run headers:chain     # header chain on the device: master, child, key, segment, redirects

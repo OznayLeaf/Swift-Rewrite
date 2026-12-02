@@ -3,8 +3,9 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 complete and hardened** (§4, §4.9) and **Phase 1 built, measured and
-reviewed** (§7, §8). Phase 2 has not started.
+Status: **Phase 0 complete and hardened** (§4, §4.9), **Phase 1 built, measured and
+reviewed** (§7, §8), **Phase 2 complete and measured** (§9), **Phase 3 complete and
+measured** (§10) and **Phase 4 complete and measured** (§11). Phase 5 has not started.
 
 ---
 
@@ -1015,3 +1016,103 @@ Screenshots: `docs/phase3/home-390x844.png`, `home-820x1180.png`,
 7. **A stale-while-revalidate refresh older than 30 minutes.** The runs stayed
    inside the list TTL, so the network-replaces-cache path is unit tested (stale
    response, newer request, retired generation) rather than measured over time.
+## 11. Phase 4 — Detail (measured 2026-12-02)
+
+Chapter 15 (with 6.4, 6.5 and 17.9) and section 25.3: every Home card now opens a
+Detail page — artwork header with Back and Save, title block, Play/Save, About and
+Episodes tabs, season chips, episode rows with their watched eyes, the save toast,
+the open/close motion, and the desktop two-column page whose poster column sticks
+while the rest scrolls. The player is still the Phase 3 stub, now showing the
+episode and the queue; Discover remains Phase 1's placeholder.
+
+### 11.1 Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D64 | Detail is split the way Home is: pure formatters in `detail/detailData.ts`, a generation-guarded `DetailLoader` with a separate season guard, `useDetail` for store reads, revision-keyed `detail/library.ts` | Formatting and every race are tested without a renderer (17 tests, 8 of them loader races/failures/dispose). The season answer carries its own guard so a slow S2 cannot land on S3, and a retired page cannot overwrite a new one |
+| D65 | `DetailTarget.preview` carries what the tapped card already knows — title, meta, backdrop, blur, poster — and the page paints it on the first frame | 15.3 asks the page to open on the title whose card was tapped; a deep link or a refresh has no preview and paints from the loader instead (the `?tab=` case in `phase4:web` is exactly that path) |
+| D66 | The opening season is the first season with episodes, preferring season 1; specials stay a chip but are never auto-selected | 15.2's "first season that has episodes", and the reference app opens every show on S1. `defaultSeason` is one pure function with the empty/only-specials cases in tests |
+| D67 | `PlayerTarget.next` is the whole rest of the season, and the target carries `title`, `posterPath` and `episodeName` | 15.3 item 4 and 8.2: tapping S2E5 queues the 8 episodes after it (measured on the device: "19 more episode(s) queued" for a 20-episode season). `pathForRoute` ignores the new fields, so the URL stays `/movie/1` |
+| D68 | Detail renders inside the shell's content area, and every tab page gets `isFocused = tab === … && !detail && !player` | 25.2 keeps the sidebar visible at expanded+, which means Detail is a layer inside the content column, not over the window. The focus flag is what stops the hero behind it: it pauses the pager and un-publishes Home's backdrop, and Home republishes on focus |
+| D69 | The desktop poster column sticks through one `Animated.event` scroll value and a clamped interpolation (`start = headerH − safe.top`, `travel = rowHeight − columnHeight`), with no React state per frame | A sticky column without a React render per scroll frame: the interpolation is native-driven and the column stops exactly at the row's end. At 1280x800 `travel` is 620 px and the poster went 576 → 16 while the title went 576 → −44 |
+| D70 | Episodes are a two-column grid from expanded (same 78-high rows, `flexBasis: 48%`) and one column below it | 25.3's desktop detail; the rows keep their still and eye positions, so the grid is a layout switch rather than a second component |
+| D71 | The save toast is the shared Shell `Toast` (black 50 %, top, inset past the sidebar), not the reference's white bottom pill | 6.4 is the app's toast and Phase 1 already ships it; a second toast style for one message would split the design system. Copy is "Saved to Watch Later" / "Removed from Watch Later" |
+| D72 | Tabs and season chips set `aria-selected` explicitly next to `accessibilityState` | React Native Web 0.21 emits `aria-checked` for `checked` but nothing for `selected` on a `View` with `role="tab"`, so neither a test nor a screen reader had the state to read |
+| D73 | Prefetch is a real seam (`detail/prefetch.ts`, a no-op with `void target`), called when a page opens (movie, or tv S1E1) and after every season answer | The acceptance note says prefetch stays stubbed until Phase 7; the call sites are what Phase 7 needs, and the tests assert they happen (including "not called for a dropped response") |
+
+### 11.2 Numbers
+
+| Measure | Phase 3 | Phase 4 |
+|---|---|---|
+| Tests | 226 in 21 suites | 243 in 22 suites (+17) |
+| Detail data layer (`src/detail`) | — | 420 lines in 5 files (DetailLoader 141, detailData 158, useDetail 56, library 42, prefetch 23) |
+| Detail views (`src/ui`) | — | 522 lines (DetailSections 266, DetailHeader 256) |
+| Detail page | 71-line placeholder | 523 lines |
+| Shell, nav, Home, images, icons, Pill | — | +119 −51 in 6 files |
+| New test source | — | 353 lines, 17 tests |
+| Acceptance script | `phase3:web`, 50 checks | `phase4:web`, 71 checks, 641 lines |
+| Web release export | 28 files, 7.2 MiB (JS 810 KB) | 28 files, 7.3 MiB (JS 843 KB) |
+| Android release export | 27 files, 8.3 MiB | 27 files, 8.4 MiB |
+| `expo-doctor` | 20/20 | 20/20 |
+| `check:bundles` | 5/5 | 5/5 |
+
+The web JS grew 33 KB for the whole page and its loader. No dependency was added
+and no `any` was introduced.
+
+### 11.3 Geometry (Chromium, measured)
+
+| | 390x844 | 820x1180 | 1280x800 | 1920x1080 |
+|---|---|---|---|---|
+| Header | 390x460 | 740x520 (rail 80) | 1048x560 (sidebar 232) | 1600x560 (sidebar 276) |
+| Body width | 390 | 740 | 984 | 1120 (max) |
+| Title | 30/700 | 30/700 | 36/700 | 36/700 |
+| Play / Save | 48 high, Save 140 | 48 high, Save 140 | 48 high, Save 320 | 48 high, Save 320 |
+| Rating card | 88, under About | 88, under About | 88, in the poster column | 88, in the poster column |
+| Poster | full-bleed | full-bleed | 320x480 | 320x480 |
+| Episode rows | 1 column, 78 high | 1 column | 2 columns, 310 wide | 2 columns |
+| Still | 104x62 | 104x62 | 104x62 | 104x62 |
+| Horizontal overflow | 0 | 0 | 0 | 0 |
+
+Sticky: at 1280x500, scrolled to 620 px, the poster held at y=16 while the title
+moved from 576 to −44 (the poster's column is 620 px shorter than the row, so it
+stops there rather than sliding past).
+
+### 11.4 Verified on each runtime
+
+| Runtime | What was actually done |
+|---|---|
+| Chromium (Playwright, channel `chrome`) | `phase4:web`, 71/71: layout at all four sizes (header, body, title, meta, cert chip, overview, genres/released/rating, rating card 88, Play 48, Save 140/320, 0 px overflow); a film has About only, a show has About + Episodes; two columns at 1280/1920 with the poster at 320x480, the title at 616/868 and the rating card in the poster column; the poster column sticks (576 → 16); the backdrop is the open title's artwork; opening lifts 24 px with a fade; the tapped card's title is on screen immediately; Save → "Saved" + "Saved to Watch Later", header Save → "Save" + "Removed from Watch Later"; Play opens `Player · movie/…`; closing the player returns to the same page; closing fades (opacity 1 → 0.36 sampled before unmount); Back and browser Back both return to `/`, while a card tap pushes `/movie/<id>`; a show opens on Episodes, Specials + S1–S5 chips with S1 selected, "Pilot (1)" with "S1E1 · 59 min", TV-MA chip; a chip loads 13 rows; S2E5 queues 8; the page survives the player with its season; Watch plays S2E1; About shows the show's genres and release date; `?tab=about` opens a deep-linked show on About; seeded stores give eyes on finished episodes only; the desktop list is a 2-column grid of 78-high rows; the still is 104x62, the poster `w500`, the wide backdrop `w1280`; no console or page errors |
+| Chromium, deep link | A direct `?tab=about` load (no `preview`) paints from the loader: the title, the tab and the About rows are all there |
+| Android (Pixel_6, x86_64, debug build installed and launched) | The APK on the emulator predated the Phase 2 native modules and died in `NitroModules` ("Failed to get NitroModules"); rebuilt and reinstalled (35 s, 19 tasks) and it ran. Live: a film opened from Home with its title, "2026 · 8.4 · 2 h 25 min", PG-13, overview, Play/Save, About, genres "Science Fiction · Action · Adventure", released "29 Jul 2026", the 8.4 card; Save → "Saved" + "Saved to Watch Later", and Home behind it grew a "Your Saved" shelf; after force-stop and relaunch both the shelf and the page's "Saved" state were still there, and header Save → "Removed from Watch Later" removed it; Play opened the stub for `movie/969681`; Back returned to Detail; a show opened on Episodes with TV-14, S1–S5 chips, "Pilot (1)" / "S1E1 · 43 min"; Season 2 loaded "Impact (1)" / "S2E1 · 42 min"; tapping it opened `Player · tv/79744 · S2E1` with "19 more episode(s) queued"; Back kept the page on season 2; Back again returned to Home; no React Native warning or error in logcat |
+
+Live timings (milliseconds, Android): first open of an un-cached film 872; the
+same film again 3 (KV cache); a show 186 with its season (8 episodes) in 195
+alongside. Warm Home after the change: shelves in 10–11 ms.
+
+Screenshots: `docs/phase4/detail-390x844.png`, `detail-820x1180.png`,
+`detail-1280x800.png`, `detail-1920x1080.png`, `detail-about-390x844.png`,
+`detail-episodes-390x844.png`, `detail-episodes-season2-390x844.png`,
+`detail-episodes-1280x800.png`, `detail-episodes-1920x1080.png`, and on the
+device `android-detail.png`, `android-saved.png`, `android-episodes.png`,
+`android-season2.png`, `android-home-saved.png`.
+
+### 11.5 What is still unverified, and who would own it
+
+1. **The open/close motion on the device.** The 24 px lift and the fade are
+   measured in Chromium (opacity samples 1 → 0.36 before unmount) and driven by
+   the same `Animated.timing` with the native driver on Android, but no frame
+   trace was taken there.
+2. **"This season has no episodes yet."** Every show measured has episodes, so
+   the toast behind Play's empty-season guard was not reachable; the guard and
+   the toast are covered by reading, not by a run. A seeded show in Phase 5/6
+   can force it.
+3. **iOS and Safari.** The sticky interpolation, the `aria-selected` fix and the
+   native-driver animation are unmeasured on Safari and on a physical iPhone;
+   Phase 12 owns the device matrix.
+4. **Windows wider than 1920 and shorter than 800.** The two-column threshold and
+   `travel` are measured at 1280x500/800 and 1920x1080 only.
+5. **arm64.** The debug build was x86_64 only, as in Phases 0–3.
+6. **The real prefetch.** `detail/prefetch.ts` is the no-op seam Phase 7 fills;
+   the tests assert the calls, not a warmed player.
+7. **A season long enough to need virtualization.** 20 rows (The Rookie S2) and
+   13 (Breaking Bad S2) render in one pass; nothing was measured past that.
