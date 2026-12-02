@@ -1280,3 +1280,12 @@ Section label 11/600/1.4, title 34/700 (41 high), restore pill 48, sheet at most
 2. Physical device touch behaviour and the keyboard.
 3. arm64 debug build.
 4. The 429 degradation path (unit-tested only).
+
+## D32 | Phase 7 engine runtime landed: platform adapters, normalize, capability, runtime fan-out, prefetch, status Ready
+
+- Added `src/platform/http(.web).ts`, `crypto(.web).ts` following insets convention.
+- `src/engine/normalize.ts` ports qualityFromUrl, dedupeKey, audioHints, scoreSource, parsePlaylist, extensionType with unit tests.
+- `src/engine/capability.ts` allowlist/platform gating and suitability.
+- `src/engine/runtime.ts` loads portable core, fans out providers (cap 8, 12s budget, 8/6s per-provider timeout), first-batch emit at 720p or 700ms, cancellation, circuit breaker, 10-min cache, in-flight dedupe.
+- `src/detail/prefetch.ts` now calls resolve.
+- `engineValue()` returns `Ready · N providers`.

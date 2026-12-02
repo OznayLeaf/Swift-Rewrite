@@ -49,7 +49,7 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
                         Core {CORE_HASH} · measured {rows.length} adapters
                     </Text>
                     <Text style={styles.summaryNote}>
-                        Statuses are the measured capability matrix; a live run arrives with the engine runtime.
+                        Statuses are the measured capability matrix; the engine runtime is wired (Phase 7).
                     </Text>
                 </View>
 

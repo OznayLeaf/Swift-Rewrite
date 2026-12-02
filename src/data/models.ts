@@ -135,3 +135,30 @@ export interface ProgressEntry {
     durationMs: number;
     updatedAt: number;
 }
+
+export interface StreamSource {
+    url: string;
+    quality: string;
+    type: string;
+    streamable: boolean;
+    audio: string[];
+    label: string;
+    codec: string;
+    heights: number[];
+    audioCodecs: string[];
+    headers: Record<string, string>;
+    webPlayable: boolean;
+    provider: string;
+}
+
+export interface SubtitleTrack {
+    url: string;
+    language: string;
+    label: string;
+}
+
+export interface ResolvedMedia {
+    sources: StreamSource[];
+    subtitles: SubtitleTrack[];
+    originalLanguage: string;
+}

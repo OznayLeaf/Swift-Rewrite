@@ -45,9 +45,10 @@ export function allowedProviders(): string[] {
     return [...measured[enginePlatform()]];
 }
 
-/** `Ready · 2 providers` once Phase 7 starts them; `Unavailable` until then. */
+/** `Ready · N providers` once Phase 7 starts them. */
 export function engineValue(): string {
-    return 'Unavailable';
+    const count = allowedProviders().length;
+    return `Ready · ${count} provider${count === 1 ? '' : 's'}`;
 }
 
 /** The 18 detail line: the portable core's build hash. */

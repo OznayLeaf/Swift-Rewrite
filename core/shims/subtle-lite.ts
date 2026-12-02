@@ -83,9 +83,9 @@ type Hasher = typeof sha256;
 function hasherOf(name: HashName): Hasher {
     switch (name) {
         case 'SHA-256':
-            return sha256;
+            return sha256 as unknown as Hasher;
         case 'SHA-512':
-            return sha512;
+            return sha512 as unknown as Hasher;
         default:
             throw new Error(`SubtleLite: unsupported hash ${name}`);
     }
