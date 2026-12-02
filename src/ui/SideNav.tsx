@@ -15,7 +15,7 @@ const TABS: readonly { tab: Tab; label: string; glyph: IconName }[] = [
 
 const SLOT = 94;
 const PADDING = 8;
-const BAR_WIDTH = 68;
+const BAR_WIDTH = 75;
 
 export interface SideNavProps {
     current: Tab;

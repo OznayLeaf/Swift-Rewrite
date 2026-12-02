@@ -27,28 +27,28 @@ describe('metrics', () => {
             heroH: 384,
             navWidth: 0,
         });
-        expect(METRICS.medium).toMatchObject({ gutter: 24, shelfCardW: 148, heroH: 440, navWidth: 80 });
+        expect(METRICS.medium).toMatchObject({ gutter: 24, shelfCardW: 148, heroH: 440, navWidth: 90 });
         expect(METRICS.expanded).toMatchObject({
             gutter: 32,
             shelfCardW: 168,
             heroH: 520,
             maxContent: 0,
-            navWidth: 80,
+            navWidth: 90,
         });
         expect(METRICS.large).toMatchObject({
             gutter: 40,
             shelfCardW: 184,
             heroH: 560,
             maxContent: 0,
-            navWidth: 80,
+            navWidth: 90,
         });
     });
 
     it('caps the content width and subtracts the navigation', () => {
         expect(contentWidth('compact', 390)).toBe(390);
-        expect(contentWidth('expanded', 1100)).toBe(1100 - 80);
-        expect(contentWidth('expanded', 1920)).toBe(1920 - 80);
-        expect(contentWidth('large', 2560)).toBe(2560 - 80);
+        expect(contentWidth('expanded', 1100)).toBe(1100 - 90);
+        expect(contentWidth('expanded', 1920)).toBe(1920 - 90);
+        expect(contentWidth('large', 2560)).toBe(2560 - 90);
     });
 
     it('gives compact a fixed two columns', () => {

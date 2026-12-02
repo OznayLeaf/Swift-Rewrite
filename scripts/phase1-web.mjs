@@ -19,9 +19,9 @@ const PLAYWRIGHT_DIR = process.env.SWIFT_PLAYWRIGHT ?? path.join(os.homedir(), '
 
 const SIZES = [
     { name: '390x844', width: 390, height: 844, nav: 'tab-bar', bp: 'compact' },
-    { name: '820x1180', width: 820, height: 1180, nav: 'side-nav', bp: 'medium', navWidth: 80 },
-    { name: '1280x800', width: 1280, height: 800, nav: 'side-nav', bp: 'expanded', navWidth: 80 },
-    { name: '1920x1080', width: 1920, height: 1080, nav: 'side-nav', bp: 'large', navWidth: 80 },
+    { name: '820x1180', width: 820, height: 1180, nav: 'side-nav', bp: 'medium', navWidth: 90 },
+    { name: '1280x800', width: 1280, height: 800, nav: 'side-nav', bp: 'expanded', navWidth: 90 },
+    { name: '1920x1080', width: 1920, height: 1080, nav: 'side-nav', bp: 'large', navWidth: 90 },
 ];
 
 const PAGES = ['home', 'discover', 'settings'];
