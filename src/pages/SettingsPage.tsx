@@ -35,7 +35,7 @@ import { useToast } from '../ui/Toast';
 import type { PageProps } from './HomePage';
 
 /** 25.3: the settings column is centred and never wider than 720. */
-const COLUMN = 720;
+const COLUMN = 1200;
 /** Seven taps on the version line open the hidden Engine Lab (16.6). */
 const LAB_TAPS = 7;
 const LAB_TAP_MS = 1500;

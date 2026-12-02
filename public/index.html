@@ -35,10 +35,13 @@
                 height: 100%;
                 flex: 1;
             }
-            /* Web only: scale the whole UI down ~25% on bigger screens. */
+            /* Web only: scale the whole UI down ~25% on bigger screens, while still
+               filling the viewport (zoom shrinks the painted box). */
             @media (min-width: 600px) {
                 #root {
                     zoom: 0.75;
+                    width: 133.333vw;
+                    height: 133.333vh;
                 }
             }
         </style>

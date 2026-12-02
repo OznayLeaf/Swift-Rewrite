@@ -194,7 +194,7 @@ export function DetailPage({ target }: { target: DetailTarget }) {
         </>
     );
 
-    const bodyWidth = twoColumn ? Math.min(layout.contentWidth - layout.gutter * 2, 1120) : layout.contentWidth;
+    const bodyWidth = twoColumn ? Math.min(layout.contentWidth - layout.gutter * 2, 1600) : layout.contentWidth;
 
     return (
         <Animated.View

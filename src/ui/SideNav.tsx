@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 
-import { NATIVE_DRIVER, glass, palette, scrim, space, weight } from '../theme/tokens';
+import { NATIVE_DRIVER, glass, palette, space, weight } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';
 import type { Layout } from '../theme/layout';
 import type { Tab } from '../app/nav';
@@ -14,9 +13,9 @@ const TABS: readonly { tab: Tab; label: string; glyph: IconName }[] = [
     { tab: 'settings', label: 'Settings', glyph: 'settings' },
 ];
 
-const SLOT = 62;
-const PADDING = 6;
-const BAR_WIDTH = 72;
+const SLOT = 94;
+const PADDING = 8;
+const BAR_WIDTH = 68;
 
 export interface SideNavProps {
     current: Tab;
@@ -61,15 +60,6 @@ export function SideNav({ current, onSelect, layout }: SideNavProps) {
 
     return (
         <>
-            <View pointerEvents="none" style={[styles.fade, { width: 132 + safe.left, height: barHeight + space[6] }]}>
-                <LinearGradient
-                    colors={[scrim.tabFade[0], scrim.tabFade[1], scrim.tabFade[2]]}
-                    locations={[0, 0.58, 1]}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={StyleSheet.absoluteFill}
-                />
-            </View>
             <View
                 testID="side-nav"
                 accessibilityRole="tablist"
@@ -158,7 +148,7 @@ const styles = StyleSheet.create({
     bar: {
         position: 'absolute',
         zIndex: 2,
-        borderRadius: 31,
+        borderRadius: 999,
         backgroundColor: glass.tabBar,
         borderWidth: 1,
         borderColor: glass.tabBarBorder,
