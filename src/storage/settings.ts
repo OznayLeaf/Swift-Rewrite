@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Market } from '../data/tmdb/requests';
+import { useMotionStore } from '../theme/useMotion';
 import { Debouncer, runOnBackground } from './envelope';
 import { kv } from './kv';
 import { bool, int, isRecord, num, text } from '../data/validate';
@@ -105,6 +106,15 @@ export interface SettingsState {
 }
 
 /**
+ * F54: The Animations switch is the one setting every component reads through
+ * `useMotion`, so the store writes it there on every change and on hydration.
+ * Phase 1 shipped the motion store, defaulting to on; this is the wire.
+ */
+function syncMotion(settings: Settings): void {
+    useMotionStore.getState().setAnimations(settings.animations);
+}
+
+/**
  * Writes the current settings when the debounce fires or the app backgrounds.
  * `touched` stops the web hydration from overwriting a change made before
  * IndexedDB finished opening.
@@ -120,7 +130,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
     update: (patch) => {
         touched = true;
-        set({ settings: { ...get().settings, ...patch, version: VERSION } });
+        const settings: Settings = { ...get().settings, ...patch, version: VERSION };
+        set({ settings });
+        syncMotion(settings);
         save.schedule();
     },
 
@@ -134,6 +146,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
     replace: (settings) => {
         touched = true;
         set({ settings: { ...settings, version: VERSION } });
+        syncMotion(settings);
         save.schedule();
     },
 }));
@@ -143,7 +156,9 @@ runOnBackground(persist);
 
 void kv.ready.then(() => {
     if (touched) return;
-    useSettings.setState({ settings: decodeSettings(kv.getString(KEY)) });
+    const settings = decodeSettings(kv.getString(KEY));
+    useSettings.setState({ settings });
+    syncMotion(settings);
 });
 
 export const currentSettings = (): Settings => useSettings.getState().settings;
