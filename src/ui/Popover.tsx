@@ -18,6 +18,8 @@ export interface PopoverProps {
     anchor: AnchorRect;
     width?: number;
     children: ReactNode;
+    /** The card itself, for its width and its bottom edge. */
+    cardTestID?: string;
     testID?: string;
 }
 
@@ -28,7 +30,7 @@ const GAP = 8;
  * devices at expanded and large windows. It flips above the anchor when there is
  * no room below, and a transparent scrim closes it on an outside click.
  */
-export function Popover({ open, onClose, anchor, width = 360, children, testID }: PopoverProps) {
+export function Popover({ open, onClose, anchor, width = 360, children, cardTestID, testID }: PopoverProps) {
     const motion = useMotion();
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [progress] = useState(() => new Animated.Value(0));
@@ -82,6 +84,7 @@ export function Popover({ open, onClose, anchor, width = 360, children, testID }
                     accessibilityRole="button"
                 />
                 <Animated.View
+                    testID={cardTestID}
                     onStartShouldSetResponder={swallow}
                     onLayout={(event) => setMeasured(event.nativeEvent.layout.height)}
                     style={[

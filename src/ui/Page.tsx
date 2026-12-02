@@ -54,10 +54,10 @@ export function PageScroll({ layout, children, testID, onScroll, onContentSizeCh
 }
 
 /** The large title row every page opens with (48 high, 34/700). */
-export function PageTitle({ title, right }: { title: string; right?: ReactNode }) {
+export function PageTitle({ title, right, testID }: { title: string; right?: ReactNode; testID?: string }) {
     return (
         <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={styles.title} numberOfLines={1} testID={testID}>
                 {title}
             </Text>
             {right ? <View style={styles.actions}>{right}</View> : null}

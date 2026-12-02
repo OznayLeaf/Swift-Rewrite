@@ -14,6 +14,8 @@ export interface SheetProps {
     /** Clearance under the sheet's content: tab bar on pages, insets in the player. */
     bottomClearance?: number;
     maxHeight?: number;
+    /** The panel itself, for a measured height or clearance. */
+    panelTestID?: string;
     testID?: string;
 }
 
@@ -27,7 +29,16 @@ const SPRING_CLOSE = { stiffness: 270, damping: 33, mass: 1 };
  * sheet swallows touches on its own padding and gaps, and the scrim behind it
  * closes on a tap.
  */
-export function Sheet({ open, onClose, title, children, bottomClearance, maxHeight, testID }: SheetProps) {
+export function Sheet({
+    open,
+    onClose,
+    title,
+    children,
+    bottomClearance,
+    maxHeight,
+    panelTestID,
+    testID,
+}: SheetProps) {
     const motion = useMotion();
     const insets = useInsets();
     const [progress] = useState(() => new Animated.Value(0));
@@ -90,6 +101,7 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                 />
             </Pressable>
             <Animated.View
+                testID={panelTestID}
                 onStartShouldSetResponder={swallow}
                 style={[
                     styles.sheet,

@@ -59,12 +59,16 @@ export interface NavState {
     detail: DetailTarget | null;
     /** True between Back and unmount, so the page animates out (7.1). */
     detailClosing: boolean;
+    /** The hidden Engine Lab (16.6); it has no URL and sits above Detail. */
+    lab: boolean;
     player: PlayerTarget | null;
     setTab(tab: Tab): void;
     setQuery(query: string): void;
     requestSearchFocus(): void;
     openDetail(target: DetailTarget): void;
     closeDetail(): void;
+    openLab(): void;
+    closeLab(): void;
     openPlayer(target: PlayerTarget, startMs?: number): void;
     closePlayer(): void;
     /** Returns true when the event was consumed (7.1). */
@@ -150,6 +154,7 @@ export const useNav = create<NavState>((set, get) => ({
     searchFocusAt: 0,
     detail: null,
     detailClosing: false,
+    lab: false,
     player: null,
 
     setTab: (tab) => set({ tab }),
@@ -178,6 +183,9 @@ export const useNav = create<NavState>((set, get) => ({
         }, closeDelay());
     },
 
+    openLab: () => set({ lab: true }),
+    closeLab: () => set({ lab: false }),
+
     openPlayer: (player, startMs) =>
         set({
             player: typeof startMs === 'number' ? { ...player, startMs } : player,
@@ -186,6 +194,12 @@ export const useNav = create<NavState>((set, get) => ({
     closePlayer: () => set({ player: null }),
 
     handleBack: () => {
+        // The Lab is the topmost layer above Detail; it closes before either.
+        if (get().lab) {
+            set({ lab: false });
+            return true;
+        }
+
         const playerCloser = topCloser('player');
         if (playerCloser) {
             playerCloser.close();

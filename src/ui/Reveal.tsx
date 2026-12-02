@@ -9,6 +9,7 @@ export interface RevealProps {
     style?: StyleProp<ViewStyle>;
     /** Stagger for a row of cards; 0 for a single item. */
     delayMs?: number;
+    testID?: string;
 }
 
 /**
@@ -16,7 +17,7 @@ export interface RevealProps {
  * `motion.slow`, ease-out, **once**. It never re-arms on a re-render, scroll or a
  * data refresh — the reference app repainted at 60 fps because it did.
  */
-export function Reveal({ children, style, delayMs = 0 }: RevealProps) {
+export function Reveal({ children, style, delayMs = 0, testID }: RevealProps) {
     const motion = useMotion();
     // `useState(() => new Animated.Value(0))`, not `useRef(...).current`: the React
     // Compiler is on (app.config.ts) and reading a ref during render is an error.
@@ -41,6 +42,7 @@ export function Reveal({ children, style, delayMs = 0 }: RevealProps) {
 
     return (
         <Animated.View
+            testID={testID}
             style={[
                 style,
                 {

@@ -16,6 +16,8 @@ export const GLYPHS = {
     chevronLeft: 'M15 4 L7 12 L15 20',
     chevronRight: 'M9 4 L17 12 L9 20',
     close: 'M7 7 L17 17 M17 7 L7 17',
+    // The picked row in a settings or player menu (18).
+    check: 'M5 12.5 L9.6 17 L19 7',
     star: 'M12 2.5 L14.9 9 L22 9.8 L16.7 14.5 L18.2 21.5 L12 18 L5.8 21.5 L7.3 14.5 L2 9.8 L9.1 9 Z',
     eye: 'M12 5 C16.4 5 20.3 8 22 12 C20.3 16 16.4 19 12 19 C7.6 19 3.7 16 2 12 C3.7 8 7.6 5 12 5 Z M12 8.6 a3.4 3.4 0 1 0 0 6.8 a3.4 3.4 0 1 0 0 -6.8 Z',
     filter: 'M4 7 h9 M17 7 h3 M4 17 h4 M12 17 h8 M15 4.5 v5 M8 14.5 v5',

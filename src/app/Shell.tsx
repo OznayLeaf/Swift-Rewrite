@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { EngineLab } from '../engine/lab';
 import { DetailPage } from '../pages/DetailPage';
 import { DiscoverPage } from '../pages/DiscoverPage';
 import { HomePage } from '../pages/HomePage';
@@ -38,6 +39,8 @@ export function Shell() {
     const tab = useNav((state) => state.tab);
     const detail = useNav((state) => state.detail);
     const player = useNav((state) => state.player);
+    const lab = useNav((state) => state.lab);
+    const closeLab = useNav((state) => state.closeLab);
     // 6.5: Home publishes the visible slide's blur; Discover and Settings keep
     // whatever was last shown, and the player hides the layer entirely.
     const backdropUri = useBackdrop((state) => state.uri);
@@ -49,7 +52,7 @@ export function Shell() {
     // setState-in-effect render pass.
     if (!visited[tab]) setVisited({ ...visited, [tab]: true });
 
-    const overlay = detail !== null || player !== null;
+    const overlay = detail !== null || player !== null || lab;
 
     /** A tab click from the sidebar closes the Detail page it was covering (25.2). */
     const selectTab = (next: Tab) => {
@@ -99,7 +102,7 @@ export function Shell() {
             <Backdrop uri={backdropUri} visible={!player} />
 
             {!layout.isCompact && !player ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
-            {layout.isCompact && !detail && !player ? (
+            {layout.isCompact && !detail && !player && !lab ? (
                 <TabBar current={tab} onSelect={selectTab} layout={layout} />
             ) : null}
 
@@ -136,6 +139,16 @@ export function Shell() {
                     >
                         <ErrorBoundary label="detail">
                             <DetailPage key={`${detail.kind}:${detail.id}`} target={detail} />
+                        </ErrorBoundary>
+                    </View>
+                ) : null}
+
+                {lab ? (
+                    // The hidden Engine Lab (16.6) sits above Detail; it has no
+                    // URL, and Back closes it before anything underneath.
+                    <View style={styles.labLayer}>
+                        <ErrorBoundary label="lab">
+                            <EngineLab layout={layout} onClose={closeLab} />
                         </ErrorBoundary>
                     </View>
                 ) : null}
@@ -210,6 +223,7 @@ const styles = StyleSheet.create({
     page: { zIndex: 1 },
     hidden: { display: 'none' },
     detailLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3 },
+    labLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 4 },
     player: { backgroundColor: '#000000', zIndex: 5 },
     stubRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], height: 48 },
     stubTitle: { color: palette.textPrimary, fontSize: font.title, fontWeight: weight.bold },
