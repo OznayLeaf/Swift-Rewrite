@@ -11,10 +11,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/OznayLeaf/swift-rewrite">GitHub</a> ·
   <a href="./architecture.md">Architecture</a> ·
   <a href="./NOTES.md">Notes &amp; decisions</a> ·
-  <a href="../../issues">Issues</a> ·
-  <a href="../../releases">Releases</a>
+  <a href="https://github.com/OznayLeaf/swift-rewrite/issues">Issues</a> ·
+  <a href="https://github.com/OznayLeaf/swift-rewrite/releases">Releases</a>
 </p>
 
 ## Overview
