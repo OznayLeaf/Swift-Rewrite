@@ -7,12 +7,12 @@ import { isReleased, key, type MediaKind, type Title } from './models';
  * so paging never reshuffles the screen.
  */
 
-export const VOTE_PRIOR = 250; // votes at which a title's own average counts as much as the catalogue mean
-export const MEAN_RATING = 6.8;
-export const GENRE_CAP = 2;
+const VOTE_PRIOR = 250; // votes at which a title's own average counts as much as the catalogue mean
+const MEAN_RATING = 6.8;
+const GENRE_CAP = 2;
 export const HOME_MARKET_BONUS = 0.02; // an edge for the leading market, worth less than half a rating point
 export const TRENDING_BONUS = 0.03;
-export const ANIMATION_GENRE = 16;
+const ANIMATION_GENRE = 16;
 
 export interface Weights {
     quality: number;

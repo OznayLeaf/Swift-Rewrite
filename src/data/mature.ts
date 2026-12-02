@@ -15,13 +15,13 @@ import { isRecord } from './validate';
  * instead. Nothing throws, nothing shows an error, and the setting is untouched.
  */
 
-export const ENDPOINT = 'https://api.graphql.imdb.com/';
-export const NONE = 0;
-export const MILD = 1;
-export const MODERATE = 2;
-export const SEVERE = 3;
+const ENDPOINT = 'https://api.graphql.imdb.com/';
+const NONE = 0;
+const MILD = 1;
+const MODERATE = 2;
+const SEVERE = 3;
 export const BATCH = 24; // titles per GraphQL request; IMDb truncates huge documents
-export const CONCURRENCY = 24; // parallel external_ids lookups
+const CONCURRENCY = 24; // parallel external_ids lookups
 
 export const blocks = (severity: number): boolean => severity >= MODERATE;
 
