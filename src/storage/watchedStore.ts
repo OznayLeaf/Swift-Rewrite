@@ -1,7 +1,7 @@
 import type { MediaKind, WatchedEntry } from '../data/models';
 import { EnvelopeStore } from './envelope';
 import { kv } from './kv';
-import { int, isRecord, mediaKind, num, optionalInt, text } from '../data/validate';
+import { int, isRecord, mediaKind, num, text } from '../data/validate';
 import { bumpWatched } from './revisions';
 
 /**
@@ -25,8 +25,8 @@ export function coerceWatched(value: unknown): WatchedEntry | null {
         kind,
         name,
         posterPath: text(value.posterPath),
-        season: optionalInt(value.season),
-        episode: optionalInt(value.episode),
+        season: int(value.season) ?? undefined,
+        episode: int(value.episode) ?? undefined,
         watchedAt,
     };
 }

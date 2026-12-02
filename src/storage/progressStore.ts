@@ -1,7 +1,7 @@
 import type { MediaKind, ProgressEntry } from '../data/models';
 import { EnvelopeStore } from './envelope';
 import { kv } from './kv';
-import { int, isRecord, mediaKind, num, optionalInt, optionalText, text } from '../data/validate';
+import { int, isRecord, mediaKind, num, text } from '../data/validate';
 import { bumpProgress } from './revisions';
 
 /**
@@ -28,9 +28,9 @@ export function coerceProgress(value: unknown): ProgressEntry | null {
         kind,
         name,
         posterPath: text(value.posterPath),
-        season: optionalInt(value.season),
-        episode: optionalInt(value.episode),
-        episodeName: optionalText(value.episodeName),
+        season: int(value.season) ?? undefined,
+        episode: int(value.episode) ?? undefined,
+        episodeName: text(value.episodeName) ?? undefined,
         positionMs,
         durationMs,
         updatedAt,

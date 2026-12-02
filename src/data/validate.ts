@@ -19,7 +19,3 @@ export const bool = (value: unknown): boolean | null => (typeof value === 'boole
 
 export const mediaKind = (value: unknown): MediaKind | null => (value === 'movie' || value === 'tv' ? value : null);
 
-/** Optional field: `undefined` when absent, `null` only when present and unusable. */
-export const optionalText = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
-
-export const optionalInt = (value: unknown): number | undefined => int(value) ?? undefined;

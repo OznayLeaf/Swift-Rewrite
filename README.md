@@ -117,8 +117,6 @@ npm run check:bundles     # release bundles must not contain the dev screens or 
 npm run matrix:all        # node + web + android + streams + browser + allowlist
 npm run format            # prettier --write; format:check for the gate
 npm run doctor            # npx expo-doctor
-node scripts/android-matrix.mjs   # read the device spike out of logcat -> matrix.android.json
-node scripts/android-playback.mjs # read the playback spike out of logcat -> playback-android.json
 ```
 
 `npm run core` vendors CinePro at the pinned commit into `core/.vendor/`
@@ -137,10 +135,9 @@ src/app/                  App, Shell, nav store, URL mapping, Back handling, Err
 src/pages/                Home, Discover and Settings (headers only until Phases 3-6)
 src/theme/                tokens, layout/useLayout/useInputMode, motion
 src/ui/                   icons, Backdrop, TabBar, SideNav, Sheet, Popover, Pill, RoundButton,
-                          Toast, Reveal, Spinner, page frame
+                          Toast, Reveal, page frame
 src/platform/             insets and orientation adapters (native + web)
-src/dev/                  Phase 0 diagnostic screens (unreachable; never in a release bundle)
-src/engine/               validator, playback selection, spike runner
+src/engine/               validator, engine status, Engine Lab
 src/player/               HLS engine choice, web HLS loader, web player + generated allowlist
 public/                   web shell: index.html, manifest, icons (copied into dist/)
 core/build.mjs            vendor -> audit -> shim -> bundle
