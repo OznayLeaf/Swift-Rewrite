@@ -35,7 +35,7 @@ import { useToast } from '../ui/Toast';
 import type { PageProps } from './HomePage';
 
 /** 25.3: the settings column is centred and never wider than 720. */
-const COLUMN = 1200;
+const COLUMN = 720;
 /** Seven taps on the version line open the hidden Engine Lab (16.6). */
 const LAB_TAPS = 7;
 const LAB_TAP_MS = 1500;
@@ -66,7 +66,7 @@ const PERSISTENCE_NOTE =
  * status rows report the engine and the app's version, and the web adds the
  * honest persistence note and the diagnostics copy.
  */
-export const SettingsPage = memo(function SettingsPage({ layout }: PageProps) {
+export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: PageProps) {
     const settings = useSettings((state) => state.settings);
     const update = useSettings((state) => state.update);
     const updateRecommendation = useSettings((state) => state.updateRecommendation);
@@ -77,6 +77,10 @@ export const SettingsPage = memo(function SettingsPage({ layout }: PageProps) {
     const [picker, setPicker] = useState<PickerKind | null>(null);
     const [anchor, setAnchor] = useState<AnchorRect | null>(null);
     const taps = useRef<number[]>([]);
+
+    // A tab switch leaves this page mounted-but-hidden (7.2). An open picker
+    // must not survive as an invisible closer that swallows Back on another tab.
+    if (picker !== null && !isFocused) setPicker(null);
 
     const column = Math.min(COLUMN, Math.max(0, layout.contentWidth - 2 * layout.gutter));
     const popover = layout.inputMode === 'mouse' && (layout.bp === 'expanded' || layout.bp === 'large');

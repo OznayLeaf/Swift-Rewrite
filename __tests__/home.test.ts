@@ -13,7 +13,7 @@ import {
     shelfPosters,
     shelfTitles,
 } from '../src/home/feeds';
-import { cachedShelf, loadHero, loadShelf, type HomeRequest } from '../src/home/homeData';
+import { cachedPools, cachedShelf, loadHero, loadShelf, type HomeRequest } from '../src/home/homeData';
 import { HomeLoader, type HomeSnapshot } from '../src/home/HomeLoader';
 
 function title(id: number, kind: 'movie' | 'tv', overrides: Partial<Title> = {}): Title {
@@ -300,6 +300,16 @@ describe('cached first paint', () => {
 
     it('is null when nothing is cached', () => {
         expect(cachedShelf({ client: fakeClient(), mature: NO_FILTER }, 'movie', request())).toBeNull();
+    });
+
+    it('keeps an uncached first market in place instead of awarding its bonus to the second', () => {
+        const client = fakeClient({
+            listCached: (listRequest) => (listRequest.params.region === 'GB' ? page([title(5, 'movie')]) : null),
+        });
+        const cached = cachedPools({ client, mature: NO_FILTER }, 'movie', request({ regions: ['US', 'GB'] }));
+        expect(cached?.pools).toHaveLength(2);
+        expect(cached?.pools[0]).toEqual([]);
+        expect(cached?.pools[1]?.map((item) => item.id)).toEqual([5]);
     });
 });
 

@@ -22,6 +22,8 @@ const MODERATE = 2;
 const SEVERE = 3;
 export const BATCH = 24; // titles per GraphQL request; IMDb truncates huge documents
 const CONCURRENCY = 24; // parallel external_ids lookups
+/** A lookup that never answers must not hold the shelf's loading state open. */
+const LOOKUP_TIMEOUT_MS = 6000;
 
 export const blocks = (severity: number): boolean => severity >= MODERATE;
 
@@ -90,15 +92,20 @@ export function createMatureFilter(overrides: Partial<MatureFilterDeps> = {}): M
     let degraded = false;
 
     async function ask(batch: readonly string[]): Promise<BatchAnswer> {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
         let response: Response;
         try {
             response = await deps.fetch(ENDPOINT, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json', 'x-imdb-client-name': 'imdb-web-next' },
                 body: JSON.stringify({ query: queryFor(batch) }),
+                signal: controller.signal,
             });
         } catch {
             return null;
+        } finally {
+            clearTimeout(timer);
         }
         if (!response.ok) return null;
         let payload: unknown;
@@ -107,6 +114,9 @@ export function createMatureFilter(overrides: Partial<MatureFilterDeps> = {}): M
         } catch {
             return null;
         }
+        // A GraphQL error is not "asked and unrated": recording it would keep
+        // mature titles visible behind a false three-day cache entry.
+        if (isRecord(payload) && Array.isArray(payload.errors) && payload.errors.length > 0) return null;
         const data = isRecord(payload) ? payload.data : null;
         const ratings: Record<string, number | null> = {};
         batch.forEach((imdbId, index) => {

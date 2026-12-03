@@ -206,18 +206,6 @@ function firstFailure(results: readonly PromiseSettledResult<unknown>[]): string
     return null;
 }
 
-function keepUnique(titles: readonly Title[], shown: ReadonlySet<string>): Title[] {
-    const seen = new Set(shown);
-    const kept: Title[] = [];
-    for (const title of titles) {
-        const identity = `${title.kind}:${title.id}`;
-        if (seen.has(identity)) continue;
-        seen.add(identity);
-        kept.push(title);
-    }
-    return kept;
-}
-
 async function matureKept(deps: DiscoverDeps, request: DiscoverRequest, titles: readonly Title[]): Promise<Title[]> {
     if (!request.blockMature) return [...titles];
     try {
@@ -354,5 +342,3 @@ export async function loadDiscoverPage(
     if (activeFilters(request.filters)) return filteredPage(deps, request, page);
     return defaultPage(deps, request, page);
 }
-
-export { keepUnique };

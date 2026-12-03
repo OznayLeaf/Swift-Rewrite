@@ -172,7 +172,12 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
                 }}
             >
                 {wide ? (
-                    <View style={{ width: slideWidth, height }}>{current ? card(current, index) : null}</View>
+                    <View
+                        key={current ? `${current.kind}-${current.id}-${count}` : 'empty'}
+                        style={{ width: slideWidth, height }}
+                    >
+                        {current ? card(current, index) : null}
+                    </View>
                 ) : (
                     <Animated.View
                         style={{
@@ -190,7 +195,7 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
                     >
                         {slides.map((slide, slideIndex) => (
                             <View
-                                key={`${slide.kind}-${slide.id}`}
+                                key={`${slide.kind}-${slide.id}-${count}`}
                                 style={{
                                     position: 'absolute',
                                     top: 0,

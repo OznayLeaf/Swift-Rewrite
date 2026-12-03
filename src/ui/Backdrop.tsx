@@ -46,9 +46,17 @@ export function Backdrop({ uri, visible = true }: BackdropProps) {
             setPrevious(null);
             return;
         }
-        Animated.timing(fade, { toValue: 0, duration, useNativeDriver: NATIVE_DRIVER }).start(({ finished }) => {
+        const animation = Animated.timing(fade, {
+            toValue: 0,
+            duration,
+            useNativeDriver: NATIVE_DRIVER,
+        });
+        animation.start(({ finished }) => {
             if (finished) setPrevious(null);
         });
+        // A second artwork change before this dissolve ends must stop the old
+        // fade; otherwise its completion would clear the new outgoing layer.
+        return () => animation.stop();
     }, [uri, fade, motion.slow]);
 
     if (!visible) return null;

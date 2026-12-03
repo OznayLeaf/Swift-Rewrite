@@ -136,6 +136,37 @@ describe('runtime cancellation', () => {
         controller.abort();
         await expect(promise).rejects.toThrow();
     });
+
+    it('does not cancel a shared request when one caller leaves', async () => {
+        const controller = new AbortController();
+        const first = resolve({ kind: 'movie', id: 550 }, { signal: controller.signal });
+        const second = resolve({ kind: 'movie', id: 550 });
+        controller.abort();
+        await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+        await expect(second).resolves.toMatchObject({ sources: expect.any(Array) });
+        expect((await second).sources.length).toBeGreaterThan(0);
+    });
+});
+
+describe('runtime empty answers', () => {
+    beforeEach(() => clearEngineCache());
+
+    it('does not cache an empty answer, so Retry runs the providers again', async () => {
+        const empty = { sources: [], subtitles: [], diagnostics: [] };
+        const p1 = mockProviders[0] as { getMovieSources: jest.Mock };
+        const p2 = mockProviders[1] as { getMovieSources: jest.Mock };
+        p1.getMovieSources.mockResolvedValueOnce(empty);
+        p2.getMovieSources.mockResolvedValueOnce(empty);
+        const callsBefore = p1.getMovieSources.mock.calls.length;
+
+        const failed = await resolve({ kind: 'movie', id: 550 });
+        expect(failed.sources).toEqual([]);
+        expect(p1.getMovieSources.mock.calls.length).toBe(callsBefore + 1);
+
+        const retried = await resolve({ kind: 'movie', id: 550 });
+        expect(retried.sources.length).toBeGreaterThan(0);
+        expect(p1.getMovieSources.mock.calls.length).toBe(callsBefore + 2);
+    });
 });
 
 describe('runtime first-batch', () => {

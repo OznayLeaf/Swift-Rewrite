@@ -1,4 +1,4 @@
-import type { MediaKind } from '../data/models';
+import type { MediaKind } from './models';
 
 /** Small readers that turn `unknown` JSON into typed fields, rejecting the rest. */
 

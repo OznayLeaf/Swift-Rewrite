@@ -32,14 +32,24 @@ export function Toast({ insetLeft = 0 }: { insetLeft?: number }) {
     useEffect(() => {
         if (!message) return;
         opacity.setValue(1);
+        let fade: Animated.CompositeAnimation | null = null;
         const hide = setTimeout(() => {
-            Animated.timing(opacity, { toValue: 0, duration: FADE_MS, useNativeDriver: NATIVE_DRIVER }).start(
-                ({ finished }) => {
-                    if (finished) clear();
-                },
-            );
+            fade = Animated.timing(opacity, {
+                toValue: 0,
+                duration: FADE_MS,
+                useNativeDriver: NATIVE_DRIVER,
+            });
+            fade.start(({ finished }) => {
+                // A second toast may have replaced this one during the 400 ms
+                // fade; the old fade must not clear the new message.
+                if (finished && useToast.getState().id === id) clear();
+            });
         }, VISIBLE_MS);
-        return () => clearTimeout(hide);
+        return () => {
+            clearTimeout(hide);
+            fade?.stop();
+            opacity.stopAnimation();
+        };
     }, [id, message, opacity, clear]);
 
     if (!message) return null;

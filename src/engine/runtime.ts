@@ -53,6 +53,8 @@ const PROVIDER_TIMEOUT_MS = Platform.OS === 'web' ? 6000 : 8000;
 const GLOBAL_BUDGET_MS = 15000;
 const FIRST_BATCH_GRACE_MS = 700;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+/** Keep the resolved-media cache small: one entry per title viewed lately. */
+const CACHE_LIMIT = 24;
 const CONCURRENCY = 12;
 const CIRCUIT_BREAK_AFTER = 3;
 const CIRCUIT_BREAK_MS = 5 * 60 * 1000;
@@ -68,7 +70,19 @@ interface CacheEntry {
     result: ResolvedMedia;
 }
 const cache = new Map<string, CacheEntry>();
-const inflight = new Map<string, Promise<ResolvedMedia>>();
+
+/**
+ * A request several callers are waiting on. The controller is internal: one
+ * caller cancelling only stops waiting, and the provider fan-out is aborted when
+ * the last caller has gone, so a cancelled player cannot reject a prefetch that
+ * still wants the same title.
+ */
+interface SharedRequest {
+    controller: AbortController;
+    consumers: number;
+    promise: Promise<ResolvedMedia>;
+}
+const inflight = new Map<string, SharedRequest>();
 
 let coreModule: CoreModule | null = null;
 let corePromise: Promise<CoreModule> | null = null;
@@ -97,6 +111,12 @@ function cacheKey(target: ResolveTarget): string {
     return `${target.kind}:${target.id}:${target.season ?? 0}:${target.episode ?? 0}`;
 }
 
+function abortError(): Error {
+    const error = new Error('The request was cancelled');
+    error.name = 'AbortError';
+    return error;
+}
+
 async function ensureCore(): Promise<CoreModule> {
     if (coreModule) return coreModule;
     if (corePromise) return corePromise;
@@ -109,7 +129,12 @@ async function ensureCore(): Promise<CoreModule> {
         const mod = require('../../core/out/swift-core') as CoreModule;
         coreModule = mod;
         return mod;
-    })();
+    })().catch((error: unknown) => {
+        // A failed load must be retryable: leaving the rejected promise cached
+        // made every later resolve fail without trying again.
+        corePromise = null;
+        throw error;
+    });
     return corePromise;
 }
 
@@ -136,13 +161,60 @@ function recordFailure(id: string): void {
     circuits.set(id, state);
 }
 
-function linkAbort(parent?: AbortSignal): { signal: AbortSignal; abort: () => void } {
-    const controller = new AbortController();
-    if (parent) {
-        if (parent.aborted) controller.abort(parent.reason);
-        else parent.addEventListener('abort', () => controller.abort(parent.reason), { once: true });
+/** Drops expired bodies and keeps the cache under its limit (oldest first). */
+function pruneCache(now: number): void {
+    for (const [key, entry] of cache) {
+        if (now - entry.at >= CACHE_TTL_MS) cache.delete(key);
     }
-    return { signal: controller.signal, abort: () => controller.abort() };
+    while (cache.size >= CACHE_LIMIT) {
+        let oldestKey: string | null = null;
+        let oldestAt = Number.POSITIVE_INFINITY;
+        for (const [key, entry] of cache) {
+            if (entry.at < oldestAt) {
+                oldestAt = entry.at;
+                oldestKey = key;
+            }
+        }
+        if (oldestKey === null) return;
+        cache.delete(oldestKey);
+    }
+}
+
+/**
+ * Waits for a shared request without letting this caller's abort stop it.
+ * When the last waiter leaves, the shared controller aborts the provider calls.
+ */
+function waitFor(shared: SharedRequest, signal?: AbortSignal): Promise<ResolvedMedia> {
+    shared.consumers += 1;
+    return new Promise<ResolvedMedia>((resolve, reject) => {
+        let settled = false;
+        const finish = (): boolean => {
+            if (settled) return false;
+            settled = true;
+            signal?.removeEventListener('abort', onAbort);
+            shared.consumers -= 1;
+            return true;
+        };
+        const onAbort = () => {
+            if (!finish()) return;
+            if (shared.consumers <= 0) shared.controller.abort();
+            reject(abortError());
+        };
+
+        if (signal?.aborted) {
+            onAbort();
+            return;
+        }
+        signal?.addEventListener('abort', onAbort, { once: true });
+        shared.promise.then(
+            (result) => {
+                if (finish()) resolve(result);
+            },
+            (error: unknown) => {
+                if (finish()) reject(error);
+            },
+        );
+    });
 }
 
 function normalizeProviderSources(
@@ -194,162 +266,198 @@ function normalizeProviderSources(
     return { sources: collected, subtitles };
 }
 
-export async function resolve(target: ResolveTarget, options: ResolveOptions = {}): Promise<ResolvedMedia> {
+/** The provider fan-out and normalisation for one title. */
+async function runResolve(target: ResolveTarget, options: ResolveOptions, signal: AbortSignal): Promise<ResolvedMedia> {
     const key = cacheKey(target);
-    const cached = cache.get(key);
-    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-        return cached.result;
+    const core = await ensureCore();
+    core.clearHeaderRegistry();
+    const platform = enginePlatform();
+    const allowed = new Set(allowedProviderIds(platform));
+    const startedAt = Date.now();
+
+    let detail: Awaited<ReturnType<typeof tmdb.detail>> | null = null;
+    try {
+        detail = await tmdb.detail(target.kind, target.id);
+    } catch {
+        detail = null;
     }
-    const existing = inflight.get(key);
-    if (existing) return existing;
+    const mediaType: 'movies' | 'tv' = target.kind === 'movie' ? 'movies' : 'tv';
+    const media: CoreMedia = {
+        type: target.kind === 'movie' ? 'movie' : 'tv',
+        tmdbId: String(target.id),
+        releaseYear: detail?.title?.year ? String(detail.title.year) : '',
+        imdbId: detail?.imdbId ?? '',
+        title: detail?.title?.name ?? target.title ?? '',
+    };
+    if (typeof target.season === 'number') media.s = target.season;
+    if (typeof target.episode === 'number') media.e = target.episode;
 
-    const promise = (async () => {
-        const core = await ensureCore();
-        core.clearHeaderRegistry();
-        const platform = enginePlatform();
-        const allowed = new Set(allowedProviderIds(platform));
-        const { signal: linkedSignal, abort } = linkAbort(options.signal);
-        const startedAt = Date.now();
+    const allSources: StreamSource[] = [];
+    const allSubtitles: SubtitleTrack[] = [];
+    const seenSubs = new Set<string>();
 
-        let detail: Awaited<ReturnType<typeof tmdb.detail>> | null = null;
+    let firstArrival = 0;
+    let firstBatchEmitted = false;
+    const emitFirstBatch = (final: boolean) => {
+        if (!options.onBatch) return;
+        const suitable = allSources.filter((source) => isSuitable(source, platform));
+        const ranked = [...suitable].sort((a, b) => scoreSource(b) - scoreSource(a));
+        options.onBatch({ sources: ranked, subtitles: allSubtitles, final });
+        firstBatchEmitted = true;
+    };
+
+    const runProvider = async (Ctor: new () => CoreProvider) => {
+        let provider: CoreProvider;
         try {
-            detail = await tmdb.detail(target.kind, target.id);
+            provider = new Ctor();
         } catch {
-            detail = null;
+            return;
         }
-        const mediaType: 'movies' | 'tv' = target.kind === 'movie' ? 'movies' : 'tv';
-        const media: CoreMedia = {
-            type: target.kind === 'movie' ? 'movie' : 'tv',
-            tmdbId: String(target.id),
-            releaseYear: detail?.title?.year ? String(detail.title.year) : '',
-            imdbId: detail?.imdbId ?? '',
-            title: detail?.title?.name ?? target.title ?? '',
-        };
-        if (typeof target.season === 'number') media.s = target.season;
-        if (typeof target.episode === 'number') media.e = target.episode;
+        if (!provider.enabled) return;
+        if (!provider.capabilities.supportedContentTypes.includes(mediaType)) return;
+        if (!allowed.has(provider.id)) return;
+        if (isCircuitBroken(provider.id)) return;
+        if (signal.aborted || Date.now() - startedAt > GLOBAL_BUDGET_MS) return;
 
-        const allSources: StreamSource[] = [];
-        const allSubtitles: SubtitleTrack[] = [];
-        const seenSubs = new Set<string>();
+        const controller = new AbortController();
+        // A property, not a local, so TypeScript does not narrow it to `null`
+        // because the assignment happens inside the promise executor.
+        const abortCleanup: { stop: (() => void) | null } = { stop: null };
+        const aborted = new Promise<never>((_, reject) => {
+            let done = false;
+            const fail = () => {
+                if (done) return;
+                done = true;
+                controller.signal.removeEventListener('abort', fail);
+                reject(abortError());
+            };
+            abortCleanup.stop = () => {
+                done = true;
+                controller.signal.removeEventListener('abort', fail);
+            };
+            if (controller.signal.aborted) fail();
+            else controller.signal.addEventListener('abort', fail, { once: true });
+        });
+        const onParentAbort = () => controller.abort();
+        signal.addEventListener('abort', onParentAbort, { once: true });
+        const timeoutTimer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
 
-        let firstArrival = 0;
-        let firstBatchEmitted = false;
-        const emitFirstBatch = (final: boolean) => {
-            if (!options.onBatch) return;
-            const suitable = allSources.filter((source) => isSuitable(source, platform));
-            const ranked = [...suitable].sort((a, b) => scoreSource(b) - scoreSource(a));
-            options.onBatch({ sources: ranked, subtitles: allSubtitles, final });
-            firstBatchEmitted = true;
-        };
-
-        const runProvider = async (Ctor: new () => CoreProvider) => {
-            let provider: CoreProvider;
-            try {
-                provider = new Ctor();
-            } catch {
-                return;
+        try {
+            const call =
+                media.type === 'movie'
+                    ? provider.getMovieSources(media)
+                    : provider.getTVSources(media, target.season, target.episode);
+            const result = (await Promise.race([call, aborted])) as CoreResult;
+            const { sources, subtitles } = normalizeProviderSources(core, provider, result);
+            const suitable = sources.filter((source) => isSuitable(source, platform));
+            allSources.push(...suitable);
+            for (const sub of subtitles) {
+                if (seenSubs.has(sub.url)) continue;
+                seenSubs.add(sub.url);
+                allSubtitles.push(sub);
             }
-            if (!provider.enabled) return;
-            if (!provider.capabilities.supportedContentTypes.includes(mediaType)) return;
-            if (!allowed.has(provider.id)) return;
-            if (isCircuitBroken(provider.id)) return;
+            recordSuccess(provider.id);
+
+            if (!firstBatchEmitted) {
+                const now = Date.now();
+                if (firstArrival === 0) firstArrival = now;
+                const hasHighQuality = suitable.some((source) => {
+                    const height = Number(source.quality.match(/\d{3,4}/)?.[0] ?? 0);
+                    return height >= 720;
+                });
+                if (hasHighQuality || now - firstArrival >= FIRST_BATCH_GRACE_MS) {
+                    emitFirstBatch(false);
+                }
+            }
+        } catch {
+            // An abort is this caller's decision, not a provider failure.
+            if (!signal.aborted) recordFailure(provider.id);
+        } finally {
+            clearTimeout(timeoutTimer);
+            signal.removeEventListener('abort', onParentAbort);
+            abortCleanup.stop?.();
+            controller.abort();
+        }
+    };
+
+    const ctors = core.providerClasses;
+    const queue = [...ctors];
+    const workers: Promise<void>[] = [];
+    const runNext = async () => {
+        while (queue.length > 0 && !signal.aborted) {
             if (Date.now() - startedAt > GLOBAL_BUDGET_MS) return;
-
-            const controller = new AbortController();
-            linkedSignal.addEventListener('abort', () => controller.abort(), { once: true });
-            const timeoutTimer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
-
-            try {
-                const call =
-                    media.type === 'movie'
-                        ? provider.getMovieSources(media)
-                        : provider.getTVSources(media, target.season, target.episode);
-                const result = await Promise.race([
-                    call,
-                    new Promise<never>((_, reject) => {
-                        controller.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
-                    }),
-                ]);
-                clearTimeout(timeoutTimer);
-                const { sources, subtitles } = normalizeProviderSources(core, provider, result as CoreResult);
-                const suitable = sources.filter((s) => isSuitable(s, platform));
-                allSources.push(...suitable);
-                for (const sub of subtitles) {
-                    if (seenSubs.has(sub.url)) continue;
-                    seenSubs.add(sub.url);
-                    allSubtitles.push(sub);
-                }
-                recordSuccess(provider.id);
-
-                if (!firstBatchEmitted) {
-                    const now = Date.now();
-                    if (firstArrival === 0) firstArrival = now;
-                    const hasHighQuality = suitable.some((s) => {
-                        const h = Number(s.quality.match(/\d{3,4}/)?.[0] ?? 0);
-                        return h >= 720;
-                    });
-                    if (hasHighQuality || now - firstArrival >= FIRST_BATCH_GRACE_MS) {
-                        emitFirstBatch(false);
-                    }
-                }
-            } catch {
-                clearTimeout(timeoutTimer);
-                if (!linkedSignal.aborted) recordFailure(provider.id);
-            }
-        };
-
-        const ctors = core.providerClasses;
-        const queue = [...ctors];
-        const workers: Promise<void>[] = [];
-        const runNext = async () => {
-            while (queue.length > 0 && !linkedSignal.aborted) {
-                if (Date.now() - startedAt > GLOBAL_BUDGET_MS) return;
-                const Ctor = queue.shift();
-                if (!Ctor) return;
-                await runProvider(Ctor);
-            }
-        };
-        for (let i = 0; i < Math.min(CONCURRENCY, ctors.length); i++) {
-            workers.push(runNext());
+            const Ctor = queue.shift();
+            if (!Ctor) return;
+            await runProvider(Ctor);
         }
-        await Promise.all(workers);
+    };
+    for (let index = 0; index < Math.min(CONCURRENCY, ctors.length); index += 1) {
+        workers.push(runNext());
+    }
+    await Promise.all(workers);
 
-        if (linkedSignal.aborted) {
-            inflight.delete(key);
-            abort();
-            throw new Error('aborted');
+    if (signal.aborted) throw abortError();
+
+    const unique = new Map<string, StreamSource>();
+    for (const source of allSources) {
+        const identity = dedupeKey(source.url);
+        const existing = unique.get(identity);
+        if (!existing || scoreSource(source) > scoreSource(existing)) {
+            unique.set(identity, source);
         }
+    }
+    const finalSources = [...unique.values()].sort((a, b) => scoreSource(b) - scoreSource(a));
+    const result: ResolvedMedia = {
+        sources: finalSources,
+        subtitles: allSubtitles,
+        originalLanguage: detail?.title?.originalLanguage ?? '',
+    };
 
-        const unique = new Map<string, StreamSource>();
-        for (const source of allSources) {
-            const k = dedupeKey(source.url);
-            const existing = unique.get(k);
-            if (!existing || scoreSource(source) > scoreSource(existing)) {
-                unique.set(k, source);
-            }
-        }
-        const finalSources = [...unique.values()].sort((a, b) => scoreSource(b) - scoreSource(a));
-        const result: ResolvedMedia = {
-            sources: finalSources,
-            subtitles: allSubtitles,
-            originalLanguage: detail?.title?.originalLanguage ?? '',
-        };
-
-        if (!firstBatchEmitted) {
-            emitFirstBatch(true);
-        } else if (options.onBatch) {
-            options.onBatch({ sources: finalSources, subtitles: allSubtitles, final: true });
-        }
-
+    // An empty answer is a failure, not a success: caching it for ten minutes
+    // made Retry a no-op after a transient provider outage.
+    if (finalSources.length > 0) {
+        cache.delete(key);
         cache.set(key, { at: Date.now(), result });
-        inflight.delete(key);
-        abort();
-        return result;
-    })();
+        pruneCache(Date.now());
+    }
 
-    inflight.set(key, promise);
-    promise.catch(() => inflight.delete(key));
-    return promise;
+    if (!firstBatchEmitted) {
+        emitFirstBatch(true);
+    } else if (options.onBatch) {
+        options.onBatch({ sources: finalSources, subtitles: allSubtitles, final: true });
+    }
+
+    return result;
+}
+
+export function resolve(target: ResolveTarget, options: ResolveOptions = {}): Promise<ResolvedMedia> {
+    if (options.signal?.aborted) return Promise.reject(abortError());
+
+    const key = cacheKey(target);
+    const now = Date.now();
+    const cached = cache.get(key);
+    if (cached && now - cached.at < CACHE_TTL_MS) return Promise.resolve(cached.result);
+
+    pruneCache(now);
+
+    // A caller that needs live batches cannot share the first caller's options,
+    // so it gets its own run; the other callers share one no-batch request.
+    const shared = options.onBatch === undefined ? inflight.get(key) : undefined;
+    if (shared && !shared.controller.signal.aborted) return waitFor(shared, options.signal);
+    if (shared) inflight.delete(key);
+
+    const controller = new AbortController();
+    const created: SharedRequest = {
+        controller,
+        consumers: 0,
+        promise: Promise.resolve(undefined as unknown as ResolvedMedia),
+    };
+    created.promise = runResolve(target, options, controller.signal).finally(() => {
+        if (inflight.get(key) === created) inflight.delete(key);
+    });
+    if (options.onBatch === undefined) inflight.set(key, created);
+
+    return waitFor(created, options.signal);
 }
 
 export function clearEngineCache(): void {

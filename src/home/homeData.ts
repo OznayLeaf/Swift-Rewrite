@@ -130,19 +130,23 @@ export function cachedShelf(deps: HomeDeps, kind: 'movie' | 'tv', request: HomeR
 }
 
 export function cachedHero(deps: HomeDeps, request: HomeRequest): Title[] | null {
-    const moviePools: Title[][] = [];
-    const showPools: Title[][] = [];
+    // Keep one slot per market, even when only a later market is cached: pushing
+    // only the hits would give the second market the first market's priority and
+    // paint a different banner before the network answer arrives with the same
+    // bodies. The network path already keeps its pools aligned.
+    const movies: Title[][] = request.regions.map(() => []);
+    const shows: Title[][] = request.regions.map(() => []);
     let found = false;
-    request.regions.forEach((region) => {
+    request.regions.forEach((region, market) => {
         for (const kind of KINDS) {
             const page = deps.client.listCached(heroRequest(kind, region, request.cfg.minRating, request.today), 1);
             if (!page) continue;
             found = true;
-            (kind === 'movie' ? moviePools : showPools).push(page.titles);
+            (kind === 'movie' ? movies : shows)[market] = page.titles;
         }
     });
     if (!found) return null;
-    return heroSlides(moviePools, showPools, request.cfg, request.ctx);
+    return heroSlides(movies, shows, request.cfg, request.ctx);
 }
 
 /** The cached pools, for the mature filter's second pass before the network lands. */
@@ -151,12 +155,18 @@ export function cachedPools(
     kind: 'movie' | 'tv',
     request: HomeRequest,
 ): { pools: Title[][]; hot: Title[] } | null {
-    const pools: Title[][] = [];
-    for (const region of request.regions) {
+    // One slot per market: `shelfTitles` gives the *first* market the small
+    // priority bonus, so compacting away an uncached first market would award it
+    // to the second and reorder the cached first paint.
+    const pools: Title[][] = request.regions.map(() => []);
+    let found = false;
+    request.regions.forEach((region, market) => {
         const page = deps.client.listCached(regionalPopular(kind, region, request.cfg.minRating, request.today), 1);
-        if (page) pools.push(page.titles);
-    }
+        if (!page) return;
+        found = true;
+        pools[market] = page.titles;
+    });
     const hot = deps.client.listCached(trending(kind), 1);
-    if (pools.length === 0 && !hot) return null;
+    if (!found && !hot) return null;
     return { pools, hot: hot?.titles ?? [] };
 }

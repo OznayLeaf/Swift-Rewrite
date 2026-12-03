@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Layout } from '../theme/layout';
@@ -24,17 +24,25 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
     const platform = enginePlatform();
     const [running, setRunning] = useState(false);
     const [liveResult, setLiveResult] = useState<string | null>(null);
+    const [request] = useState(() => new AbortController());
+
+    // Closing the Lab must cancel the test and stop it writing to a page that
+    // is no longer mounted.
+    useEffect(() => () => request.abort(), [request]);
 
     const runLive = async () => {
+        if (running) return;
         setRunning(true);
         setLiveResult(null);
         try {
-            const result = await resolve({ kind: 'movie', id: 550 });
+            const result = await resolve({ kind: 'movie', id: 550 }, { signal: request.signal });
+            if (request.signal.aborted) return;
             setLiveResult(`${result.sources.length} ranked source(s) · ${result.subtitles.length} subtitle(s)`);
         } catch (error) {
+            if (request.signal.aborted) return;
             setLiveResult(`Failed: ${error instanceof Error ? error.message : String(error)}`);
         } finally {
-            setRunning(false);
+            if (!request.signal.aborted) setRunning(false);
         }
     };
 

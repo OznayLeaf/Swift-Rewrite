@@ -86,7 +86,13 @@ export function createWebKv(name: string = DB_NAME): WebKv {
 
     async function hydrate(handle: IDBDatabase): Promise<void> {
         db = handle;
-        handle.onversionchange = () => handle.close();
+        // Another tab wants to upgrade the database: close this handle and be
+        // honest that this tab is session-only until it reloads, rather than
+        // leaving `db` pointing at a closed connection.
+        handle.onversionchange = () => {
+            handle.close();
+            fail();
+        };
         const rows = await readAll(handle);
         for (const [key, value] of rows) {
             if (!pending.has(key)) memory.set(key, value);
@@ -135,7 +141,10 @@ export function createWebKv(name: string = DB_NAME): WebKv {
                     resolve(undefined);
                 }
             });
+            // A key another tab deleted must disappear here too; keeping the
+            // old value would resurrect a removed setting or shelf entry.
             if (row && typeof row.value === 'string') memory.set(key, row.value);
+            else memory.delete(key);
         }
     }
 

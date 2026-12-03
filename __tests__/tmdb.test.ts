@@ -58,6 +58,7 @@ describe('mapping', () => {
                     item({ id: 2, poster_path: null }),
                     item({ id: 3, release_date: '2020-13-45' }),
                     item({ id: 4, release_date: '' }),
+                    item({ id: 5, release_date: '2026-02-31' }),
                 ],
             },
             'movie',
@@ -115,6 +116,7 @@ describe('mapping', () => {
         expect(formatDate('')).toBe('');
         expect(formatDate(null)).toBe('');
         expect(formatDate('2026-13-01')).toBe('');
+        expect(formatDate('2026-02-31')).toBe('');
         expect(formatDate('31/07/2026')).toBe('');
     });
 

@@ -84,7 +84,7 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
     const watchSlide = (slideIndex: number) => {
         const slide = data.hero[slideIndex];
         if (!slide) return;
-        if (slide.kind === 0) openPlayer({ kind: 'movie', id: slide.id });
+        if (slide.kind === 0) openPlayer({ kind: 'movie', id: slide.id, title: slide.title });
         else openDetail({ kind: 'tv', id: slide.id });
     };
 
@@ -92,11 +92,20 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
         if (shelf.heading === HEADING.continue) {
             const entry = data.continueEntries[cardIndex];
             if (!entry) return;
-            const target: PlayerTarget = { kind: entry.kind, id: entry.id };
+            // 17.1: the player's top bar and the Media Session metadata need
+            // the title and artwork the resume row already carries; without them
+            // Continue Watching opened a nameless player.
+            const target: PlayerTarget = {
+                kind: entry.kind,
+                id: entry.id,
+                title: entry.name,
+                posterPath: entry.posterPath,
+            };
             if (entry.season !== undefined && entry.episode !== undefined) {
                 target.season = entry.season;
                 target.episode = entry.episode;
             }
+            if (entry.episodeName !== undefined) target.episodeName = entry.episodeName;
             openPlayer(target, entry.positionMs);
             return;
         }

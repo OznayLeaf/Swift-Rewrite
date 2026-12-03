@@ -84,9 +84,20 @@ const flushable = new Set<{ flush(): Promise<void> }>();
 const backgroundJobs = new Set<() => void>();
 let appStateBound = false;
 
-/** Every store's pending write, in one place: the app only needs one listener. */
+/**
+ * Every store's pending write, in one place: the app only needs one listener.
+ * One failing write must not leave the other stores unflushed, and the in-memory
+ * copy stays authoritative, so a failed flush is retried on the next event.
+ */
 export function flushAll(): Promise<void> {
-    return Promise.all([...flushable].map((store) => store.flush())).then(() => undefined);
+    const jobs = [...flushable].map(async (store) => {
+        try {
+            await store.flush();
+        } catch (error) {
+            if (__DEV__) console.error('[swift] could not flush a store', error);
+        }
+    });
+    return Promise.all(jobs).then(() => undefined);
 }
 
 /** Anything else with a pending write (settings, the parental cache) joins the same flush. */
@@ -100,7 +111,13 @@ function bindAppState(): void {
     appStateBound = true;
     AppState.addEventListener('change', (state) => {
         if (state !== 'background' && state !== 'inactive') return;
-        for (const job of backgroundJobs) job();
+        for (const job of backgroundJobs) {
+            try {
+                job();
+            } catch (error) {
+                if (__DEV__) console.error('[swift] background write failed', error);
+            }
+        }
         void flushAll();
     });
 }

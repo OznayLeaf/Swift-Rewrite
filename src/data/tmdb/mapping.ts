@@ -21,7 +21,11 @@ function readDate(value: unknown): DateReading {
     const raw = text(value);
     if (!raw) return { ok: true, date: null };
     if (!DATE.test(raw)) return { ok: false };
-    if (Number.isNaN(Date.parse(`${raw}T00:00:00Z`))) return { ok: false };
+    const stamp = Date.parse(`${raw}T00:00:00Z`);
+    if (Number.isNaN(stamp)) return { ok: false };
+    // A date that parses but does not exist (`2026-02-31`) rolls over; only an
+    // exact round trip is a date TMDb actually means.
+    if (new Date(stamp).toISOString().slice(0, 10) !== raw) return { ok: false };
     return { ok: true, date: raw };
 }
 
@@ -192,7 +196,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** `2026-07-31` → `31 Jul 2026`; anything unparseable → `''` (the UI shows —). */
 export function formatDate(iso: string | null): string {
     if (!iso || !DATE.test(iso)) return '';
+    const stamp = Date.parse(`${iso}T00:00:00Z`);
+    if (Number.isNaN(stamp)) return '';
+    // Reject a date that parses but does not exist (`2026-02-31`), which would
+    // otherwise print as "31 Feb 2026".
+    if (new Date(stamp).toISOString().slice(0, 10) !== iso) return '';
     const [year, month, day] = iso.split('-').map(Number) as [number, number, number];
-    if (month < 1 || month > 12 || day < 1 || day > 31) return '';
     return `${day} ${MONTHS[month - 1]} ${year}`;
 }

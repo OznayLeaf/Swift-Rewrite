@@ -167,6 +167,45 @@ describe('mature filter', () => {
         expect(set).toHaveBeenCalledTimes(1);
     });
 
+    it('treats a GraphQL error as blocked instead of caching an unrated title', async () => {
+        const kv = createMemoryKv();
+        const cache = new ParentalCache({ kv });
+        const fetcher = jest.fn(
+            async () =>
+                ({ ok: true, json: async () => ({ errors: [{ message: 'rate limited' }] }) }) as unknown as Response,
+        );
+        const filter = createMatureFilter({ fetch: fetcher as unknown as typeof fetch, now: () => now, cache });
+        const client = clientFor({ 'movie:1': 'tt1' });
+
+        expect(await filter.keep(client, [title(1)])).toEqual([true]);
+        expect(cache.known('tt1', Math.floor(now / 1000))).toBe(false);
+        expect(filter.degraded()).toBe(true);
+    });
+
+    it('stops waiting for a lookup that never answers', async () => {
+        jest.useFakeTimers();
+        try {
+            const kv = createMemoryKv();
+            const cache = new ParentalCache({ kv });
+            const fetcher = jest.fn(
+                (_url: string, init?: RequestInit) =>
+                    new Promise<Response>((_resolve, reject) => {
+                        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+                    }),
+            );
+            const filter = createMatureFilter({ fetch: fetcher as unknown as typeof fetch, now: () => now, cache });
+            const client = clientFor({ 'movie:1': 'tt1' });
+            const pending = filter.keep(client, [title(1)]);
+            // Async version runs the microtasks that start the fetch and register
+            // the timer; the sync version fired before either existed.
+            await jest.advanceTimersByTimeAsync(6000);
+            await expect(pending).resolves.toEqual([true]);
+            expect(filter.degraded()).toBe(true);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it('degrades instead of failing when the endpoint refuses the browser', async () => {
         const kv = createMemoryKv();
         const cache = new ParentalCache({ kv });

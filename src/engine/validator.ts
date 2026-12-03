@@ -55,7 +55,7 @@ export interface PlaylistInfo {
     isMaster: boolean;
     variants: PlaylistVariant[];
     segments: string[];
-    /** `#EXT-X-KEY` URIs, including the segment URL they apply to. */
+    /** `#EXT-X-KEY` URIs; a non-empty list means AES-128 encrypted. */
     keys: string[];
     /** True when every segment is an image: CastleTV's non-english titles do this. */
     imagesOnly: boolean;
@@ -163,8 +163,6 @@ export interface Validation {
 
 export interface ValidateOptions {
     timeoutMs?: number;
-    /** Stop after this many playlist levels; the master->child pair is enough. */
-    maxVariants?: number;
 }
 
 function hostPath(url: string): string {
@@ -263,7 +261,7 @@ export async function validateSource(
 async function validateHls(
     source: StreamLike,
     fetchBytes: ByteFetch,
-    context: { timeoutMs: number; steps: ValidationStep[]; seed?: ByteResponse; maxVariants?: number },
+    context: { timeoutMs: number; steps: ValidationStep[]; seed?: ByteResponse },
 ): Promise<Validation> {
     const headers = source.headers ?? {};
     const steps = context.steps;

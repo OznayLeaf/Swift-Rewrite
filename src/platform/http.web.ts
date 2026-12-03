@@ -1,8 +1,13 @@
 import { type SwiftFetchContext } from './http.types';
 
 const DEFAULT_TIMEOUT_MS = 6000;
+/** The real transport, captured before the adapter replaces the global. */
+const nativeFetch = globalThis.fetch.bind(globalThis);
 
-const SAFE_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'range']);
+// `authorization` belongs here because the TMDb client shares this transport:
+// stripping it after the engine first loaded made every later catalogue request
+// fail, which is what the blank Detail page exposed.
+const SAFE_HEADERS = new Set(['accept', 'accept-language', 'authorization', 'content-type', 'range']);
 
 function filterHeaders(headers: HeadersInit | undefined): HeadersInit {
     if (!headers) return {};
@@ -21,17 +26,42 @@ function filterHeaders(headers: HeadersInit | undefined): HeadersInit {
     return out;
 }
 
-function mergeSignals(...signals: (AbortSignal | undefined | null)[]): AbortSignal {
+interface MergedSignal {
+    signal: AbortSignal;
+    dispose(): void;
+}
+
+/**
+ * Merges the caller's signal with the timeout. The listeners are removed when
+ * the request ends: a long-lived player signal would otherwise collect one
+ * listener for every request it made.
+ */
+function mergeSignals(...signals: (AbortSignal | undefined | null)[]): MergedSignal {
     const controller = new AbortController();
+    const listeners: { signal: AbortSignal; listener: () => void }[] = [];
     for (const signal of signals) {
         if (!signal) continue;
         if (signal.aborted) {
             controller.abort(signal.reason);
-            return controller.signal;
+            break;
         }
-        signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+        const listener = () => controller.abort(signal.reason);
+        signal.addEventListener('abort', listener, { once: true });
+        listeners.push({ signal, listener });
     }
-    return controller.signal;
+    return {
+        signal: controller.signal,
+        dispose: () => {
+            for (const entry of listeners) entry.signal.removeEventListener('abort', entry.listener);
+            listeners.length = 0;
+        },
+    };
+}
+
+function aborted(): Error {
+    const error = new Error('The request was cancelled');
+    error.name = 'AbortError';
+    return error;
 }
 
 export async function swiftFetch(
@@ -42,32 +72,46 @@ export async function swiftFetch(
     const timeoutMs = ctx.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const timeoutController = new AbortController();
     const timer = setTimeout(() => timeoutController.abort(new Error('TimeoutError')), timeoutMs);
-    const signal = mergeSignals(init.signal, ctx.signal, timeoutController.signal);
+    const merged = mergeSignals(init.signal, ctx.signal, timeoutController.signal);
     const filtered = filterHeaders(init.headers);
+    if (merged.signal.aborted) {
+        clearTimeout(timer);
+        merged.dispose();
+        throw aborted();
+    }
     try {
-        return await fetch(input, {
+        return await nativeFetch(input, {
             ...init,
             headers: filtered,
             mode: 'cors',
             credentials: 'omit',
             referrerPolicy: 'no-referrer',
-            signal,
+            signal: merged.signal,
         });
     } catch (error) {
         // A TypeError from fetch means the request never produced a response.
-        // Decide offline vs cors/blocked with a control probe to TMDb when online.
+        // A hidden tab is the one case the app can name without guessing.
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             throw new Error('offline');
         }
         throw error instanceof Error ? error : new Error(String(error));
     } finally {
         clearTimeout(timer);
+        merged.dispose();
     }
 }
 
+let installed = false;
+
+/**
+ * Installs the adapter once. `swiftFetch` calls the transport captured at
+ * module load, never `globalThis.fetch`, so wrapping the global cannot recurse
+ * into the wrapper (the previous version did exactly that, and the resulting
+ * stack overflow surfaced as "Can't reach TMDb" on Detail).
+ */
 export function installHttpAdapter(): void {
-    const original = globalThis.fetch;
+    if (installed) return;
+    installed = true;
     (globalThis as { fetch: typeof fetch }).fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
         swiftFetch(input, init)) as typeof fetch;
-    void original;
 }

@@ -28,6 +28,10 @@ export function useSettledInsets(): Insets {
     useEffect(() => {
         const subscription = Dimensions.addEventListener('change', () => {
             bump((n) => n + 1);
+            // A second rotation before the first settled must not stack the
+            // old pair; only the latest re-reads matter.
+            for (const active of timers.current) clearTimeout(active);
+            timers.current = [];
             timers.current.push(
                 setTimeout(() => bump((n) => n + 1), 300),
                 setTimeout(() => bump((n) => n + 1), SETTLE_MS),
