@@ -40,6 +40,8 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
     // Mounting on open is a render-phase adjustment, not a setState in an
     // effect: the React Compiler lint rejects the latter (and it costs a frame).
     if (open && !mounted) setMounted(true);
+    // Animations off: unmount in the render that closes, like the popover.
+    if (!open && mounted && motion.slow === 0) setMounted(false);
 
     useEffect(() => {
         if (open) {
@@ -47,21 +49,26 @@ export function Sheet({ open, onClose, title, children, bottomClearance, maxHeig
                 progress.setValue(1);
                 return;
             }
-            Animated.spring(progress, { toValue: 1, useNativeDriver: NATIVE_DRIVER, ...SPRING_OPEN }).start();
-            return;
+            const animation = Animated.spring(progress, {
+                toValue: 1,
+                useNativeDriver: NATIVE_DRIVER,
+                ...SPRING_OPEN,
+            });
+            animation.start();
+            return () => animation.stop();
         }
         if (!mounted) return;
-        const finish = () => setMounted(false);
-        if (motion.slow === 0) {
-            progress.setValue(0);
-            finish();
-            return;
-        }
-        Animated.spring(progress, { toValue: 0, useNativeDriver: NATIVE_DRIVER, ...SPRING_CLOSE }).start(
-            ({ finished }) => {
-                if (finished) finish();
-            },
-        );
+        const animation = Animated.spring(progress, {
+            toValue: 0,
+            useNativeDriver: NATIVE_DRIVER,
+            ...SPRING_CLOSE,
+        });
+        animation.start(({ finished }) => {
+            if (finished) setMounted(false);
+        });
+        // A reopened sheet interrupts this close: stop it so its completion
+        // cannot unmount the sheet the user just reopened.
+        return () => animation.stop();
     }, [open, motion.slow, progress, mounted]);
 
     const translateY = progress.interpolate({

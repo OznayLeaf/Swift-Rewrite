@@ -47,19 +47,26 @@ export function Popover({ open, onClose, anchor, width = 360, children, cardTest
                 progress.setValue(1);
                 return;
             }
-            Animated.timing(progress, {
+            const animation = Animated.timing(progress, {
                 toValue: 1,
                 duration: motion.fast,
                 useNativeDriver: NATIVE_DRIVER,
-            }).start();
-            return;
+            });
+            animation.start();
+            return () => animation.stop();
         }
         if (!mounted || motion.fast === 0) return;
-        Animated.timing(progress, { toValue: 0, duration: motion.fast, useNativeDriver: NATIVE_DRIVER }).start(
-            ({ finished }) => {
-                if (finished) setMounted(false);
-            },
-        );
+        const animation = Animated.timing(progress, {
+            toValue: 0,
+            duration: motion.fast,
+            useNativeDriver: NATIVE_DRIVER,
+        });
+        animation.start(({ finished }) => {
+            if (finished) setMounted(false);
+        });
+        // A reopened popover interrupts this close: stop it so its completion
+        // cannot unmount the card the user just reopened.
+        return () => animation.stop();
     }, [open, motion.fast, progress, mounted]);
 
     const swallow = useCallback(() => true, []);

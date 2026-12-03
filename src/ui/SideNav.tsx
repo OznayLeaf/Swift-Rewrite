@@ -148,12 +148,6 @@ export function SideNav({ current, onSelect, layout }: SideNavProps) {
 }
 
 const styles = StyleSheet.create({
-    fade: {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        zIndex: 2,
-    },
     bar: {
         position: 'absolute',
         zIndex: 2,
