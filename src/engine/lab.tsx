@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Layout } from '../theme/layout';
@@ -24,25 +24,34 @@ export function EngineLab({ layout, onClose }: { layout: Layout; onClose(): void
     const platform = enginePlatform();
     const [running, setRunning] = useState(false);
     const [liveResult, setLiveResult] = useState<string | null>(null);
-    const [request] = useState(() => new AbortController());
+    const request = useRef<AbortController | null>(null);
 
     // Closing the Lab must cancel the test and stop it writing to a page that
-    // is no longer mounted.
-    useEffect(() => () => request.abort(), [request]);
+    // is no longer mounted. The controller is recreated on mount because a
+    // development StrictMode pass runs this cleanup without unmounting.
+    useEffect(() => {
+        const controller = new AbortController();
+        request.current = controller;
+        return () => {
+            controller.abort();
+            if (request.current === controller) request.current = null;
+        };
+    }, []);
 
     const runLive = async () => {
-        if (running) return;
+        const controller = request.current;
+        if (!controller || running) return;
         setRunning(true);
         setLiveResult(null);
         try {
-            const result = await resolve({ kind: 'movie', id: 550 }, { signal: request.signal });
-            if (request.signal.aborted) return;
+            const result = await resolve({ kind: 'movie', id: 550 }, { signal: controller.signal });
+            if (controller.signal.aborted) return;
             setLiveResult(`${result.sources.length} ranked source(s) · ${result.subtitles.length} subtitle(s)`);
         } catch (error) {
-            if (request.signal.aborted) return;
+            if (controller.signal.aborted) return;
             setLiveResult(`Failed: ${error instanceof Error ? error.message : String(error)}`);
         } finally {
-            if (!request.signal.aborted) setRunning(false);
+            if (!controller.signal.aborted) setRunning(false);
         }
     };
 
