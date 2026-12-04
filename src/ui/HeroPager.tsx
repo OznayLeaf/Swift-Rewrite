@@ -60,6 +60,13 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
     const slideWidth = wide ? Math.min(inner, WIDE_MAX) : inner;
     const step = slideWidth + GAP;
     const height = layout.heroH;
+    /**
+     * The banner is centred in the content area, so the chevrons are placed
+     * against *its* edges rather than the pager's: on a window wider than the
+     * 1280 cap the card is inset, and a fixed `left: 12` would float it far
+     * from the artwork (25.3).
+     */
+    const inset = Math.max(0, (inner - slideWidth) / 2);
 
     const [position] = useState(() => new Animated.Value(index));
     const quiet = useRef(QUIET_TICKS);
@@ -174,7 +181,7 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
                 {wide ? (
                     <View
                         key={current ? `${current.kind}-${current.id}-${count}` : 'empty'}
-                        style={{ width: slideWidth, height }}
+                        style={{ width: slideWidth, height, alignSelf: 'center' }}
                     >
                         {current ? card(current, index) : null}
                     </View>
@@ -218,6 +225,7 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
                         label="Previous featured title"
                         onPress={() => go(-1)}
                         side="left"
+                        inset={inset}
                         visible={region.hovered}
                     />
                     <HeroChevron
@@ -225,6 +233,7 @@ export function HeroPager({ slides, index, layout, isFocused, onIndexChange, onO
                         label="Next featured title"
                         onPress={() => go(1)}
                         side="right"
+                        inset={inset}
                         visible={region.hovered}
                     />
                 </>
@@ -238,12 +247,15 @@ function HeroChevron({
     label,
     onPress,
     side,
+    inset,
     visible,
 }: {
     glyph: IconName;
     label: string;
     onPress(): void;
     side: 'left' | 'right';
+    /** How far the banner's edge sits inside the pager. */
+    inset: number;
     visible: boolean;
 }) {
     const [opacity] = useState(() => new Animated.Value(0));
@@ -257,7 +269,7 @@ function HeroChevron({
 
     return (
         <Animated.View
-            style={[styles.chevronBox, side === 'left' ? styles.chevronLeft : styles.chevronRight, { opacity }]}
+            style={[styles.chevronBox, side === 'left' ? { left: inset + 12 } : { right: inset + 12 }, { opacity }]}
             pointerEvents={visible ? 'auto' : 'none'}
         >
             <Pressable
@@ -284,6 +296,4 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
-    chevronLeft: { left: 12 },
-    chevronRight: { right: 12 },
 });

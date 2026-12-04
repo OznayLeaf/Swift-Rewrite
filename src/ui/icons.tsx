@@ -9,8 +9,10 @@ import Svg, { Path } from 'react-native-svg';
 export const GLYPHS = {
     home: 'M3 10.6 L12 3.2 L21 10.6 L21 21 L14.6 21 L14.6 14.4 L9.4 14.4 L9.4 21 L3 21 Z',
     search: 'M10.6 3 a7.6 7.6 0 1 0 0 15.2 a7.6 7.6 0 1 0 0 -15.2 Z M16.4 16.4 L21 21',
+    // A real cog: eight trapezoidal teeth on a 6.6 valley radius with arcs
+    // between them, and a counter-clockwise hub, so `filled` leaves its hole.
     settings:
-        'M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 Z M12 3 v2.5 M12 18.5 v2.5 M3 12 h2.5 M18.5 12 h2.5 M5.6 5.6 l1.8 1.8 M16.6 16.6 l1.8 1.8 M18.4 5.6 l-1.8 1.8 M7.4 16.6 l-1.8 1.8',
+        'M9.85 5.76 L10.37 2.24 L13.63 2.24 L14.15 5.76 A6.6 6.6 0 0 1 14.89 6.07 L17.75 3.94 L20.06 6.25 L17.93 9.11 A6.6 6.6 0 0 1 18.24 9.85 L21.76 10.37 L21.76 13.63 L18.24 14.15 A6.6 6.6 0 0 1 17.93 14.89 L20.06 17.75 L17.75 20.06 L14.89 17.93 A6.6 6.6 0 0 1 14.15 18.24 L13.63 21.76 L10.37 21.76 L9.85 18.24 A6.6 6.6 0 0 1 9.11 17.93 L6.25 20.06 L3.94 17.75 L6.07 14.89 A6.6 6.6 0 0 1 5.76 14.15 L2.24 13.63 L2.24 10.37 L5.76 9.85 A6.6 6.6 0 0 1 6.07 9.11 L3.94 6.25 L6.25 3.94 L9.11 6.07 A6.6 6.6 0 0 1 9.85 5.76 Z M12 8.6 A3.4 3.4 0 1 0 12 15.4 A3.4 3.4 0 1 0 12 8.6 Z',
     back: 'M15 4 L7 12 L15 20',
     // The same chevron, mirrored, for the hero and shelf paging controls (25.3).
     chevronLeft: 'M15 4 L7 12 L15 20',

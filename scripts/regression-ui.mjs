@@ -1,10 +1,12 @@
 /**
- * Regression run for the three UI defects found in the second audit:
+ * Regression run for the UI contracts around Detail, the Save glyph, the
+ * filter footer and the Home banner:
  *
- *  1. Expanded and large windows: Detail used to hide the sidebar while
- *     `layout.contentWidth` still subtracted `navWidth`, so the page was centred
- *     inside the content area and the canvas showed through as a bar on each
- *     side. Now the sidebar stays and Detail starts exactly at `navWidth`.
+ *  1. Detail and the Player cover the whole window, navigation included. The
+ *     layout used to keep `navWidth` reserved, so the page was laid out inside
+ *     a narrower content area and the canvas showed through as a bar on each
+ *     side. Now `layout.navVisible` is false there, `navWidth` is 0 and the
+ *     page runs from x=0 to the window's right edge.
  *  2. The Save button's bookmark glyph used to paint *underneath* its absolutely
  *     positioned background (React Native Web paints positioned siblings above
  *     in-flow content): it was faint when translucent and invisible once saved.
@@ -12,6 +14,8 @@
  *  3. On touch, expanding the filter groups used to push Show results and Reset
  *     out of the sheet and under the floating tab bar. Now the group list is
  *     the only flexible child and the footer stays inside the sheet.
+ *  4. The Home banner is centred in the content area and its chevrons sit 12 px
+ *     inside the banner's own edges, at every window width.
  *
  *   node scripts/regression-ui.mjs
  *   SWIFT_BASE=http://127.0.0.1:8099 node scripts/regression-ui.mjs
@@ -27,7 +31,6 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'docs', 'audit');
 const BASE = process.env.SWIFT_BASE ?? 'http://localhost:8082';
 const PLAYWRIGHT_DIR = process.env.SWIFT_PLAYWRIGHT ?? path.join(os.homedir(), 'AppData', 'Local', 'Temp', 'pw');
-const NAV_WIDTH = 90;
 
 const results = [];
 const consoleErrors = [];
@@ -199,14 +202,14 @@ async function main() {
         const geometry = await readDetailGeometry(page);
 
         check(
-            `${size.name}: the sidebar stays beside Detail`,
-            geometry.sideNav !== null,
-            geometry.sideNav ? `${Math.round(geometry.sideNav.width)} wide` : 'missing',
+            `${size.name}: the navigation is hidden while Detail is open`,
+            geometry.sideNav === null,
+            geometry.sideNav ? `a ${Math.round(geometry.sideNav.width)} px sidebar is showing` : 'hidden',
         );
         check(
-            `${size.name}: Detail starts at the content area, not mid-window`,
-            geometry.detail !== null && Math.abs(geometry.detail.left - NAV_WIDTH) < 1.5,
-            `${Math.round(geometry.detail?.left ?? -1)} vs ${NAV_WIDTH}`,
+            `${size.name}: Detail starts at the window's left edge`,
+            geometry.detail !== null && Math.abs(geometry.detail.left) < 1.5,
+            `${Math.round(geometry.detail?.left ?? -1)}`,
         );
         check(
             `${size.name}: Detail reaches the window's right edge`,
@@ -214,9 +217,11 @@ async function main() {
             `${Math.round(geometry.detail?.right ?? -1)} vs ${size.width}`,
         );
         check(
-            `${size.name}: the canvas never shows through beside the page`,
-            geometry.content !== null && Math.abs(geometry.content.left - NAV_WIDTH) < 1.5,
-            `content at ${Math.round(geometry.content?.left ?? -1)}`,
+            `${size.name}: the content area takes the window, leaving no bar`,
+            geometry.content !== null &&
+                Math.abs(geometry.content.left) < 1.5 &&
+                Math.abs(geometry.content.right - size.width) < 1.5,
+            `content ${Math.round(geometry.content?.left ?? -1)}→${Math.round(geometry.content?.right ?? -1)}`,
         );
         check(`${size.name}: no horizontal overflow`, geometry.overflow <= 0, `${geometry.overflow}px`);
 
@@ -363,6 +368,83 @@ async function main() {
             (await page.locator('[data-testid="filter-sheet"]').count()) === 0,
             `${await page.locator('[data-testid="filter-sheet"]').count()} sheets left`,
         );
+        await context.close();
+    }
+
+    // ------------------- 5. Discover loads a page of 50 at once ----
+    {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const page = await context.newPage();
+        watch(page);
+        await page.goto(`${BASE}/discover`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await page.waitForSelector('[data-testid="discover-grid"] [data-testid^="grid-card-"]', {
+            timeout: 120_000,
+        });
+        await page.waitForTimeout(1500);
+        console.log('[discover] 1280x800 page size');
+        const cards = await page.evaluate(
+            () =>
+                new Set(
+                    [...document.querySelectorAll('[data-testid="discover-grid"] [data-testid^="grid-card-"]')]
+                        .filter((node) => !(node.getAttribute('data-testid') ?? '').endsWith('-title'))
+                        .map((node) => node.getAttribute('data-testid')),
+                ).size,
+        );
+        check(
+            "the first Discover page paints 50 cards, 2.5x TMDb's 20",
+            cards >= 50,
+            `${cards} cards before scrolling`,
+        );
+        await page.screenshot({ path: path.join(OUT_DIR, 'discover-1280-regression.png') });
+        await context.close();
+    }
+
+    // ------------- 4. the banner is centred and its chevrons follow it ----
+    for (const size of [
+        { name: '1280x800', width: 1280, height: 800 },
+        { name: '1440x900', width: 1440, height: 900 },
+        { name: '1920x1080', width: 1920, height: 1080 },
+    ]) {
+        const context = await browser.newContext({ viewport: { width: size.width, height: size.height } });
+        const page = await context.newPage();
+        watch(page);
+        await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await page.waitForSelector('[data-testid="hero-pager"]', { timeout: 120_000 });
+        await page.waitForTimeout(600);
+        console.log(`[hero] ${size.name}`);
+
+        const hero = await page.evaluate(() => {
+            const box = (selector) => {
+                const node = document.querySelector(selector);
+                return node ? node.getBoundingClientRect().toJSON() : null;
+            };
+            return {
+                pager: box('[data-testid="hero-pager"]'),
+                slide: box('[data-testid="hero-slide-0"], [data-testid^="hero-slide-"]'),
+                prev: box('[data-testid="hero-prev"]'),
+                next: box('[data-testid="hero-next"]'),
+            };
+        });
+
+        const leftGap = hero.slide !== null && hero.pager !== null ? hero.slide.left - hero.pager.left : -1;
+        const rightGap = hero.slide !== null && hero.pager !== null ? hero.pager.right - hero.slide.right : -1;
+        check(
+            `${size.name}: the banner is centred in the content area`,
+            hero.slide !== null && leftGap >= 0 && Math.abs(leftGap - rightGap) < 1.5,
+            `gaps ${Math.round(leftGap)} / ${Math.round(rightGap)}`,
+        );
+        check(
+            `${size.name}: the back chevron sits 12 px inside the banner's left edge`,
+            hero.prev !== null && hero.slide !== null && Math.abs(hero.prev.left - (hero.slide.left + 12)) < 1.5,
+            `${Math.round(hero.prev?.left ?? -1)} vs ${Math.round((hero.slide?.left ?? 0) + 12)}`,
+        );
+        check(
+            `${size.name}: the forward chevron sits 12 px inside the banner's right edge`,
+            hero.next !== null && hero.slide !== null && Math.abs(hero.next.right - (hero.slide.right - 12)) < 1.5,
+            `${Math.round(hero.next?.right ?? -1)} vs ${Math.round((hero.slide?.right ?? 0) - 12)}`,
+        );
+
+        await page.screenshot({ path: path.join(OUT_DIR, `hero-${size.name}-regression.png`) });
         await context.close();
     }
 

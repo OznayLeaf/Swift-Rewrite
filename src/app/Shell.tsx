@@ -31,8 +31,9 @@ import { startNavSync } from './nav-sync';
  * or the Player covers it: the hero must not keep rotating (and publishing
  * backdrops) behind an overlay.
  *
- * Detail lives inside the content area, not at the window's root, because on
- * expanded and large windows the sidebar stays visible beside it (25.2).
+ * Detail and the Player cover the whole window, navigation included (25.2), so
+ * the content area takes the full width while either one is open: the layout
+ * reports `navWidth: 0` then, and the sidebar is not rendered at all.
  */
 export function Shell() {
     const layout = useLayout();
@@ -102,13 +103,14 @@ export function Shell() {
             <Backdrop uri={backdropUri} visible={!player} />
 
             {/*
-             * The sidebar stays beside Detail on expanded and large windows
-             * (25.2); only the full-window Player replaces it. Hiding it for
-             * Detail while the layout still reserved `navWidth` left the page
-             * centred inside the content area, with the canvas showing through
-             * as a bar down each side.
+             * Detail and the Player are full-bleed and carry their own Back
+             * control, so no navigation shows over either (25.2). The layout
+             * drops `navWidth` to 0 with them, which is what keeps the page
+             * flush with both window edges instead of centred in a strip.
              */}
-            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
+            {!layout.isCompact && layout.navVisible ? (
+                <SideNav current={tab} onSelect={selectTab} layout={layout} />
+            ) : null}
             {layout.isCompact && !detail && !player && !lab ? (
                 <TabBar current={tab} onSelect={selectTab} layout={layout} />
             ) : null}
@@ -117,8 +119,9 @@ export function Shell() {
              * `marginLeft`, not `paddingLeft`: an absolutely positioned child (the
              * tab layers) is positioned against the padding box, so padding left
              * the pages under the sidebar and the sidebar swallowed their clicks.
-             * The offset stays while Detail is open, so `layout.contentWidth`
-             * (window minus `navWidth`) is still the content area's real width.
+             * The offset is `layout.navWidth`, which is 0 while Detail or the
+             * Player covers the window, so `layout.contentWidth` is always the
+             * content area's real width.
              */}
             <View style={[styles.content, { marginLeft: layout.navWidth }]} testID="content">
                 {visited.home ? (

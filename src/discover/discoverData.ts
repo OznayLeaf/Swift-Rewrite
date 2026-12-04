@@ -2,7 +2,6 @@ import type { MediaKind, Title } from '../data/models';
 import type { RankConfig, RankContext } from '../data/recommend';
 import type { TmdbClient } from '../data/tmdb/client';
 import { userMessage } from '../data/tmdb/errors';
-import type { ListPage } from '../data/tmdb/mapping';
 import type { MatureFilter } from '../data/mature';
 import { HOME_MARKET_BONUS, TRENDING_BONUS, rankFeeds, rankWith } from '../data/recommend';
 import { regionalPopular, topRated, trending, type ListRequest, type Params } from '../data/tmdb/requests';
@@ -25,10 +24,27 @@ import {
  * loader owns only the sequencing.
  */
 
-/** One screen page is 20 cards (F23). */
-export const PAGE_ITEMS = 20;
+/**
+ * One screen page is 50 cards (F23): two and a half of TMDb's own 20-title
+ * pages, so a load shows 2.5x more than TMDb hands back at once. A screen page
+ * therefore assembles `TMDB_PAGES_PER_SCREEN` TMDb pages per list.
+ */
+export const PAGE_ITEMS = 50;
+/** TMDb's page size. */
+export const TMDB_PAGE = 20;
+export const TMDB_PAGES_PER_SCREEN = Math.ceil(PAGE_ITEMS / TMDB_PAGE);
 /** One vote floor for every filtered sort, Top rated included (14.5). */
 export const VOTE_FLOOR = 150;
+
+/** The first TMDb page a screen page starts at. */
+function firstTmdbPage(page: number): number {
+    return Math.max(1, (page - 1) * TMDB_PAGES_PER_SCREEN + 1);
+}
+
+/** Screen pages in a TMDb page count. */
+export function screenPages(tmdbPages: number): number {
+    return Math.max(1, Math.ceil(tmdbPages / TMDB_PAGES_PER_SCREEN));
+}
 
 export interface DiscoverRequest {
     /** The field's text, exactly as typed; the year split happens here. */
@@ -102,21 +118,25 @@ export function discoverParams(
 }
 
 /**
- * The default view's page: popular for every market and kind, and on the first
- * page only, the top-rated lists and the weekly trending lists — the weekly
- * list is finite, so repeating it per page would just loop (14.5).
+ * The default view's page: popular for every market and kind across the TMDb
+ * pages one screen page needs, and on the first screen page only the top-rated
+ * lists (their first TMDb page) and the weekly trending lists — the weekly list
+ * is finite, so repeating it per page would just loop (14.5).
  */
 export function defaultCalls(request: DiscoverRequest, page: number, day: string): PlannedCall[] {
     const calls: PlannedCall[] = [];
+    const first = firstTmdbPage(page);
     request.regions.forEach((region, market) => {
         for (const kind of kindsFor(0)) {
-            calls.push({
-                request: regionalPopular(kind, region, request.cfg.minRating, day),
-                page,
-                kind,
-                group: 'popular',
-                market,
-            });
+            for (let index = 0; index < TMDB_PAGES_PER_SCREEN; index += 1) {
+                calls.push({
+                    request: regionalPopular(kind, region, request.cfg.minRating, day),
+                    page: first + index,
+                    kind,
+                    group: 'popular',
+                    market,
+                });
+            }
         }
     });
     if (page !== 1) return calls;
@@ -144,17 +164,17 @@ export function defaultCalls(request: DiscoverRequest, page: number, day: string
  * page at a time (14.5).
  */
 export function filteredCalls(request: DiscoverRequest, page: number): PlannedCall[] {
-    const first = Math.max(1, 2 * page - 1);
+    const first = firstTmdbPage(page);
     const calls: PlannedCall[] = [];
     for (const kind of kindsFor(request.filters.kind)) {
         const genreId = genreIdFor(kind, request.filters.genre);
         // A genre with no id for this kind is never queried with a wrong id.
         if (request.filters.genre > 0 && genreId === null) continue;
         const params = discoverParams(kind, request.filters, genreId, request.cfg, request.ctx.year, request.today);
-        for (const tmdbPage of [first, first + 1]) {
+        for (let index = 0; index < TMDB_PAGES_PER_SCREEN; index += 1) {
             calls.push({
                 request: { kind, path: `discover/${kind}`, params },
-                page: tmdbPage,
+                page: first + index,
                 kind,
                 group: 'popular',
                 market: 0,
@@ -182,10 +202,10 @@ export function interleaveByKind(lists: readonly { kind: MediaKind; titles: read
     return merged;
 }
 
-/** Screen pages available from the per-kind page counts: `ceil(min / 2)`. */
+/** Screen pages available from the per-kind page counts. */
 export function filteredTotalPages(perKind: readonly number[]): number {
     if (perKind.length === 0) return 1;
-    return Math.max(1, Math.ceil(Math.min(...perKind) / 2));
+    return screenPages(Math.min(...perKind));
 }
 
 /**
@@ -216,7 +236,12 @@ async function matureKept(deps: DiscoverDeps, request: DiscoverRequest, titles: 
     }
 }
 
-/** The first page of a search, filtered and in TMDb's relevance order. */
+/**
+ * The first screen page of a search: TMDb's relevance order, filtered, across
+ * every TMDb page the screen page needs. TMDb's own page size is 20, so one
+ * screen page reads `TMDB_PAGES_PER_SCREEN` of them, de-duplicated — TMDb can
+ * return the same title on two pages.
+ */
 async function searchPage(
     deps: DiscoverDeps,
     request: DiscoverRequest,
@@ -224,17 +249,35 @@ async function searchPage(
     text: string,
     queryYear: number | null,
 ): Promise<PageOutcome> {
-    let result: ListPage;
-    try {
-        result = await deps.client.search(text, page);
-    } catch (error) {
-        return { titles: [], totalPages: 1, error: userMessage(error) };
-    }
-    const matching = result.titles.filter((title) =>
-        searchMatches(title, request.filters, queryYear, request.ctx.year),
+    const first = firstTmdbPage(page);
+    const settled = await Promise.allSettled(
+        Array.from({ length: TMDB_PAGES_PER_SCREEN }, (_, index) => deps.client.search(text, first + index)),
     );
+
+    const matching: Title[] = [];
+    const seen = new Set<string>();
+    let answered = 0;
+    let totalPages = 1;
+    let failure: string | null = null;
+    for (const result of settled) {
+        if (result.status === 'rejected') {
+            failure ??= userMessage(result.reason);
+            continue;
+        }
+        answered += 1;
+        totalPages = Math.max(totalPages, result.value.totalPages);
+        for (const title of result.value.titles) {
+            if (!searchMatches(title, request.filters, queryYear, request.ctx.year)) continue;
+            const key = `${title.kind}:${title.id}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            matching.push(title);
+        }
+    }
+
+    if (answered === 0) return { titles: [], totalPages: 1, error: failure };
     const kept = await matureKept(deps, request, matching);
-    return { titles: kept.slice(0, PAGE_ITEMS), totalPages: Math.max(1, result.totalPages), error: null };
+    return { titles: kept.slice(0, PAGE_ITEMS), totalPages: screenPages(totalPages), error: null };
 }
 
 /** The default view's ranked mix of what is popular in the viewer's markets. */
@@ -287,7 +330,11 @@ async function defaultPage(deps: DiscoverDeps, request: DiscoverRequest, page: n
         feeds.push({ titles: filteredHot, bonus: TRENDING_BONUS });
     }
 
-    return { titles: rankFeeds(feeds, PAGE_ITEMS, request.cfg, request.ctx), totalPages, error: null };
+    return {
+        titles: rankFeeds(feeds, PAGE_ITEMS, request.cfg, request.ctx),
+        totalPages: screenPages(totalPages),
+        error: null,
+    };
 }
 
 /** The filtered view: two TMDb pages per kind, interleaved, then ranked as one list. */

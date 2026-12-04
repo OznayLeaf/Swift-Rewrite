@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/OznayLeaf/swift-rewrite">GitHub</a> ·
+  <a href="https://github.com/OznayLeaf/Swift-Rewrite">GitHub</a> ·
   <a href="./architecture.md">Architecture</a> ·
   <a href="./NOTES.md">Notes &amp; decisions</a> ·
-  <a href="https://github.com/OznayLeaf/swift-rewrite/issues">Issues</a> ·
-  <a href="https://github.com/OznayLeaf/swift-rewrite/releases">Releases</a>
+  <a href="https://github.com/OznayLeaf/Swift-Rewrite/issues">Issues</a> ·
+  <a href="https://github.com/OznayLeaf/Swift-Rewrite/releases">Releases</a>
 </p>
 
 ## Overview
@@ -42,7 +42,8 @@ copy of the current artwork behind every page.
 - Featured hero pager with auto-advance and swipe navigation
 - Home shelves: Continue Watching, Saved, Suggested Movies, Suggested TV Shows
 - Discover: debounced search with trailing-year rule, five filter groups, ranked
-  default view, endless grid with prefetch
+  default view, endless grid with prefetch that paints 50 cards per page (2.5x
+  TMDb's 20-title page)
 - Detail pages: artwork header, Play/Save, About and Episodes tabs, season chips,
   episode rows with watched state, desktop two-column layout
 - Settings: content maturity filter, playback quality, audio/captions, recommendation
@@ -101,7 +102,7 @@ See [`NOTES.md`](./NOTES.md) for phase-by-phase detail.
 ## Contributing
 
 This is a personal project. Issues and suggestions are welcome via
-[GitHub Issues](../../issues).
+[GitHub Issues](https://github.com/OznayLeaf/Swift-Rewrite/issues).
 
 ## License
 

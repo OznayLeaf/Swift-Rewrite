@@ -189,29 +189,40 @@ describe('Discover request planning', () => {
 
     it('asks for popular lists per market and adds top rated and trending on page 1', () => {
         const first = defaultCalls(request(), 1, '2026-12-02');
-        expect(first.filter((call) => call.group === 'popular')).toHaveLength(4);
+        // Two markets x two kinds x the three TMDb pages one screen page needs.
+        expect(first.filter((call) => call.group === 'popular')).toHaveLength(12);
         expect(first.filter((call) => call.group === 'top')).toHaveLength(4);
         expect(first.filter((call) => call.group === 'trending')).toHaveLength(2);
         expect(first[0]?.request.params.region).toBe('US');
+        expect(new Set(first.filter((call) => call.group === 'popular').map((call) => call.page))).toEqual(
+            new Set([1, 2, 3]),
+        );
 
         const second = defaultCalls(request(), 2, '2026-12-02');
-        expect(second).toHaveLength(4);
-        expect(second.every((call) => call.page === 2)).toBe(true);
+        expect(second).toHaveLength(12);
+        expect(new Set(second.map((call) => call.page))).toEqual(new Set([4, 5, 6]));
     });
 
-    it('asks two TMDb pages per kind for a filtered screen page', () => {
+    it('asks three TMDb pages per kind for a filtered page of fifty', () => {
         const calls = filteredCalls(request({ filters: { ...DEFAULT_FILTERS, genre: 1 } }), 1);
-        expect(calls.map((call) => `${call.kind}:${call.page}`)).toEqual(['movie:1', 'movie:2', 'tv:1', 'tv:2']);
-        expect(filteredCalls(request({ filters: { ...DEFAULT_FILTERS, genre: 1 } }), 2)[0]?.page).toBe(3);
+        expect(calls.map((call) => `${call.kind}:${call.page}`)).toEqual([
+            'movie:1',
+            'movie:2',
+            'movie:3',
+            'tv:1',
+            'tv:2',
+            'tv:3',
+        ]);
+        expect(filteredCalls(request({ filters: { ...DEFAULT_FILTERS, genre: 1 } }), 2)[0]?.page).toBe(4);
 
         const movies = filteredCalls(request({ filters: { ...DEFAULT_FILTERS, kind: 1 } }), 1);
-        expect(movies).toHaveLength(2);
+        expect(movies).toHaveLength(3);
         expect(movies.every((call) => call.kind === 'movie')).toBe(true);
     });
 
     it('never queries a kind for a genre it does not have', () => {
         const calls = filteredCalls(request({ filters: { ...DEFAULT_FILTERS, genre: 8 } }), 1);
-        expect(calls).toHaveLength(2);
+        expect(calls).toHaveLength(3);
         expect(calls.every((call) => call.kind === 'movie')).toBe(true);
     });
 
@@ -264,8 +275,9 @@ describe('DiscoverLoader', () => {
             list: jest.fn(async (_request: ListRequest, tmdbPage: number) => {
                 seen.push(tmdbPage);
                 const fresh = title(tmdbPage * 100 + seen.length);
-                // Page 2 repeats title 101: the second copy must not appear twice.
-                return page(tmdbPage === 2 ? [title(101), fresh] : [fresh], 2);
+                // TMDb page 2 and page 4 both carry title 101: the copies must
+                // not appear twice, within a screen page or across two.
+                return page(tmdbPage === 2 || tmdbPage === 4 ? [title(101), fresh] : [fresh], 6);
             }),
         });
         const loader = new DiscoverLoader({ client, mature: keepAll }, () => undefined);
@@ -275,7 +287,7 @@ describe('DiscoverLoader', () => {
         const firstPage = loader.getSnapshot();
         expect(firstPage.page).toBe(1);
         expect(firstPage.totalPages).toBe(2);
-        expect(firstPage.items).toHaveLength(10); // 4 popular + 4 top + 2 trending
+        expect(firstPage.items).toHaveLength(18); // 12 popular + 4 top + 2 trending
 
         loader.more();
         loader.more(); // in flight: ignored
@@ -284,20 +296,21 @@ describe('DiscoverLoader', () => {
         const second = loader.getSnapshot();
         expect(second.page).toBe(2);
         expect(new Set(second.items.map((entry) => entry.id)).size).toBe(second.items.length);
-        expect(second.items).toHaveLength(14);
+        expect(second.items).toHaveLength(30);
 
         const callsBefore = (client.list as jest.Mock).mock.calls.length;
         loader.more();
         await flush();
         expect((client.list as jest.Mock).mock.calls.length).toBe(callsBefore);
-        expect(seen).toContain(2);
+        expect(seen).toContain(4);
     });
 
     it('keeps the titles already shown when a later page fails', async () => {
         const client = fakeClient({
             list: jest.fn(async (_request: ListRequest, tmdbPage: number) => {
-                if (tmdbPage === 2) throw new Error('offline');
-                return page([title(1), title(2)], 3);
+                // Every TMDb page of the second screen page fails.
+                if (tmdbPage >= 4) throw new Error('offline');
+                return page([title(1), title(2)], 6);
             }),
         });
         const loader = new DiscoverLoader({ client, mature: keepAll }, () => undefined);

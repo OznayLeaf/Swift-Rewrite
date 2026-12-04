@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
+import { useNav } from '../app/nav';
 import { useSettledInsets } from '../platform/insets';
 import type { Insets } from '../platform/insets.types';
 import { useInputMode, type InputMode } from './useInputMode';
@@ -43,9 +44,13 @@ export const METRICS: Record<Breakpoint, BreakpointMetrics> = {
     large: { gutter: 40, shelfCardW: 184, shelfCardH: 328, heroH: 560, maxContent: 0, navWidth: 90 },
 };
 
-/** The content width inside the window: capped by `maxContent` and centred. */
-export function contentWidth(bp: Breakpoint, width: number): number {
-    const { maxContent, navWidth } = METRICS[bp];
+/**
+ * The content width inside the window: capped by `maxContent` and centred.
+ * `navWidth` is the *effective* nav space, so a page covering the navigation
+ * gets the whole window instead of a strip beside a bar that is not there.
+ */
+export function contentWidth(bp: Breakpoint, width: number, navWidth = METRICS[bp].navWidth): number {
+    const { maxContent } = METRICS[bp];
     const available = Math.max(0, width - navWidth);
     return maxContent > 0 ? Math.min(available, maxContent) : available;
 }
@@ -73,11 +78,16 @@ export interface Layout extends BreakpointMetrics {
     height: number;
     /** The window width minus the navigation, capped by `maxContent`. */
     contentWidth: number;
+    /**
+     * False while Detail or the Player covers the window: both are full-bleed,
+     * no navigation shows over them, and `navWidth` is 0 then (25.2).
+     */
+    navVisible: boolean;
     inputMode: InputMode;
     safe: Insets;
 }
 
-export type LayoutMetrics = Omit<Layout, 'width' | 'height' | 'contentWidth' | 'inputMode' | 'safe'>;
+export type LayoutMetrics = Omit<Layout, 'width' | 'height' | 'contentWidth' | 'inputMode' | 'safe' | 'navVisible'>;
 
 export function metricsFor(bp: Breakpoint, width: number): LayoutMetrics {
     return { ...METRICS[bp], bp, isCompact: bp === 'compact', columns: gridColumns(bp, width) };
@@ -92,16 +102,22 @@ export function useLayout(): Layout {
     const { width, height } = useWindowDimensions();
     const inputMode = useInputMode();
     const { top, right, bottom, left } = useSettledInsets();
+    // Detail and the Player cover the window, navigation included (25.2), so the
+    // layout they read reports the whole window as their content area.
+    const covered = useNav((state) => state.detail !== null || state.player !== null);
 
     return useMemo(() => {
         const bp = breakpointFor(width);
+        const navWidth = covered ? 0 : METRICS[bp].navWidth;
         return {
             ...metricsFor(bp, width),
+            navWidth,
+            navVisible: !covered,
             width,
             height,
-            contentWidth: contentWidth(bp, width),
+            contentWidth: contentWidth(bp, width, navWidth),
             inputMode,
             safe: { top, right, bottom, left },
         };
-    }, [width, height, inputMode, top, right, bottom, left]);
+    }, [width, height, inputMode, top, right, bottom, left, covered]);
 }

@@ -80,7 +80,16 @@ export class DiscoverLoader {
         if (generation !== this.generation) return;
         this.busy = false;
 
-        const fresh = outcome.titles.filter((title) => !this.shown.has(`${title.kind}:${title.id}`));
+        // Two TMDb pages can repeat a title (and page 1 mixes three pools), so
+        // a screen page is de-duplicated against itself as well.
+        const fresh: Title[] = [];
+        const pageKeys = new Set<string>();
+        for (const title of outcome.titles) {
+            const key = `${title.kind}:${title.id}`;
+            if (this.shown.has(key) || pageKeys.has(key)) continue;
+            pageKeys.add(key);
+            fresh.push(title);
+        }
         if (__DEV__) {
             console.log(
                 `[discover] ${viewFor(request)} page ${page}: ${fresh.length} titles in ${Date.now() - started} ms` +
