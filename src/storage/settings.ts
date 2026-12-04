@@ -160,5 +160,3 @@ void kv.ready.then(() => {
     useSettings.setState({ settings });
     syncMotion(settings);
 });
-
-

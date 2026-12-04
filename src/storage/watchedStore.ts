@@ -78,4 +78,3 @@ export function markWatched(target: WatchTarget, now: number): boolean {
     bumpWatched();
     return true;
 }
-

@@ -68,7 +68,6 @@ export function saveProgress(input: ProgressInput, now: number): boolean {
     return changed;
 }
 
-
 export function progressFor(kind: MediaKind, id: number): ProgressEntry | undefined {
     return progressStore.items.find((item) => item.kind === kind && item.id === id);
 }
