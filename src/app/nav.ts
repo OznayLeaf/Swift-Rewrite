@@ -1,8 +1,5 @@
 import { create } from 'zustand';
 
-import { motion } from '../theme/tokens';
-import { useMotionStore } from '../theme/useMotion';
-
 /**
  * Navigation store (architecture.md 7.1). The single source of truth for the
  * shell: which tab is visible, whether a Detail page or the Player is open, and
@@ -57,8 +54,6 @@ export interface NavState {
     /** Bumped by `/`; Discover focuses its field when this changes (25.5). */
     searchFocusAt: number;
     detail: DetailTarget | null;
-    /** True between Back and unmount, so the page animates out (7.1). */
-    detailClosing: boolean;
     /** The hidden Engine Lab (16.6); it has no URL and sits above Detail. */
     lab: boolean;
     player: PlayerTarget | null;
@@ -127,33 +122,11 @@ export function setHistoryBridge(next: HistoryBridge | null): void {
     bridge = next;
 }
 
-function closeDelay(): number {
-    return motion(useMotionStore.getState().animations).slow;
-}
-
-/** The Detail close animation, owned by the store so it can be cancelled. */
-let detailTimer: ReturnType<typeof setTimeout> | null = null;
-
-function cancelDetailTimer(): void {
-    if (detailTimer === null) return;
-    clearTimeout(detailTimer);
-    detailTimer = null;
-}
-
-function finishDetailClose(closing: DetailTarget): void {
-    const state = useNav.getState();
-    // Only unmount the page this timer started on: a Detail opened while the
-    // old one was animating out is a different object and must survive.
-    if (state.detail !== closing || !state.detailClosing) return;
-    useNav.setState({ detail: null, detailClosing: false });
-}
-
 export const useNav = create<NavState>((set, get) => ({
     tab: 'home',
     query: '',
     searchFocusAt: 0,
     detail: null,
-    detailClosing: false,
     lab: false,
     player: null,
 
@@ -161,26 +134,20 @@ export const useNav = create<NavState>((set, get) => ({
     setQuery: (query) => set({ query }),
     requestSearchFocus: () => set((state) => ({ searchFocusAt: state.searchFocusAt + 1 })),
 
-    openDetail: (detail) => {
-        cancelDetailTimer();
+    openDetail: (detail) =>
         set({
             detail,
-            detailClosing: false,
             // A Detail page always lands on a tab underneath it, so closing has
             // somewhere to go (7.6).
             player: null,
-        });
-    },
+        }),
 
     closeDetail: () => {
-        const { detail, detailClosing } = get();
-        if (!detail || detailClosing) return;
-        set({ detailClosing: true });
-        cancelDetailTimer();
-        detailTimer = setTimeout(() => {
-            detailTimer = null;
-            finishDetailClose(detail);
-        }, closeDelay());
+        // Back unmounts the page in the same frame, and the shell mounts the
+        // navigation in that frame too: nothing shows up late over an empty
+        // shell, and nothing has to reflow once the page is gone (7.1).
+        if (!get().detail) return;
+        set({ detail: null });
     },
 
     openLab: () => set({ lab: true }),
@@ -239,27 +206,12 @@ export interface NavRoute {
 
 /** Apply a route that came from the outside (a deep link or a popstate, 7.6). */
 export function applyRoute(route: NavRoute): void {
-    const current = useNav.getState();
-    const closing = Boolean(current.detail) && !route.detail;
-
-    if (closing) {
-        const closingDetail = current.detail;
-        useNav.setState({ tab: route.tab, query: route.query, player: route.player, detailClosing: true });
-        if (!closingDetail) return;
-        cancelDetailTimer();
-        detailTimer = setTimeout(() => {
-            detailTimer = null;
-            finishDetailClose(closingDetail);
-        }, closeDelay());
-        return;
-    }
-
-    cancelDetailTimer();
+    // A popstate that leaves Detail closes it in the same frame as Back does,
+    // so the browser button and in-app Back produce one identical shell.
     useNav.setState({
         tab: route.tab,
         query: route.query,
         detail: route.detail,
-        detailClosing: false,
         player: route.player,
     });
 }

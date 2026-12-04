@@ -9,7 +9,7 @@ function register(close: () => void): void {
 }
 
 beforeEach(() => {
-    useNav.setState({ tab: 'home', query: '', searchFocusAt: 0, detail: null, detailClosing: false, player: null });
+    useNav.setState({ tab: 'home', query: '', searchFocusAt: 0, detail: null, player: null });
     setHistoryBridge(null);
     useMotionStore.setState({ animations: true });
 });
@@ -21,19 +21,12 @@ afterEach(() => {
 });
 
 describe('nav store', () => {
-    it('opens and closes Detail, animating out before unmounting', () => {
-        jest.useFakeTimers();
+    it('opens Detail and closes it in the same frame Back runs', () => {
         useNav.getState().openDetail({ kind: 'movie', id: 550 });
         expect(useNav.getState().detail).toEqual({ kind: 'movie', id: 550 });
 
         useNav.getState().closeDetail();
-        expect(useNav.getState().detailClosing).toBe(true);
-        expect(useNav.getState().detail).not.toBeNull();
-
-        jest.advanceTimersByTime(300);
         expect(useNav.getState().detail).toBeNull();
-        expect(useNav.getState().detailClosing).toBe(false);
-        jest.useRealTimers();
     });
 
     it('consumes Back for the player before a page-local closer (7.1)', () => {
@@ -65,15 +58,11 @@ describe('nav store', () => {
         expect(useNav.getState().detail).not.toBeNull();
     });
 
-    it('applies a deep-link route and animates a detail close', () => {
-        jest.useFakeTimers();
+    it('applies a deep-link route and closes Detail in the same frame', () => {
         useNav.setState({ detail: { kind: 'movie', id: 550 }, tab: 'home' });
         applyRoute({ tab: 'discover', query: '', detail: null, player: null });
         expect(useNav.getState().tab).toBe('discover');
-        expect(useNav.getState().detailClosing).toBe(true);
-        jest.advanceTimersByTime(300);
         expect(useNav.getState().detail).toBeNull();
-        jest.useRealTimers();
     });
 
     it('opens the player at a resume position when one is passed', () => {
@@ -106,39 +95,25 @@ describe('nav store', () => {
         expect(useNav.getState().detail).not.toBeNull();
     });
 
-    it('does not unmount a Detail opened while the previous one was animating out', () => {
-        jest.useFakeTimers();
+    it('swaps one open Detail for another without closing the page', () => {
         useNav.getState().openDetail({ kind: 'movie', id: 550 });
-        useNav.getState().closeDetail();
-        jest.advanceTimersByTime(100);
-
         useNav.getState().openDetail({ kind: 'movie', id: 13 });
-        jest.advanceTimersByTime(400);
 
         expect(useNav.getState().detail).toEqual({ kind: 'movie', id: 13 });
-        expect(useNav.getState().detailClosing).toBe(false);
-        jest.useRealTimers();
     });
 
-    it('closes Detail in one frame when animations are off', () => {
-        jest.useFakeTimers();
+    it('closes Detail in one frame whatever the animation setting', () => {
         useMotionStore.setState({ animations: false });
         useNav.getState().openDetail({ kind: 'movie', id: 550 });
         useNav.getState().closeDetail();
-        jest.advanceTimersByTime(0);
         expect(useNav.getState().detail).toBeNull();
-        jest.useRealTimers();
     });
 
-    it('ignores a second close while the first is still animating', () => {
-        jest.useFakeTimers();
+    it('ignores a second close once Detail is gone', () => {
         useNav.getState().openDetail({ kind: 'movie', id: 550 });
         useNav.getState().closeDetail();
-        jest.advanceTimersByTime(200);
         useNav.getState().closeDetail();
-        jest.advanceTimersByTime(100);
         expect(useNav.getState().detail).toBeNull();
-        jest.useRealTimers();
     });
 
     it('bumps the search-focus request so Discover can focus its field', () => {

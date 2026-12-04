@@ -368,11 +368,10 @@ type Tab = 'home' | 'discover' | 'settings';
 interface NavState {
   tab: Tab;
   detail: { kind: MediaKind; id: number; startTab?: 'about' | 'episodes'; from?: 'continue' } | null;
-  detailClosing: boolean;           // true between Back and unmount, so the page animates out
   player: PlayerTarget | null;      // null = closed
   setTab(t: Tab): void;
   openDetail(d: NonNullable<NavState['detail']>): void;
-  closeDetail(): void;              // sets detailClosing, unmounts after motion.slow
+  closeDetail(): void;              // unmounts in the same frame Back runs
   openPlayer(t: PlayerTarget, startMs?: number): void;
   closePlayer(): void;
   handleBack(): boolean;            // returns true when it consumed the event
@@ -792,7 +791,7 @@ A spring `Sheet` (6.4) from the status-bar offset (`safeTop + 44`) to the bottom
 
 ## 15. Detail page (`pages/DetailPage.tsx`)
 
-Opaque `bg` page over everything; a vertical `ScrollView`. **Opening** lifts the page into place (translateY ~24 → 0, opacity 0 → 1, `motion.slow`); **closing** (`detailClosing`) reverses it, then unmounts. Same two properties both ways. Armed once (no per-frame re-arming). System Back closes it.
+Opaque `bg` page over everything; a vertical `ScrollView`. **Opening** lifts the page into place (translateY ~24 → 0, opacity 0 → 1, `motion.slow`). **Closing** unmounts the page in the same frame Back runs, with the navigation already mounted in its final place underneath: no exit animation, and nothing pops in or re-adjusts 0.15-0.2 s later. Armed once (no per-frame re-arming). System Back closes it.
 
 ### 15.1 Header (height 460)
 Backdrop (`w780`, cover, `surface` behind it) with a bottom gradient `transparent 20% → #0A0A0CE6 88%`. Top-left **Back** (40 round, `#14141ACC`, 1 px hairline, pressed `#2A2A33E6`, chevron glyph) at `safeTop + 8`, left 16; top-right **Save** (40 round, same style; **solid white with a dark bookmark when saved**), right 16. Bottom block (height 118, side padding 16, gap 8, anchored to the artwork bottom): **title** (30/700, up to 2 lines), then a 22 high row: meta `2008 · 8.6 · 59 min` (13, `textSecondary`) and, when known, a **certification chip** (min 34 wide, 20 high, radius 5, `#2A2A33`, 10/600 text, e.g. `TV-MA`, `R`).

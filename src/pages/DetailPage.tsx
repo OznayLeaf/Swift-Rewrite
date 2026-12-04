@@ -22,7 +22,7 @@ import { useToast } from '../ui/Toast';
  *
  * An opaque page over the tabs. It paints the title and artwork the tapped card
  * already carried on the first frame, then fills in from TMDb; Back closes the
- * page with a lift-and-fade, and the nav store unmounts it when that lands.
+ * page in one frame, with the navigation already in place underneath it.
  *
  * Compact and medium are the reference layout. Expanded and large put the
  * artwork in a 560 header and move the title, overview and tabs into a right
@@ -31,7 +31,6 @@ import { useToast } from '../ui/Toast';
 export function DetailPage({ target }: { target: DetailTarget }) {
     const layout = useLayout();
     const motion = useMotion();
-    const closing = useNav((state) => state.detailClosing);
     const handleBack = useNav((state) => state.handleBack);
     const openPlayer = useNav((state) => state.openPlayer);
     const setBackdropUri = useBackdrop((state) => state.setUri);
@@ -48,24 +47,24 @@ export function DetailPage({ target }: { target: DetailTarget }) {
 
     const saved = data.saved;
 
-    // F35: one lift-and-fade, armed once and reversed when the page starts
-    // closing; the nav store unmounts it after the same `motion.slow`.
+    // F35: one lift-and-fade as the page opens. Closing unmounts the page in
+    // the frame Back runs, so there is no exit animation to time: the
+    // navigation is already mounted in its final place underneath.
     const [enter] = useState(() => new Animated.Value(0));
     useEffect(() => {
-        const to = closing ? 0 : 1;
         if (motion.slow === 0) {
-            enter.setValue(to);
+            enter.setValue(1);
             return;
         }
         const animation = Animated.timing(enter, {
-            toValue: to,
+            toValue: 1,
             duration: motion.slow,
             easing: Easing.out(Easing.ease),
             useNativeDriver: NATIVE_DRIVER,
         });
         animation.start();
         return () => animation.stop();
-    }, [closing, enter, motion.slow]);
+    }, [enter, motion.slow]);
 
     const detail = data.detail;
     const backdropBlur = detail ? blurUri(detail.title.backdropPath) : (preview?.blurUri ?? null);

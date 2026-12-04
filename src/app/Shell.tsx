@@ -33,8 +33,9 @@ import { startNavSync } from './nav-sync';
  *
  * Detail is an opaque page covering the whole window, where the navigation
  * would be (25.2), and the Player covers everything. The layout never changes
- * for Detail, so leaving it mounts the navigation in its final place in the
- * same frame the page fades away — nothing re-adjusts afterwards.
+ * for Detail, so leaving it unmounts the page and mounts the navigation in its
+ * final place in the same frame — nothing appears late, and nothing re-adjusts
+ * afterwards.
  */
 export function Shell() {
     const layout = useLayout();
@@ -108,7 +109,7 @@ export function Shell() {
              * nothing behind the page can take focus. `layout` itself is
              * unchanged, so the content area keeps its exact box: leaving Detail
              * mounts the navigation at its final place in the same frame the
-             * page fades away. The old page also dropped `navWidth`, so the
+             * page is unmounted. The old page also dropped `navWidth`, so the
              * content was full-bleed for the whole close and then snapped back
              * when the sidebar returned.
              */}
@@ -155,7 +156,7 @@ export function Shell() {
             {detail ? (
                 // A window-level page, above where the navigation goes (7.2):
                 // the page underneath keeps its normal layout throughout, so
-                // this fades away over an already-correct shell. The player
+                // closing this reveals an already-correct shell in one frame. The player
                 // keeps Detail mounted but not rendered (7.1), so its season,
                 // scroll and loaded stills survive the round trip.
                 <View

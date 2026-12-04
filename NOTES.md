@@ -382,9 +382,9 @@ the `[playback]` log lines (`onLoad` duration, `firstFrame` currentTime, elapsed
 
 | Adapter | Source played | First frame | Evidence |
 |---|---|---|---|
-| `ref-castletv` | 720p HLS, `img1.hscow.com` | **yes**, 4.8 s (`currentTime` 0.17) | frame visible, `docs/playback-castletv.png` |
-| `ref-vixsrc` | 720p HLS, `vixsrc.to` | **yes**, 5.0 s (`currentTime` 0.09) | frame visible, `docs/playback-vixsrc.png` |
-| `ref-4khdhub` | 1080p MKV, `files.jiomovies.workers.dev` | **yes**, 6.9 s (`onLoad` duration 8341.06 s of media) | screen reads *playing 3/3 · ref-4khdhub*, `docs/playback-4khdhub.png` — the frame at t=0.25 s is black because the film opens on black |
+| `ref-castletv` | 720p HLS, `img1.hscow.com` | **yes**, 4.8 s (`currentTime` 0.17) | frame visible in the captured run |
+| `ref-vixsrc` | 720p HLS, `vixsrc.to` | **yes**, 5.0 s (`currentTime` 0.09) | frame visible in the captured run |
+| `ref-4khdhub` | 1080p MKV, `files.jiomovies.workers.dev` | **yes**, 6.9 s (`onLoad` duration 8341.06 s of media) | screen reads *playing 3/3 · ref-4khdhub* — the frame at t=0.25 s is black because the film opens on black |
 | `ref-dahmermovies` | 1080p MP4, `p.111477.xyz` | no — `ERROR_CODE_IO_BAD_HTTP_STATUS` in 4.1 s | 403 on the file itself |
 | `ref-vidlink` | 720p MP4 | no — `ERROR_CODE_IO_BAD_HTTP_STATUS` in 4.3 s | 429 on the file itself |
 | `ref-streamflix` | Auto MP4 | no — `ERROR_CODE_IO_NETWORK_CONNECTION_FAILED` in 3.1 s | host unreachable |
@@ -656,7 +656,7 @@ the Android bundle, hls.js imported only by web-only modules. `npm run allowlist
 | Dev-only boundary verified in the release bundles | pass — 4/4 `check:bundles` claims: no dev marker in the web or Android export, no hls.js in Android, hls.js imported only by web-only modules (D22) |
 | Housekeeping: format, doctor, prune, secrets, large files | pass — `prettier --check` clean, `expo-doctor` 20/20, 7 unused deps removed (APK −31%), no secret and no file above 1 MiB except `package-lock.json`, the icon assets and one screenshot (§4.9) |
 | Crypto measured per operation against the §16.4 400 ms threshold | measured (§4.8): SHA-256 3 ms, HMAC 6 ms, AES-GCM 13 ms, AES-CBC 66 ms — all pass; PBKDF2 453 ms at 5k and 34.4 s at 100k — fails, so Phase 7 needs native PBKDF2 (D18) |
-| No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle; device playback 2026-11-29 rendered a first frame for 2 of the 6 candidates (CastleTV 4,886 ms, VixSrc 4,255 ms), the other four answering 403/429/connection-failed (`core/out/playback-android.json`, `docs/playback-android-2026-11-29.png`) |
+| No CinePro provider returning sources | measured, 0/17 on three runtimes — upstream, §4.6. The reference adapters now serve this layer: 7 in the bundle; device playback 2026-11-29 rendered a first frame for 2 of the 6 candidates (CastleTV 4,886 ms, VixSrc 4,255 ms), the other four answering 403/429/connection-failed (`core/out/playback-android.json`) |
 
 ---
 

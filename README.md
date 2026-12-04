@@ -106,4 +106,4 @@ This is a personal project. Issues and suggestions are welcome via
 
 ## License
 
-No license file is currently provided; all rights reserved by the author.
+MIT — see [LICENSE](./LICENSE).

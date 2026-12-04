@@ -2,11 +2,12 @@
  * Regression run for the UI contracts around Detail, the Save glyph, the
  * filter footer and the Home banner:
  *
- *  1. Detail and the Player cover the whole window, navigation included. The
- *     layout used to keep `navWidth` reserved, so the page was laid out inside
- *     a narrower content area and the canvas showed through as a bar on each
- *     side. Now `layout.navVisible` is false there, `navWidth` is 0 and the
- *     page runs from x=0 to the window's right edge.
+ *  1. Detail and the Player cover the whole window, navigation included, and
+ *     the layout never changes for Detail: the content area keeps its normal
+ *     box underneath and the navigation is simply not mounted over the page.
+ *     Leaving Detail unmounts the page and mounts the navigation in its final
+ *     place in the same frame, so nothing appears 0.15-0.2 s late and nothing
+ *     re-adjusts afterwards.
  *  2. The Save button's bookmark glyph used to paint *underneath* its absolutely
  *     positioned background (React Native Web paints positioned siblings above
  *     in-flow content): it was faint when translucent and invisible once saved.
@@ -271,34 +272,33 @@ async function main() {
 
         const before = await read();
         await page.click('[data-testid="detail-back"]');
-        await page.waitForTimeout(160);
-        const during = await read();
-        check(
-            'the content area keeps its box while Detail fades away',
-            same(before.content, during.content),
-            `content ${Math.round(during.content?.left ?? -1)}→${Math.round(during.content?.right ?? -1)}`,
+        // Back must land in a single frame: the page is gone and the
+        // navigation is already mounted at its final width one frame later.
+        // It used to pop in after a 0.15-0.2 s fade over an empty shell,
+        // which read as a jarring re-adjust.
+        await page.evaluate(
+            () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         );
-        check(
-            'the navigation is not mounted while Detail fades away',
-            during.sideNav === null && before.sideNav === null,
-            `sidebar ${Math.round(during.sideNav?.width ?? -1)} px`,
-        );
-        check(
-            'the page is still leaving over an already-final shell',
-            during.pageOpacity !== null,
-            during.pageOpacity === null ? 'the page is already gone' : 'page still mounted while leaving',
-        );
-        await page.waitForTimeout(900);
         const after = await read();
         check(
-            'the page is gone and the shell is exactly the shell before it opened',
-            after.pageOpacity === null &&
-                same(before.content, after.content) &&
-                after.sideNav !== null &&
-                Math.abs(after.sideNav.width - 75) < 1.5,
-            `page ${after.pageOpacity === null ? 'gone' : 'still mounted'}, sidebar ${Math.round(
-                after.sideNav?.width ?? -1,
-            )} px`,
+            'the page is gone one frame after Back',
+            after.pageOpacity === null,
+            after.pageOpacity === null ? 'gone' : `still mounted at opacity ${after.pageOpacity}`,
+        );
+        check(
+            'the navigation is already there in that frame',
+            after.sideNav !== null && Math.abs(after.sideNav.width - 75) < 1.5,
+            `sidebar ${Math.round(after.sideNav?.width ?? -1)} px`,
+        );
+        check(
+            'the content area keeps exactly its box',
+            same(before.content, after.content),
+            `content ${Math.round(after.content?.left ?? -1)}→${Math.round(after.content?.right ?? -1)}`,
+        );
+        check(
+            'the shell is exactly the shell before it opened',
+            same(before.content, after.content) && after.sideNav !== null,
+            `sidebar ${Math.round(after.sideNav?.width ?? -1)} px`,
         );
 
         await page.screenshot({ path: path.join(OUT_DIR, 'detail-left-1280-regression.png') });
