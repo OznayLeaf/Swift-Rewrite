@@ -187,13 +187,21 @@ function HeaderButton({
                     },
                 ]}
             />
-            <Icon
-                glyph={glyph}
-                size={glyph === 'bookmark' ? 18 : 20}
-                color={active ? '#000000' : palette.textPrimary}
-                strokeWidth={glyph === 'bookmark' ? 1.8 : 2}
-                filled={glyph === 'bookmark' ? active : false}
-            />
+            {/*
+             * The glyph sits in its own positioned layer: React Native Web paints
+             * a positioned sibling *above* in-flow content, so rendering the
+             * Icon directly after the animated background put it underneath it —
+             * the white saved state hid the bookmark completely.
+             */}
+            <View pointerEvents="none" style={styles.glyph}>
+                <Icon
+                    glyph={glyph}
+                    size={glyph === 'bookmark' ? 18 : 20}
+                    color={active ? '#000000' : palette.textPrimary}
+                    strokeWidth={glyph === 'bookmark' ? 1.8 : 2}
+                    filled={glyph === 'bookmark' ? active : false}
+                />
+            </View>
         </Pressable>
     );
 }
@@ -212,6 +220,15 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.4,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 2 },
+    },
+    glyph: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     // 118 high, anchored to the artwork's bottom, 8 gap (15.1).
     titleBlock: {

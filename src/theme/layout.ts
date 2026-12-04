@@ -29,7 +29,10 @@ export interface BreakpointMetrics {
     heroH: number;
     /** 0 means the content may use the whole window. */
     maxContent: number;
-    /** 0 for the floating tab bar; 80 for the rail; 232 for the sidebar. */
+    /**
+     * The horizontal space the navigation owns: 0 for the floating tab bar, 90
+     * for the floating sidebar (75 wide, 12 from the window edge, plus air).
+     */
     navWidth: number;
 }
 

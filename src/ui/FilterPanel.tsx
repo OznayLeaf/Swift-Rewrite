@@ -37,20 +37,30 @@ export interface FilterPanelProps {
     onChange(next: Filters): void;
     onReset(): void;
     onApply(): void;
-    /** The list scrolls past this, so a tall sheet stays on screen. */
+    /**
+     * An upper bound for the scrolling group list. Omit it when the panel is
+     * inside a container that already bounds its height (the sheet): the list
+     * then shrinks to the room left and the footer keeps its 48 px.
+     */
     maxGroupsHeight?: number;
     testID?: string;
 }
 
-export function FilterPanel({ value, onChange, onReset, onApply, maxGroupsHeight = 440, testID }: FilterPanelProps) {
+export function FilterPanel({ value, onChange, onReset, onApply, maxGroupsHeight, testID }: FilterPanelProps) {
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [width, setWidth] = useState(0);
     const cell = width > 0 ? (width - GAP * 2) / 3 : 0;
 
     return (
         <View style={styles.panel} testID={testID}>
+            {/*
+             * The group list is the only flexible part of the panel: it gives way
+             * when the expanded groups are taller than the space the sheet has,
+             * so the footer below it never moves and never runs under the tab bar
+             * (14.6). The list scrolls inside whatever room is left.
+             */}
             <ScrollView
-                style={{ maxHeight: maxGroupsHeight }}
+                style={[styles.scroll, maxGroupsHeight !== undefined ? { maxHeight: maxGroupsHeight } : null]}
                 contentContainerStyle={styles.groups}
                 showsVerticalScrollIndicator={false}
             >
@@ -136,7 +146,14 @@ export function FilterPanel({ value, onChange, onReset, onApply, maxGroupsHeight
 }
 
 const styles = StyleSheet.create({
-    panel: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[4] },
+    panel: {
+        flexShrink: 1,
+        paddingHorizontal: space[4],
+        paddingTop: space[2],
+        paddingBottom: space[4],
+    },
+    // `minHeight: 0` so a web flex parent lets the list shrink below its content.
+    scroll: { flexShrink: 1, minHeight: 0 },
     groups: { gap: space[4] },
     group: { gap: space[2] },
     heading: {
@@ -162,7 +179,13 @@ const styles = StyleSheet.create({
         fontWeight: weight.semibold,
         fontFamily: 'Inter_600SemiBold',
     },
-    footer: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[3] },
+    footer: {
+        flexShrink: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[3],
+        marginTop: space[3],
+    },
     reset: { width: 108 },
     apply: { flex: 1 },
 });

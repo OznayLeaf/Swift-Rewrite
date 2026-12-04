@@ -101,7 +101,14 @@ export function Shell() {
         <View style={styles.root} testID="shell">
             <Backdrop uri={backdropUri} visible={!player} />
 
-            {!layout.isCompact && !player && !detail ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
+            {/*
+             * The sidebar stays beside Detail on expanded and large windows
+             * (25.2); only the full-window Player replaces it. Hiding it for
+             * Detail while the layout still reserved `navWidth` left the page
+             * centred inside the content area, with the canvas showing through
+             * as a bar down each side.
+             */}
+            {!layout.isCompact && !player ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
             {layout.isCompact && !detail && !player && !lab ? (
                 <TabBar current={tab} onSelect={selectTab} layout={layout} />
             ) : null}
@@ -110,8 +117,10 @@ export function Shell() {
              * `marginLeft`, not `paddingLeft`: an absolutely positioned child (the
              * tab layers) is positioned against the padding box, so padding left
              * the pages under the sidebar and the sidebar swallowed their clicks.
+             * The offset stays while Detail is open, so `layout.contentWidth`
+             * (window minus `navWidth`) is still the content area's real width.
              */}
-            <View style={[styles.content, { marginLeft: detail || player ? 0 : layout.navWidth }]} testID="content">
+            <View style={[styles.content, { marginLeft: layout.navWidth }]} testID="content">
                 {visited.home ? (
                     <TabLayer active={tab === 'home'} tab="home">
                         <HomePage layout={layout} isFocused={tab === 'home' && !overlay} />

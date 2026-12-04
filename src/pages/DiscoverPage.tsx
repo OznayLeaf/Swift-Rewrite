@@ -262,9 +262,10 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
                         onChange={setDraft}
                         onReset={() => setDraft(DEFAULT_FILTERS)}
                         onApply={applyFilters}
-                        // Room for the sheet's header, the footer and the tab bar:
-                        // everything else is the groups, which scroll past it (14.6).
-                        maxGroupsHeight={Math.max(240, layout.height - layout.safe.top - 44 - 210)}
+                        // No height cap of its own: the sheet bounds the panel and
+                        // the group list shrinks inside it, so expanding every
+                        // category can never push Reset and Show results off the
+                        // bottom of the window (14.6).
                         testID="filter-panel"
                     />
                 </Sheet>
