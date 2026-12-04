@@ -168,6 +168,9 @@ function readDetailGeometry(page) {
             sideNav: box('side-nav'),
             tabBar: box('tab-bar'),
             save: box('detail-save'),
+            // Is the page what a click in the sidebar's column would hit?
+            covered:
+                document.elementFromPoint(45, window.innerHeight / 2)?.closest('[data-testid="detail-layer"]') !== null,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         };
     });
@@ -202,11 +205,6 @@ async function main() {
         const geometry = await readDetailGeometry(page);
 
         check(
-            `${size.name}: the navigation is hidden while Detail is open`,
-            geometry.sideNav === null,
-            geometry.sideNav ? `a ${Math.round(geometry.sideNav.width)} px sidebar is showing` : 'hidden',
-        );
-        check(
             `${size.name}: Detail starts at the window's left edge`,
             geometry.detail !== null && Math.abs(geometry.detail.left) < 1.5,
             `${Math.round(geometry.detail?.left ?? -1)}`,
@@ -217,15 +215,93 @@ async function main() {
             `${Math.round(geometry.detail?.right ?? -1)} vs ${size.width}`,
         );
         check(
-            `${size.name}: the content area takes the window, leaving no bar`,
+            `${size.name}: Detail covers the navigation, so none of it shows`,
+            geometry.covered,
+            geometry.covered ? 'covered' : 'the sidebar paints above the page',
+        );
+        // No navigation is mounted over Detail, but the shell must not be
+        // re-laid out for it either: the page underneath keeps its own content
+        // area, so closing Detail cannot make anything resize or re-adjust.
+        check(
+            `${size.name}: no navigation is mounted over Detail`,
+            geometry.sideNav === null,
+            geometry.sideNav ? `a ${Math.round(geometry.sideNav.width)} px sidebar is showing` : 'hidden',
+        );
+        check(
+            `${size.name}: the content area keeps its normal box underneath`,
             geometry.content !== null &&
-                Math.abs(geometry.content.left) < 1.5 &&
+                Math.abs(geometry.content.left - 90) < 1.5 &&
                 Math.abs(geometry.content.right - size.width) < 1.5,
             `content ${Math.round(geometry.content?.left ?? -1)}→${Math.round(geometry.content?.right ?? -1)}`,
         );
         check(`${size.name}: no horizontal overflow`, geometry.overflow <= 0, `${geometry.overflow}px`);
 
         await page.screenshot({ path: path.join(OUT_DIR, `detail-${size.name}-regression.png`) });
+        await context.close();
+    }
+
+    // --------- 1b. leaving Detail never reflows the shell ----
+    {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const page = await context.newPage();
+        watch(page);
+        await openDetail(page);
+        console.log('[leave] 1280x800');
+
+        const read = () =>
+            page.evaluate(() => {
+                const box = (testID) => {
+                    const node = document.querySelector(`[data-testid="${testID}"]`);
+                    return node ? node.getBoundingClientRect().toJSON() : null;
+                };
+                const layer = document.querySelector('[data-testid="page-detail"]');
+                return {
+                    content: box('content'),
+                    sideNav: box('side-nav'),
+                    pageOpacity: layer ? Number(getComputedStyle(layer).opacity) : null,
+                };
+            });
+        const same = (a, b) =>
+            a !== null &&
+            b !== null &&
+            Math.abs(a.left - b.left) < 1.5 &&
+            Math.abs(a.top - b.top) < 1.5 &&
+            Math.abs(a.width - b.width) < 1.5 &&
+            Math.abs(a.height - b.height) < 1.5;
+
+        const before = await read();
+        await page.click('[data-testid="detail-back"]');
+        await page.waitForTimeout(160);
+        const during = await read();
+        check(
+            'the content area keeps its box while Detail fades away',
+            same(before.content, during.content),
+            `content ${Math.round(during.content?.left ?? -1)}→${Math.round(during.content?.right ?? -1)}`,
+        );
+        check(
+            'the navigation is not mounted while Detail fades away',
+            during.sideNav === null && before.sideNav === null,
+            `sidebar ${Math.round(during.sideNav?.width ?? -1)} px`,
+        );
+        check(
+            'the page is still leaving over an already-final shell',
+            during.pageOpacity !== null,
+            during.pageOpacity === null ? 'the page is already gone' : 'page still mounted while leaving',
+        );
+        await page.waitForTimeout(900);
+        const after = await read();
+        check(
+            'the page is gone and the shell is exactly the shell before it opened',
+            after.pageOpacity === null &&
+                same(before.content, after.content) &&
+                after.sideNav !== null &&
+                Math.abs(after.sideNav.width - 75) < 1.5,
+            `page ${after.pageOpacity === null ? 'gone' : 'still mounted'}, sidebar ${Math.round(
+                after.sideNav?.width ?? -1,
+            )} px`,
+        );
+
+        await page.screenshot({ path: path.join(OUT_DIR, 'detail-left-1280-regression.png') });
         await context.close();
     }
 
@@ -238,13 +314,12 @@ async function main() {
         console.log('[save] 390x844');
         const geometry = await readDetailGeometry(page);
         check(
-            '390x844: Detail fills the phone window with no tab bar over it',
-            geometry.sideNav === null &&
-                geometry.detail !== null &&
+            '390x844: Detail fills the phone window and covers the tab bar',
+            geometry.detail !== null &&
                 Math.abs(geometry.detail.left) < 1.5 &&
                 Math.abs(geometry.detail.right - 390) < 1.5 &&
-                geometry.tabBar === null,
-            `left ${Math.round(geometry.detail?.left ?? -1)}, tab bar ${geometry.tabBar ? 'shown' : 'hidden'}`,
+                geometry.covered,
+            `left ${Math.round(geometry.detail?.left ?? -1)}, ${geometry.covered ? 'covered' : 'tab bar showing over it'}`,
         );
 
         const unsaved = await saveGlyph(page, 'save-glyph-unsaved-390x844.png');

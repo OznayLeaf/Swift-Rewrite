@@ -194,7 +194,9 @@ export function DetailPage({ target }: { target: DetailTarget }) {
         </>
     );
 
-    const bodyWidth = twoColumn ? Math.min(layout.contentWidth - layout.gutter * 2, 1600) : layout.contentWidth;
+    // Detail is a window-level page (7.2), so it is as wide as the window, not
+    // the content area beside the sidebar.
+    const bodyWidth = twoColumn ? Math.min(layout.width - layout.gutter * 2, 1600) : layout.width;
 
     return (
         <Animated.View
@@ -208,7 +210,7 @@ export function DetailPage({ target }: { target: DetailTarget }) {
             testID="page-detail"
         >
             <DetailScroll twoColumn={twoColumn} layout={layout}>
-                <View style={{ width: layout.contentWidth }} testID="detail-column-header">
+                <View style={{ width: layout.width }} testID="detail-column-header">
                     <DetailHeader
                         layout={layout}
                         backdropUri={headerBackdrop}

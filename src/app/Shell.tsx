@@ -31,9 +31,10 @@ import { startNavSync } from './nav-sync';
  * or the Player covers it: the hero must not keep rotating (and publishing
  * backdrops) behind an overlay.
  *
- * Detail and the Player cover the whole window, navigation included (25.2), so
- * the content area takes the full width while either one is open: the layout
- * reports `navWidth: 0` then, and the sidebar is not rendered at all.
+ * Detail is an opaque page covering the whole window, where the navigation
+ * would be (25.2), and the Player covers everything. The layout never changes
+ * for Detail, so leaving it mounts the navigation in its final place in the
+ * same frame the page fades away — nothing re-adjusts afterwards.
  */
 export function Shell() {
     const layout = useLayout();
@@ -103,14 +104,15 @@ export function Shell() {
             <Backdrop uri={backdropUri} visible={!player} />
 
             {/*
-             * Detail and the Player are full-bleed and carry their own Back
-             * control, so no navigation shows over either (25.2). The layout
-             * drops `navWidth` to 0 with them, which is what keeps the page
-             * flush with both window edges instead of centred in a strip.
+             * No navigation is mounted while Detail covers the window (7.2):
+             * nothing behind the page can take focus. `layout` itself is
+             * unchanged, so the content area keeps its exact box: leaving Detail
+             * mounts the navigation at its final place in the same frame the
+             * page fades away. The old page also dropped `navWidth`, so the
+             * content was full-bleed for the whole close and then snapped back
+             * when the sidebar returned.
              */}
-            {!layout.isCompact && layout.navVisible ? (
-                <SideNav current={tab} onSelect={selectTab} layout={layout} />
-            ) : null}
+            {!layout.isCompact && !detail ? <SideNav current={tab} onSelect={selectTab} layout={layout} /> : null}
             {layout.isCompact && !detail && !player && !lab ? (
                 <TabBar current={tab} onSelect={selectTab} layout={layout} />
             ) : null}
@@ -119,9 +121,8 @@ export function Shell() {
              * `marginLeft`, not `paddingLeft`: an absolutely positioned child (the
              * tab layers) is positioned against the padding box, so padding left
              * the pages under the sidebar and the sidebar swallowed their clicks.
-             * The offset is `layout.navWidth`, which is 0 while Detail or the
-             * Player covers the window, so `layout.contentWidth` is always the
-             * content area's real width.
+             * The offset never changes for Detail, so nothing reflows when it
+             * opens or closes.
              */}
             <View style={[styles.content, { marginLeft: layout.navWidth }]} testID="content">
                 {visited.home ? (
@@ -140,21 +141,6 @@ export function Shell() {
                     </TabLayer>
                 ) : null}
 
-                {detail ? (
-                    // The player keeps Detail mounted underneath but not rendered
-                    // (7.1), so its season, scroll and loaded stills survive the
-                    // round trip.
-                    <View
-                        style={[styles.detailLayer, player ? styles.hidden : null]}
-                        pointerEvents={player ? 'none' : 'auto'}
-                        testID="detail-layer"
-                    >
-                        <ErrorBoundary label="detail">
-                            <DetailPage key={`${detail.kind}:${detail.id}`} target={detail} />
-                        </ErrorBoundary>
-                    </View>
-                ) : null}
-
                 {lab ? (
                     // The hidden Engine Lab (16.6) sits above Detail; it has no
                     // URL, and Back closes it before anything underneath.
@@ -165,6 +151,23 @@ export function Shell() {
                     </View>
                 ) : null}
             </View>
+
+            {detail ? (
+                // A window-level page, above where the navigation goes (7.2):
+                // the page underneath keeps its normal layout throughout, so
+                // this fades away over an already-correct shell. The player
+                // keeps Detail mounted but not rendered (7.1), so its season,
+                // scroll and loaded stills survive the round trip.
+                <View
+                    style={[styles.detailLayer, player ? styles.hidden : null]}
+                    pointerEvents={player ? 'none' : 'auto'}
+                    testID="detail-layer"
+                >
+                    <ErrorBoundary label="detail">
+                        <DetailPage key={`${detail.kind}:${detail.id}`} target={detail} />
+                    </ErrorBoundary>
+                </View>
+            ) : null}
 
             <Toast insetLeft={layout.navWidth} />
             {player ? (
