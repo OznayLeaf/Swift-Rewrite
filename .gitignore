@@ -46,3 +46,9 @@ example
 core/.vendor/
 core/.build/
 core/.control/
+
+# local test evidence: regenerable, not published
+docs/audit/
+docs/phase*/
+
+# the reference app is a submodule (see .gitmodules)
