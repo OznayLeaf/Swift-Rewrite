@@ -1,4 +1,6 @@
-import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 import { Image } from 'expo-image';
 
 import type { Detail } from '../data/models';

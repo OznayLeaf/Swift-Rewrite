@@ -45,6 +45,11 @@ export interface PlayerTarget {
      * episode would leave the player without a Next button after one hand-off.
      */
     next?: PlayerTarget[];
+    /**
+     * Earlier episodes of the season, nearest first (26.3), so the Previous
+     * button exists in both directions.
+     */
+    prev?: PlayerTarget[];
 }
 
 export interface NavState {

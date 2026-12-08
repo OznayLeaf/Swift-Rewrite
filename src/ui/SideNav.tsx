@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import { NATIVE_DRIVER, glass, palette, space, weight } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';

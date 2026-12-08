@@ -41,6 +41,8 @@ interface CoreResult {
         type: string;
         quality: string;
         streamable?: boolean;
+        /** The picture codec when the provider states it, e.g. `hevc`. */
+        codec?: string;
         audioTracks?: { language: string }[];
         subtitles?: { url: string; label: string; format: string }[];
         provider?: { id: string; name: string };
@@ -246,9 +248,17 @@ function normalizeProviderSources(
             quality,
             type,
             streamable: s.streamable !== false,
-            audio: audioHints(url, [s.quality ?? '']),
+            // The adapter's own language tracks (F50) come first: a Hindi
+            // CastleTV stream must not outrank its English sibling.
+            audio: audioHints(url, [
+                ...(s.audioTracks ?? []).map((track) => String(track.language ?? '')),
+                s.quality ?? '',
+            ]),
             label: String(s.quality ?? '').slice(0, 120),
-            codec: '',
+            // VidLink says `hevc` for every file it serves: without this the
+            // ranking saw two 1080p entries and picked the one the device may
+            // not decode (D49).
+            codec: String(s.codec ?? ''),
             heights: height ? [height] : [],
             audioCodecs: [],
             headers,

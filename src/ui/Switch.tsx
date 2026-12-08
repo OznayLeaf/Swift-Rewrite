@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import { palette, radius } from '../theme/tokens';
 import { useMotion } from '../theme/useMotion';

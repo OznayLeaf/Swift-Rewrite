@@ -3,9 +3,16 @@
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
 
-Status: **Phase 0 complete and hardened** (§4, §4.9), **Phase 1 built, measured and
-reviewed** (§7, §8), **Phase 2 complete and measured** (§9), **Phase 3 complete and
-measured** (§10) and **Phase 4 complete and measured** (§11). Phase 5 has not started.
+Status: **Phases 0-4 built and measured** (§4, §7, §9, §10, §11), **Phase 5 Discover**
+(§12) and **Phase 6 Settings** (§13) built and measured, **Phase 7 engine runtime**
+landed (D32). **Phase 8 (player) controls are in** (§17): the shared session,
+both adapters, the controls, the seek bar, the centred menus, captions, lock,
+picture size, speed, Previous, volume, fullscreen and the keyboard. It was run
+on the Pixel_6 emulator; what only the device showed is recorded there.
+
+> The `phase*:web` harnesses named in the phase sections below were consolidated
+> into one script, `scripts/regression-ui.mjs`. Those names record what a past run
+> used; they are not commands that exist today.
 
 ---
 
@@ -1289,3 +1296,557 @@ Section label 11/600/1.4, title 34/700 (41 high), restore pill 48, sheet at most
 - `src/engine/runtime.ts` loads portable core, fans out providers (cap 8, 12s budget, 8/6s per-provider timeout), first-batch emit at 720p or 700ms, cancellation, circuit breaker, 10-min cache, in-flight dedupe.
 - `src/detail/prefetch.ts` now calls resolve.
 - `engineValue()` returns `Ready · N providers`.
+
+## 14. Review fixes: the mature filter, CI and the release path (measured 2026-12-04)
+
+### 14.1 The mature filter did not filter anything on the web
+
+Reported: with "Block mature content" on (its default), Discover listed Breaking
+Bad. Reproduced, with the cause measured:
+
+| Check | Result |
+|---|---|
+| IMDb parents guide for `tt0903747` (Breaking Bad) | `NUDITY` = **Moderate**, so `blocks()` should have removed it |
+| IMDb GraphQL from the exported web build | every request `net::ERR_FAILED`, "No 'Access-Control-Allow-Origin' header" — the endpoint refuses browsers |
+| What the app did | the first blocked lookup set `degraded()`, `keep()` then kept every title, and the setting had no other effect |
+
+### 14.2 First attempt: the certification cap on every list
+
+`certification.lte` is applied by TMDb itself, so it needs no CORS. Measured
+with the app's own token: `discover/tv` popular, floor 7.0, 150 votes contains
+**1396 Breaking Bad**; the same query with `certification_country=US&certification.lte=TV-14`
+does not, and still answers a full page of 20. Breaking Bad's US
+`content_ratings` entry is `TV-MA`. Applied to Home and Discover lists and
+verified in the browser (50 cards, 16 of 16 list requests capped, notice shown).
+
+### 14.3 Removed from the web at the user's request
+
+The cap was **too limiting**: it also drops every title with no US rating — most
+of the non-US catalogue — so the web grid lost far more than it gained. The
+filter can never run in a browser either, so the toggle had no effect there.
+Decision: **the web build has no mature filter** — no toggle, no cap, no notice.
+
+Removed, with nothing left behind:
+
+| Removed | Where it was |
+|---|---|
+| `cappedParams` / `CERTIFICATION_CAP` / `CERTIFICATION_COUNTRY` | `data/tmdb/requests.ts` — `heroRequest` is back to its own `HERO_CERTIFICATION` (10.3), unchanged |
+| `cappedList` and the `capped` branches (lists, trending) | `discover/discoverData.ts`, `home/homeData.ts` — lists and weekly trending are complete again |
+| the one-line notice, `MATURE_NOTICE`, `matureUnavailable`, `styles.notice` | `pages/DiscoverPage.tsx`, `discover/useDiscover.ts` |
+| `subscribe()` on the filter + `useSyncExternalStore` | `data/mature.ts`, `discover/useDiscover.ts` |
+| the capped-list tests and the subscribe test | `__tests__/{home,discover,mature}.test.ts` (back to 296 tests) |
+| `MATURE_HINT_WEB` and the web sub-line | `pages/SettingsPage.tsx` |
+
+The single rule is `canBlockMature` in `config.ts`: `storage/settings.ts`
+defaults and decodes `blockMature` to `false` on the web, and SettingsPage does
+not render the row there. Android is untouched: IMDb's guide, the toggle,
+`degraded()` as before.
+
+Verified in the exported build through Playwright at 390x844: Settings has no
+mature row (`setting-mature` absent, autoplay still present, no hint text);
+Discover paints 50 cards, makes 22 list requests with **no certification cap**,
+requests the weekly trending lists again, makes **0 IMDb requests**, and shows no
+notice. The only capped requests left are the hero's own four (2 markets x 2
+kinds), which predate the setting.
+
+### 14.4 The review's other findings (unchanged by 14.3)
+
+| Finding | What changed |
+|---|---|
+| No CI | `.github/workflows/ci.yml`: `npm run format:check`, `tsc --noEmit`, `expo lint`, `jest --coverage`, `expo export --platform web` on every push and PR |
+| No release path | `eas.json` (development/preview/production), `docs/release.md`, `store/listing.md`, `docs/privacy.md`; the README states what exists and that EAS holds the keystore |
+| Docs drift | README stack line (no Expo Router, no Reanimated/Gesture Handler), `AGENTS.md` routing rules, `WEB_ORIGIN` read from the runtime origin, architecture 28.1's build command, the `phase*:web` note above |
+| Prebuilt core needed network to rebuild | `core/README.md` records what is pinned and why `core/out` is committed; `npm run core:verify` fails when the bundle, manifest and pin disagree (offline: 24 providers, 228 KiB) |
+
+### 14.5 Verified, and what is not
+
+`prettier --check`, `tsc --noEmit`, `expo lint`, 296 jest tests in 27 suites
+and `core:verify` pass, and the 36-check `scripts/regression-ui.mjs` harness
+passes. Limitations: Android was not re-run for this change (the filter code is
+unchanged apart from its docstring); `degraded()` now has no consumer again
+(Android-only behaviour with no UI, as before this review); `expo-doctor` was not
+run; the hero keeps its PG-13 / TV-14 cap (it predates this change).
+
+## 15. Cosmetic polish: the desktop window, motion and touch (2026-12-05)
+
+### 15.1 The desktop window
+
+- **Centre titles.** `PageTitle` takes `center`: at medium and up the title is
+  centred in the content area and the actions stay pinned to its right edge, so a
+  wide action cluster cannot push the title off centre (6.4, 25.3). Home keeps
+  its Install/Search cluster at the right as before; Discover centres its filter
+  and field under the centred title; the Home and Settings titles are centred
+  too. Compact keeps the reference's left alignment exactly.
+- **Glass.** The web's sidebar, tab bar, sheet and popover read the artwork
+  through them: 66-90 % instead of the native tab bar's near-opaque 95 %
+  (`glass` in tokens is now a web-only palette). Native keeps the reference
+  alphas, so the Android tab bar does not change.
+- **Pages.** A tab switch fades and lifts the new page in over `motion.slow`
+  (`TabLayer`), instead of cutting between panes; animations off still lands in
+  one frame.
+
+### 15.2 Motion
+
+- **Detail.** Opening is a lift-and-fade plus a 1.5 % scale; closing runs the
+  same animation backwards before the page unmounts. Back, Esc and the page's
+  own Back button all go through `close`, which unregisters its closer before
+  `handleBack` so the close cannot swallow itself (7.1, 25.5).
+- **Posters.** A pointer leaving a card eases back from 1.03 to 1 over
+  `motion.fast` instead of snapping, and an interrupted hover restarts from
+  the size it had reached.
+- **No clipping.** The shelf strip is 12 px taller than its cards and inset 6 px
+  at each end, with the negative margin and chevron offset keeping the heading,
+  the cards and the page buttons exactly where they were: a hovered 1.03 poster
+  has room inside the scroll view instead of losing its top 4 px.
+- **Search field.** The browser's blue text selection is replaced with a soft
+  white (`selectionColor` #FFFFFF4D, a white caret) that matches the field.
+
+### 15.3 Touch
+
+- Compact windows (the mobile layout, even in a browser reporting a mouse) have
+  no shelf page buttons: the strip is a native horizontal scroller, so it is
+  swiped under a thumb exactly like the app. Medium and up keep the round
+  buttons on a mouse; the hero keeps its own rules.
+
+### 15.4 Verified
+
+- Android, Pixel_6 emulator: Settings still shows "Block mature content" on,
+  "Uses IMDb's Sex & Nudity rating: hides anything rated moderate or higher",
+  and the log shows the filter keeping titles (`kept 17 of 20`).
+- Export + Playwright: 47/47 in `scripts/regression-ui.mjs`, including the
+  closing fade (opacity 0.91 after 110 ms, gone once it ends), the three
+  centred titles at 1440 (765 = the content centre), Discover's centred
+  filter/field, the sidebar's 0.66 alpha, the unclipped hovered card (567 vs
+  strip 566), its 1.03 scale and 17 in-between frames easing back to 1.000,
+  and 390x844 touch with no page buttons, swipeable strips and a left-aligned
+  title.
+- `prettier --check`, `tsc --noEmit`, `expo lint` and 296 jest tests pass.
+
+---
+
+## 16. Window redesign, the desktop titles and the field's focus ring
+
+**Windows.** The Settings pickers and the filter window no longer use an
+anchored popover or the near-opaque sheet; `ui/Popover.tsx` is gone and
+`ui/Sheet` draws one window with two variants.
+
+- **Float** — every Settings picker, and the filter window at medium and up:
+  a dynamically scaled card in the middle of the content area, dark grey at
+  75 % (`floating.surface` #1B1B21BF), frosted over the page behind it
+  (`backdrop-filter: blur(32px) saturate(160%)` on the web), with no border
+  and no blue edge or glow. It is 520 wide at a wide window and the width
+  minus 48 at a phone (clamped 260–520), capped at 80 % of the height (720),
+  and enters with a spring scale from 0.94.
+- **Sheet** — the compact filter window: full width, its content in the same
+  place and size, now ending above the floating tab bar (82 px + the safe
+  inset) so the dimmed bar stays visible instead of disappearing under the
+  card's bottom.
+
+**Frost.** The 75 % surface alone let the page read through the window, which
+looked like misaligned text. The card now blurs what it is over, a real
+`backdrop-filter`. React Native has no backdrop blur on Android or iOS without
+a native module, so the web gets the frost and the grey surface carries the
+window on a device.
+
+**Page backdrop.** A refreshed Settings or Discover page was pure black: Home
+publishes the banner's artwork (6.5) and it never ran, so only Home → back
+brought the blurred poster in. `app/backdrop-seed.ts` now seeds Home's own
+banner on boot, from the cache (`cachedHero`, so a refresh paints the same
+artwork Home last showed) and the weekly trending films when nothing is
+cached yet. It runs only when no backdrop is published, Home is not the page
+showing, and Home/Detail still publish their own over it.
+
+The seeded artwork still did not show: `scrim.backdrop` was near-opaque
+after 58 % (`AB`/`EE`/`FA`), so every page other than Home was a flat black
+behind its rows and the windows opened over it had nothing to frost — the
+quality and audio pickers read as a solid grey card while the Discover filter,
+over bright posters, looked frosted. Lightening it to `#0A0A0C4D`/`6B`/`70`
+(30–44 % black) went the other way, so the user asked for the page as dark as
+it was before: the scrim is back at the reference's `#0A0A0CAB`/`EE`/`FA`
+(67–98 % black). The 75 % window surface and its frost are unchanged.
+
+**Shadow.** RN-Web 0.21 no longer carries the legacy `shadowRadius` into the
+CSS blur, so the window's lift was `0 24px 0 0 black`: a hard black bar under
+the card's bottom edge, obvious now that the page behind it is lighter. The web
+now gets a real `boxShadow` (`0 24px 48px rgba(0,0,0,0.55)` for the float,
+`0 18px 40px` for the sheet); native keeps the legacy props unchanged.
+
+**Dim.** The dim was a child of the page, so it stopped at the navigation:
+the desktop sidebar and the phone tab bar stayed bright while the page behind
+the window darkened. The window now renders through a `Modal`, so the dim
+covers the whole window — sidebar, tab bar and all. The floating card keeps
+the content area's centre (it adds `paddingLeft = navWidth`), and the filter
+sheet stops above the tab bar instead of painting over it.
+
+The window's title (17/700), its hint and its rows share one 16 px edge; the
+rows are inset pills (4 px padding + 12 px row padding) so the selected row
+still reads as a pill instead of a full-bleed band. That misalignment — title
+at 16, hint at 0, rows at 12 — is what made the pickers look broken.
+
+**Titles.** `PageTitle`'s centred variant had `flex: 0`, i.e. a 0 % flex-basis,
+so on the web the desktop title was a 138-wide box 0 px high: invisible at
+1440 while the regression check still passed (its centre was right). It now
+keeps its own width (`flexShrink: 1`) and centres itself; measured 138x48 at
+(696, 12), centre 765 = the content centre.
+
+**Focus ring.** `public/index.html` gave every `:focus-visible` element a 2 px
+blue ring, and text inputs always match it (unlike a button, which only rings
+on keyboard focus), so a click on the search field drew a blue box inside the
+pill on top of the field's own accent border. Inputs now have no browser ring;
+the field's highlight is white (#FFFFFF47), matching its white caret and
+selection.
+
+### 16.1 Verified
+
+- Playwright, 1440x900: the Settings, Discover and Home titles are 48 px high
+  and centred at 765; the quality picker is a 520x526 card at (505, 187),
+  centre 765, with title, hint and rows on one edge, `backdrop-filter: blur(32px)
+  saturate(1.6)`, no border and `rgba(27, 27, 33, 0.75)`; the search field
+  reports a white border and no outline; the filter window is the same frosted
+  card (520x704 at 505, 98) and its dim root is the full 1440x900 window, so
+  the fixed sidebar at (12, 301) is dimmed too.
+  390x844: the Settings picker is 342x526 at (24, 159); the filter card keeps
+  its content and stops above the tab bar (762–824), which shows dimmed.
+- A refresh on `/settings` and `/discover` after visiting Home paints Home's own
+  banner artwork: both reported
+  `https://image.tmdb.org/t/p/w300/r08LxMJCbf1SIJIWeyH9aJmdqwC.jpg`, the same
+  URL Home's backdrop published.
+- Playwright, 1280x800: `settings-sheet-panel` reports `box-shadow: rgba(0,
+  0, 0, 0.55) 0px 24px 48px 0px` (a blurred shadow, not the old `0px 24px
+  0px 0px` black band) and `rgba(27, 27, 33, 0.75)` + `backdrop-filter:
+  blur(32px) saturate(1.6)`; a screenshot shows no black bar under the
+  window, only the soft shadow.
+- The page scrim is back at 67–98 % black: Settings and Discover render dark
+  behind their rows with only the artwork's bright core showing through.
+- `scripts/regression-ui.mjs` 47/47, `tsc --noEmit`, `expo lint`, `prettier
+  --check` and 296 jest tests pass.
+---
+
+## 17. Player (Phase 8, started)
+
+Phase 8 is in progress. This section records what landed first and what is
+deliberately still missing.
+
+**One interface, two adapters.** `src/player/adapter.types.ts` is the
+`PlayerAdapter` from 26.1 plus a typed `PlayerEmitter`; `adapter.web.tsx` drives
+an HTML `<video>` (`react-native-web` appends it into a plain `View`), and
+`adapter.tsx` drives `react-native-video` (Media3) with `source.headers`, the
+measured buffer config (8000/45000/700/1500) and `SelectedTrackType.INDEX` for
+audio. `hls-loader.web.ts` gained `levels`, `setLevelCap`, `audioTracks` and
+`selectAudio` so the Quality and Audio menus have the manifest's own data; the
+native loader's surface is unchanged (native HLS needs none of it).
+
+**Session.** `pages/player/usePlayerSession.ts` resolves once per mounted
+player, ranks with the 17.3 tuple (`streamable, video playable, audio playable,
+quality, preferred audio, not HEVC/AV1, HLS`), prepares rank 0 at the resume
+position, moves to the next ranked source at the current position on `error` and
+on the first-frame (7.5 s) and rebuffer (15 s) guards, saves progress at most
+every 5 s plus on pause, close, backgrounding (Android) and unmount, marks 90 %
+watched once, and hands off to `target.next[0]` when `settings.autoplay` is on.
+The seek guard is `tickIsStale` (1.2 s settle), the audio pick follows
+`preferredAudioOrder` (title language, this title's pick, Settings, English) and
+the caption line comes from the side-loaded VTT parsed by `webvtt.ts`.
+
+**Controls.** `PlayerPage.tsx` draws everything: picture tap toggles the
+controls, they hide after 4 s of playing (never while paused, buffering, locked
+or while a menu is open), a top bar (Back + title), the centred transport
+(skip ±10 s and play/pause as shapes), the seek bar (`SeekBar.tsx`: a local drag
+preview and exactly one seek on release), the time label `1:02:15 / 2:11:40`,
+and one row: Previous and Next when the season has them, speed (`1x`, a menu of
+0.5x–2x), Subtitles, Audio, Quality, picture size (Fit → Crop → Stretch),
+Lock, and Fullscreen on the web. A narrow landscape window drops the three
+menu labels for their glyphs so the row still fits. Lock covers the picture
+with a press target that ignores every other touch; a tap shows the centred
+Unlock pill. On the web with a mouse a click on the picture is play/pause, a
+quick second click is fullscreen, moving the mouse brings the controls back and
+the keyboard maps Space/K, the arrows, M, F, C, N, P, `<`/`>` and Esc, with a
+brief feedback pill (`+10 s`, `Volume 60%`, `1.5x`). With a mouse the row also
+carries the volume slider (the phone keeps its own volume buttons) and the
+fullscreen button. The four menus are the app's centred pop-up window (`Sheet`
+float) over the picture, the same card every other window uses. Captions are
+white 18 text with four offset black edge
+copies and no plate (`Captions.tsx`). Waiting is a centred spinner, buffering is
+the word "Buffering" under the title, and a failure is a card with the reason and
+a Back pill.
+
+**Not landed yet (next Phase 8 slices).** In-stream text tracks (side-loaded
+VTT only), Media Session, the Screen Wake Lock, the desktop one-row bar and its
+gear popover, iPhone's `100dvh` fullscreen fallback, Android's system-bar
+hiding (the emulator still draws its clock, Wi-Fi, battery and gesture pill
+over the picture), the Android codec list (`modules/swift-codecs`), Android
+header verification and the `TextureView` check, and the provider matrix on real
+browsers. Early-batch start (`onBatch`) is also skipped: the session waits for
+the final resolve, so the first source can arrive one fan-out later than 16.4
+allows.
+
+**Decisions.**
+- **D33** | **`PlayerAdapter` renders its own surface, and the page keys the
+  session by target** | The adapter needs a DOM element or a native `Video` ref,
+  so `PlayerSurface` hands the adapter up once mounted; Shell's player page is
+  keyed by `${kind}:${id}:s${season}:e${episode}` so a new title (or an autoplay
+  next) mounts a fresh session instead of resetting state inside an effect, which
+  the React Compiler lint rejects.
+- **D34** | **Quality steps are sources first; manifest renditions are the next
+  slice** | `qualitySteps` offers `Auto` plus one step per ranked source, with
+  duplicate heights numbered `· S2`; hls.js `setLevelCap` is implemented and
+  tested by hand, but no cap step is shown until the in-stream track menu lands,
+  so Auto never hides the higher renditions (29.5 item 11).
+- **D35** | **Progress cleanup lives in the session, not the page** | Closing,
+  backgrounding and unmounting all funnel through one `persist()`; the unmount
+  effect is `useEffect(() => () => persist(), [persist])`, so one save happens
+  however the player leaves.
+- **D36** | **The player's lists are the app's centred pop-up, not a sheet** |
+  `PlayerMenus` uses `Sheet`'s `float` variant, so every list is centred on the
+  content area's axis with the same dim, width, spring and close as the other
+  windows; the player passes no tab-bar clearance, and a list gets 80 % of the
+  window minus its title.
+- **D37** | **Every chained episode carries its own next and prev** | A target
+  that only carried the chains itself left the player without a Next after one
+  hand-off; `playerTargetFor` now links every episode in both directions, so
+  Next and Previous survive any number of steps.
+- **D38** | **Lock shows its Unlock on a tap** | Locking sets every control
+  hidden and leaves a full-screen picture target; a tap on it shows the Unlock
+  pill and only that pill restores the controls.
+- **D39** | **English audio comes first** | `preferredAudioOrder` leads with
+  a pick for this title, then Settings (English by default), then the title's
+  original language, then English; the player treats an unset Settings language
+  as English. The title's language used to lead, which is why Italian/Hindi
+  CastleTV and VixSrc tracks played.
+- **D40** | **Native starts adaptive and never above 1080** | `rankForPlayer`
+  takes `adaptiveFirst` and `heightCeiling`; the player asks for both on
+  Android and caps the selected rendition at 1080 there. It also buffers 2 s
+  before the first frame (4 s after a rebuffer) and reports progress twice a
+  second. The 4K direct files were decoded in software and stuttered.
+- **D41** | **Every press is silent** | `src/ui/Pressable.tsx` wraps React
+  Native's `Pressable` with `android_disableSound` (F55), and every screen
+  imports that instead. Android used to play its system click on every control.
+- **D42** | **A language label is a token** | `audioHints` splits a label on
+  everything that is not a letter or digit and maps bare ISO codes, so
+  CastleTV's `English` and VixSrc's `eng` both become `en`; `chooseAudio` also
+  matches a track's label through `codeForName`, because a native player can
+  report an HLS audio group with an empty language. The old reader needed
+  punctuation on both sides of the word, so a label that was the whole text
+  matched nothing: for *Spider-Man: Brand New Day* (969681) CastleTV's 1080p
+  Kannada/Malayalam/Hindi tracks looked unlabelled while VixSrc's 720p master
+  (audio groups `ita`, `eng`) led, and its first group is Italian.
+- **D43** | **The stream's own tracks decide, not the provider's label** | A
+  label is a claim: on the emulator VixSrc answered with a Tamil-only playlist
+  and CastleTV's `English` row played Tamil, and the player sat on it because
+  the file did name an audio track. The session now checks the tracks it was
+  given and, when none matches the preference, skips once to the next ranked
+  source that advertises one, then to one that says nothing about its audio at
+  all: a stream known to be Tamil is worse than one that might not be. Each
+  rank is tried once (`audioRejects`), so the search always ends. Verified on
+  the Pixel_6: the first play skipped from the Tamil file to CastleTV's
+  `en` playlist, and the Audio menu then showed `Eng` with a check.
+- **D44** | **The quality cap is set before the load, not on the first frame**
+  | `selectQuality` on `firstFrame` changed `selectedVideoTrack` while
+  ExoPlayer was already decoding, so it rebuilt its codec: the 10:53 run logged
+  four surface generations in 30 s. The adapter keeps the cap in a ref across
+  `load`, the session sets it before the first `start`, and a 25 s play then
+  logged none, no codec error and no underrun.
+- **D45** | **A landing page is not a source** | 4KHDHub hands out file-host
+  pages (`fuckingfast.net`) and a browser player (`hbplay.pages.dev`); both
+  failed `Source error` in turn, and one 1080p HEVC mkv the emulator cannot
+  decode followed them. `SUSPICIOUS` in `core/adapters/4khdhub.js` drops both
+  hosts now, so the English HLS that was ranked below them is reached instead
+  (F56; `npm run core`, `npm run core:verify` re-run).
+- **D46** | **The adapter tells ExoPlayer which container it is** | VixSrc
+  serves its HLS master at `https://vixsrc.to/playlist/<id>?token=…`: no
+  `.m3u8` anywhere in the path. `react-native-video` infers the content type
+  from the path, so it built a progressive source and every extractor refused
+  the playlist (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`, then the failure
+  card once the list ran out). The adapter now maps the source's `type` to the
+  extension the library takes (`hls → m3u8`, `dash → mpd`, `mkv`, `webm`,
+  `mp4`) and leaves `http` to the library. Measured on the Pixel_6: three
+  plays (*Spider-Man: Brand New Day*, The Rookie, *Whalefall*) each started on
+  rank 0 with `tracks [["it","Italian"],["en","English"]]` and picked `1 en
+  English`; a 40 s play logged no `ExoPlaybackException`, no underrun and no
+  codec re-init. It is also why English was rare: the one provider that
+  carries `it`+`en` never played, so the player fell through to CastleTV's
+  single-audio dubs.
+- **D47** | **Detail's Back closes Detail, not "whatever the stack finds"** |
+  `DetailPage.close` ended by calling `handleBack`, which decides from the
+  whole stack (lab → player menu → player → page sheet → detail), so the press
+  depended on state the page could not see, and the page stayed mounted under
+  the player it had just opened. It calls `closeDetail` now, and the fake
+  `closing` latch still swallows a double press. Verified on the Pixel_6 with
+  the hardware Back: player → Detail on one press, then Detail's back arrow →
+  Home.
+- **D48** | **The title's own language leads unless Settings says otherwise** |
+  `preferredAudioOrder` is unchanged in shape — pick, Settings, title
+  language, English — but the player stopped substituting `en` for an unset
+  Settings language. An English film still leads with English, so its Italian
+  dub never wins; a Korean, Turkish or Arabic title now leads with its own
+  audio instead of spending the skip budget hunting an English dub that does
+  not exist and settling on whatever dub was left. A Settings choice still
+  overrides it, and English is still the last resort. (**D52** reverses this:
+  the files that *did* carry an English track were the ones it skipped.)
+- **D49** | **VidLink names its codec, and the engine keeps it** | Every file
+  VidLink served was `h265`; the provider layer dropped the field, so the
+  ranking saw a 2160p entry with no codec and sent it first on a device that
+  may not decode HEVC. `core/providers/reference.js` and
+  `src/engine/runtime.ts` now carry `codec` through, which puts an H.264
+  source at the same capped height above it (D40 caps Android at 1080, so the
+  two tie on size and the codec decides). Measured: three of the four
+  providers that answered for *Ne Zha 2* (980477) return sources, VidLink's
+  are all HEVC mp4.
+- **D50** | **The seek bar owns one Animated value and two memoized nodes** |
+  Every `Animated.Value.interpolate` is a node attached to the value and
+  nothing detaches it. Building the fill and the thumb interpolation in the
+  render body added two nodes per render — twice a second from progress ticks
+  alone — and every later `setValue` notified all of them, so the player got
+  slower the longer it played. They are memoized on `progress`/`width` now.
+  The row is 32 px tall with a 14 px thumb that grows to 18 px while held; a
+  drag writes the value directly (no React render) and commits one seek on
+  release. Measured on the Pixel_6: a drag from the middle of the bar moved
+  playback from `0:12` to `1:48:45` of `2:25:01` and kept playing, with no
+  `ExoPlaybackException`. A drag that *starts* in the left edge inset is a
+  system back gesture, which closes the player — that is the OS, not the bar.
+
+- **D51** | **A caption is one `Text` with a text shadow** | The white line sat
+  on four absolutely positioned black copies (React Native has no stroke), and
+  each copy wrapped at its own width, so the edges that did not line up showed
+  below the white line as extra black text — the duplicate the user reported at
+  the bottom of the player. `Captions` draws one `Text` with
+  `textShadowColor/Offset/Radius` now, and the native player is told
+  `selectedTextTrack: DISABLED` so the side-loaded track is not also drawn by
+  ExoPlayer/`<track>` under the app's own line.
+- **D52** | **English leads again, and the title's language is kept as an
+  accepted fallback** | `preferredAudioOrder` is pick, Settings, **English**,
+  title language. D48 had put the title's language first to stop the skip walk
+  hunting a dub that does not exist, but that also demoted the English track on
+  every title that *has* one (CastleTV's per-language rows, VixSrc's `en`
+  audio group, the multi-audio mkv files), which is most of the catalogue. Two
+  pieces make it safe this time: the ranking tuple scores the *first* match in
+  the order (`audioPreferenceScore`) instead of a yes/no, so an English file
+  outranks an equally tall title-language file, while the skip walk is given
+  the order **plus** the title's own language, so a Korean-only file is never
+  abandoned for lacking English. Measured on the bundle: *Fight Club* and
+  *Game of Thrones* still resolve (CastleTV 720p ×10 / 1080p ×5); the audio
+  selection itself was not re-run on a device (the emulator is gone).
+
+**New providers, measured (2026-12-08).** Nothing new could be added without
+browser-grade gating, and each candidate was measured rather than assumed:
+`vidsrc.to/.in/.pm/.rip/.xyz/.net` and `api.vidsrc.cc` do not answer;
+`vidsrc.me/embed/movie?tmdb=550` serves an iframe with a short-lived `data-api`
+token (`/vs_src.php?type=movie&id=550` → JSON `src` on
+`stellarconductornexus.com`), and that `src` answers a 463-byte "Session
+expired" page to a plain HTTP client even when fetched immediately with the
+gate's own Referer, cookies from the embed page and a matching `po` parameter —
+it is issued to a browser session, so an adapter would need a JS engine.
+`DahmerMovies` lists its directories (200) but every file behind its worker and
+the directory itself answers **403** (Cloudflare) with and without its own
+Referer, so its `Multi Audio`/`English` rows cannot be played. CastleTV's
+`channel=` parameter changes nothing: `USA` returns the same 10 unlabelled
+720p files as `IndiaA` for *Fight Club* (and 4 vs 5 for *Game of Thrones*), so
+a second CastleTV entry would be a duplicate, not a provider.
+
+**Browser providers, 28 candidates measured (2026-12-08, `npm run providers:web`,
+`npm run providers:streams`).** A provider can only work in the web build if
+*discovery* is CORS-readable from the page origin and the *stream* host allows
+the page's requests (`src/engine/capability.ts`). Both halves were measured with
+`Origin: http://localhost:8081` — the earlier probes sent no Origin, which is
+exactly the request that makes a CDN echo `access-control-allow-origin`, so the
+old "no ACAO" verdicts were re-tested rather than trusted. Result: 28 discovery
+endpoints probed, 12 do not resolve or answer 404/403, 16 answer but 12 of those
+send no ACAO at all, and `fsharetv` (echoes our origin) hands back no stream URL
+in its HTML. Ranked by how close each came:
+
+1. **CastleTV** — discovery `ACAO=*`, manifest `ACAO=*`, first segment `ACAO=*`,
+   own language tracks. The only browser-playable provider, before and after.
+2. **VixSrc** — the *stream* half is already open: master and segment both
+   `ACAO=*`, audio groups `ita,eng`. Only `vixsrc.to/api/...` and the embed page
+   have no ACAO, and Cloudflare answers a challenge to every relay tried
+   (allorigins 500/408, codetabs 521, corsproxy.io 403, r.jina.ai "Just a
+   moment..."), so it cannot be bridged without a host.
+3. **VidLink** — `enc-dec.app` is CORS-open, but `vidlink.pro` answers 428
+   without `Referer: vidlink.pro`, a header a page cannot set.
+4. **fsharetv** — CORS-clean page, no playable URL in it (the stream is built in
+   JS); no adapter can read it without a browser engine.
+5. **4KHDHub** — stream fetch aborts, the verified rows answer 403.
+6. **DahmerMovies** — directories list, every file answers 403 (Cloudflare).
+7. **StreamFlix / OneTouchTV** — `fetch failed` / image playlists.
+8. **VidFast, VidNest, VidRock, Vidora, 2embed, embed.su, multiembed, 111movies,
+   peachify, vidplus, vidsrc.* (xyz/icu/pro/stream/in/net/me)** — no ACAO on the
+   page that holds the result, or DNS/404; nothing a browser could read.
+
+So the list of *working* browser providers cannot be filled to eight from the
+public embed APIs. The honest deliverable is the one CORS-open backend widened
+(D53) plus this measurement, and it is in the repo so a re-check is one command.
+
+- **D53** | **Every CastleTV language track is offered, and 4K is asked for** |
+  `pickPreferredTracks` kept only tracks with `existIndividualVideo === true`
+  whenever one had it, so a title whose English row is marked `false` never had
+  English requested at all — *Deadpool & Wolverine* lists `English (en,
+  individual=false)` next to Hindi/Tamil/Telugu, and *Fight Club* lost Tamil the
+  same way. All tracks are returned now, individual-video ones first so a later
+  failure cannot starve them; `RESOLUTIONS` is `[4, 3, 2, 1]` (4 was never
+  asked for, so 1080p/4K renditions stayed hidden behind `[3, 2, 1]`).
+  Measured after the change: *Fight Club* 10 → 12 sources with Tamil included,
+  *Deadpool & Wolverine* resolves its English track, and CastleTV remains the
+  browser's only `BROWSER-OK` provider. Not re-run on a device.
+
+**Providers, measured again (2026-12-07, `npm run matrix:node`).** Of the 24
+providers in the bundle, seven returned sources for the three probe titles:
+`ref-castletv`, `ref-vixsrc`, `ref-4khdhub`, `ref-dahmermovies`, `ref-vidlink`,
+`ref-streamflix`, `ref-onetouchtv`. All 17 CinePro providers returned zero, so
+the enabled set the app already uses is the whole working set: adding providers
+now means writing new adapters, not unblocking old ones. On the web the wall is
+CORS: `vixsrc.to/api/...` answers 200 with **no** `access-control-allow-origin`,
+and VidLink's API does the same, so a browser cannot call either; CastleTV
+remains the only provider a browser can both discover and play.
+
+**On the device (Pixel_6, Android 14 / API 34, x86_64, 1080x2400 at 420 dpi,
+debug build over Metro).** The first run found a native-only bug: the adapter's
+`load()` started `paused`, so a source showed its duration with a black picture
+and a Play button. Starting a loaded source playing fixed it; after that The
+Rookie `Pilot` played to `43:16` and `Crash Course` to `1:03 / 43:16`, and a
+movie to `2:25:01`.
+
+- **Landscape:** entering the player turns the window to 2400x1080 and leaving
+  restores portrait; the orientation lock only runs on native.
+- **Lock:** locking hides the top bar, transport, seek and every control and
+  leaves the picture and its captions alone; a tap shows the centred Unlock pill
+  and Unlock restores the controls (`phase8-android-lock.png`).
+- **Picture size:** the button's label moved Fit → Crop and the picture filled
+  the 2400-wide window instead of the letterbox
+  (`phase8-android-aspect-crop.png`; Fit is `phase8-android-player-fit.png`).
+- **Menus:** the speed window is a centred card at `[636,119]–[2001,962]` on
+  2400x1080; its centre 1318 is the content area's centre (236–2400), and its
+  title and rows match the other windows. Six 50 dp rows do not all fit in a
+  411 dp-high landscape window, so the list scrolls.
+- **Next:** the Next button on `Pilot` opened `Crash Course` and moved the
+  title; the hand-off target then had no Next of its own, which is why the chain
+  now covers every episode (D37). Previous after a hand-off is unit-tested; it was
+  not re-run on the device after that fix.
+- **Not on the phone, by design:** the volume slider (mouse only), fullscreen
+  (web only) and the keyboard. The system bars are **not** hidden: the clock,
+  Wi-Fi, battery and gesture pill sit over the picture.
+- **Media:** the emulator's HEVC decoder logged `c2.goldfish.hevc` errors and one
+  source stayed on "Buffering" for about 40 s before its first frame; The
+  Rookie's H.264 sources started in seconds. A physical phone, the codec list
+  (17.6) and header-gated sources are still untested.
+
+**Verified.** `tsc --noEmit`, `expo lint` and Prettier pass; `__tests__/
+player.test.ts` covers the time label, the clamps, the end guard, the seek
+guard, 90 % watched, the speed steps, the English-first audio order, the
+ranking tuple (English audio, adaptive first, height ceiling), the audio and
+caption rows, the quality steps and the WebVTT parser, and `detail.test.ts`
+covers the two-way episode chains. The core was rebuilt (`npm run core`,
+`npm run core:verify`): CastleTV, VixSrc, 4KHDHub and DahmerMovies now hand
+their audio language tracks to the engine, so an English source can outrank a
+Hindi/Italian sibling. The UI regression harness still passes 47/47. On the
+emulator a rebuilt debug app opened and The Rookie played after the change; the
+foreground was taken by Expo Go during the Audio-menu check, so the selected
+track and frame smoothness were not captured there. The silent-press change is
+verified by the shared wrapper and the passing UI harness, not by listening. Playwright against the
+static build opens `/watch/tv/1399/1/1`: the player covers the whole 1280x800
+window, the row has speed, picture size, lock, fullscreen, volume and mute, `>`
+moves the speed to 1.25x with a feedback pill, `ArrowRight` shows `+10 s`, the
+Quality window is a 520-wide centred card (`x` 425–945, its centre on the
+content axis), Esc closes it, Lock hides the controls, a tap shows Unlock and
+Unlock restores them, and picture size cycles Fit → Crop with no page errors.
+No stream could be started there (the providers refuse cross-origin fetches), so
+playback, resume and the failure path were not seen in a browser. The UI
+regression harness passes 47/47 against the rebuilt `dist`.

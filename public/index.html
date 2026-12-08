@@ -53,12 +53,17 @@
             [role='button']:focus-visible,
             [role='tab']:focus-visible,
             [role='link']:focus-visible,
-            input:focus-visible,
-            textarea:focus-visible,
             [tabindex]:focus-visible {
                 outline: 2px solid #0a84ff;
                 outline-offset: 2px;
                 border-radius: 4px;
+            }
+            /* A text field draws its own white focus highlight on its pill
+               (14.4); the browser's blue ring doubled it up and sat inside the
+               field, which read as a flashing blue box. */
+            input:focus-visible,
+            textarea:focus-visible {
+                outline: none;
             }
         </style>
     </head>

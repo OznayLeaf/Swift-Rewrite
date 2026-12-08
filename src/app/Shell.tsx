@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 
-import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { EngineLab } from '../engine/lab';
 import { DetailPage } from '../pages/DetailPage';
 import { DiscoverPage } from '../pages/DiscoverPage';
 import { HomePage } from '../pages/HomePage';
+import { PlayerPage } from '../pages/player/PlayerPage';
 import { SettingsPage } from '../pages/SettingsPage';
-import { useLayout, type Layout } from '../theme/layout';
-import { font, palette, space, weight } from '../theme/tokens';
+import { useLayout } from '../theme/layout';
+import { NATIVE_DRIVER, palette } from '../theme/tokens';
+import { useMotion } from '../theme/useMotion';
 import { Backdrop } from '../ui/Backdrop';
-import { RoundButton } from '../ui/RoundButton';
 import { SideNav } from '../ui/SideNav';
 import { TabBar } from '../ui/TabBar';
 import { Toast } from '../ui/Toast';
 import { useBackdrop } from './backdrop';
+import { startBackdropSeed } from './backdrop-seed';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useNav, type Tab } from './nav';
 import { startNavSync } from './nav-sync';
@@ -67,6 +69,12 @@ export function Shell() {
     // Web: URLs and the browser's Back button (7.6). Native: BackHandler (7.1).
     useEffect(() => startNavSync(), []);
 
+    // A refreshed Discover or Settings page never ran Home's hero, so the
+    // window would open pure black (6.5). This seeds Home's banner once.
+    useEffect(() => {
+        void startBackdropSeed();
+    }, []);
+
     useEffect(() => {
         if (Platform.OS === 'web') return;
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => useNav.getState().handleBack());
@@ -84,6 +92,9 @@ export function Shell() {
                 target !== null &&
                 (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable === true);
             if (event.key === 'Escape') {
+                // The player owns Esc while it is open: it closes its window,
+                // then fullscreen, then itself (26.4), all in its own order.
+                if (useNav.getState().player) return;
                 if (useNav.getState().handleBack()) event.preventDefault();
                 return;
             }
@@ -172,18 +183,55 @@ export function Shell() {
 
             <Toast insetLeft={layout.navWidth} />
             {player ? (
-                <ErrorBoundary label="player">
-                    <PlayerStub layout={layout} />
-                </ErrorBoundary>
+                // A window-level page above everything (7.2), not a flex child:
+                // the page inside would otherwise share the height with Home.
+                <View style={styles.playerLayer} testID="player-layer">
+                    <ErrorBoundary label="player">
+                        <PlayerPage />
+                    </ErrorBoundary>
+                </View>
             ) : null}
         </View>
     );
 }
 
 function TabLayer({ active, tab, children }: { active: boolean; tab: Tab; children: React.ReactNode }) {
+    const motion = useMotion();
+    // 1 while the layer is showing. A layer enters at 1, so a first mount (Home
+    // at launch) paints with no animation at all.
+    const [progress] = useState(() => new Animated.Value(active ? 1 : 0));
+
+    // 7.2: a tab switch lands the new page in place; the window fades and
+    // lifts it in over `motion.slow`, so switching tabs reads as moving between
+    // panes instead of a cut (6.1: it collapses to one frame).
+    useEffect(() => {
+        if (!active) return;
+        if (motion.slow === 0) {
+            progress.setValue(1);
+            return;
+        }
+        progress.setValue(0);
+        const animation = Animated.timing(progress, {
+            toValue: 1,
+            duration: motion.slow,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: NATIVE_DRIVER,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [active, motion.slow, progress]);
+
     return (
-        <View
-            style={[StyleSheet.absoluteFill, styles.page, !active && styles.hidden]}
+        <Animated.View
+            style={[
+                StyleSheet.absoluteFill,
+                styles.page,
+                !active && styles.hidden,
+                {
+                    opacity: progress,
+                    transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+                },
+            ]}
             // `display: none` already keeps the hidden layer out of the Tab order;
             // `aria-hidden` tells a screen reader the same thing on the web.
             aria-hidden={!active}
@@ -192,43 +240,7 @@ function TabLayer({ active, tab, children }: { active: boolean; tab: Tab; childr
             testID={`layer-${tab}`}
         >
             <ErrorBoundary label={tab}>{children}</ErrorBoundary>
-        </View>
-    );
-}
-
-/** Placeholder for the Player: Phase 8 replaces it. */
-function PlayerStub({ layout }: { layout: Layout }) {
-    const player = useNav((state) => state.player);
-    const back = useNav((state) => state.handleBack);
-    if (!player) return null;
-
-    return (
-        <View style={[StyleSheet.absoluteFill, styles.player]} testID="player-stub">
-            <View style={{ paddingTop: layout.safe.top + space[2], paddingHorizontal: layout.gutter }}>
-                <View style={styles.stubRow}>
-                    <RoundButton
-                        glyph="back"
-                        diameter={40}
-                        iconSize={18}
-                        accessibilityLabel="Back"
-                        onPress={back}
-                        testID="player-back"
-                    />
-                    <Text style={styles.stubTitle}>
-                        Player · {player.kind}/{player.id}
-                        {player.season && player.episode ? ` · S${player.season}E${player.episode}` : ''}
-                    </Text>
-                </View>
-                <Text style={styles.stubNote}>
-                    {player.title ? `${player.title} — ` : ''}the player arrives in Phase 8.
-                </Text>
-                {player.next && player.next.length > 0 ? (
-                    <Text style={styles.stubNote} testID="player-next-count">
-                        {player.next.length} more episode(s) queued
-                    </Text>
-                ) : null}
-            </View>
-        </View>
+        </Animated.View>
     );
 }
 
@@ -240,8 +252,13 @@ const styles = StyleSheet.create({
     hidden: { display: 'none' },
     detailLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3 },
     labLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 4 },
-    player: { backgroundColor: '#000000', zIndex: 5 },
-    stubRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], height: 48 },
-    stubTitle: { color: palette.textPrimary, fontSize: font.title, fontWeight: weight.bold },
-    stubNote: { color: palette.textSecondary, fontSize: font.caption, paddingTop: space[4] },
+    playerLayer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: '#000000',
+        zIndex: 5,
+    },
 });

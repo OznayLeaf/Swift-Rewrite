@@ -55,13 +55,38 @@ const DUB_WORDS: Record<string, string> = {
     arabic: 'ar',
     por: 'pt',
     portuguese: 'pt',
+    // Bare ISO 639-1 codes: VixSrc's master playlist sends `LANGUAGE="eng"`,
+    // but other providers send `en`, and a code is a language too (D42).
+    en: 'en',
+    hi: 'hi',
+    ta: 'ta',
+    te: 'te',
+    kn: 'kn',
+    ml: 'ml',
+    bn: 'bn',
+    mr: 'mr',
+    pa: 'pa',
+    gu: 'gu',
+    ja: 'ja',
+    ko: 'ko',
+    es: 'es',
+    fr: 'fr',
+    de: 'de',
+    it: 'it',
+    ru: 'ru',
+    ar: 'ar',
+    pt: 'pt',
 };
 
 export function audioHints(url: string, labels: string[] = []): string[] {
     const codes = new Set<string>();
-    const text = labels.filter(Boolean).join(' ');
-    for (const match of text.matchAll(/[^a-z0-9]([a-z]{2,10})[^a-z0-9]/gi)) {
-        const code = DUB_WORDS[(match[1] ?? '').toLowerCase()];
+    // Tokens, not surrounded words: CastleTV labels its track `English` on its
+    // own, and the old boundary regex needed a non-alphanumeric on both sides,
+    // so the English track carried no hint at all and a 720p VixSrc stream
+    // outranked it (D42).
+    const text = labels.filter(Boolean).join(' ').toLowerCase();
+    for (const token of text.split(/[^a-z0-9]+/)) {
+        const code = DUB_WORDS[token];
         if (code) codes.add(code);
     }
     try {

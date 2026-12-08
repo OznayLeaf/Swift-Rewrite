@@ -28,6 +28,15 @@ describe('audioHints', () => {
     it('detects hindi', () => {
         expect(audioHints('https://x/hindi/video.m3u8', ['Hindi'])).toContain('hi');
     });
+    it('detects a label that is the whole text', () => {
+        // CastleTV sends `English` alone; the old regex needed punctuation
+        // around the word, so this returned nothing.
+        expect(audioHints('https://img1.hscow.com/x.m3u8', ['English'])).toEqual(['en']);
+        expect(audioHints('https://img1.hscow.com/x.m3u8', ['Kannada'])).toEqual(['kn']);
+    });
+    it('detects the three-letter codes a master playlist sends', () => {
+        expect(audioHints('https://x/master', ['ita', 'eng', '720p'])).toEqual(['it', 'en']);
+    });
 });
 
 describe('scoreSource', () => {

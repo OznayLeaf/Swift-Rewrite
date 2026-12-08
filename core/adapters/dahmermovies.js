@@ -119,6 +119,9 @@ export async function getDahmermoviesStreams(media) {
             labelText: `${resolution} | ${language} | ${path.size} | ${format} | ${info}`,
             url: DAHMER_WORKER_API + encodeURI(directUrl),
             quality: resolution,
+            // The file name already said the dub; the engine ranks the English
+            // file above an unlabelled one with it (F50).
+            audioTracks: language === 'English' ? [{ language: 'English' }] : [],
             headers: {
                 'User-Agent': REQUEST_HEADERS['User-Agent'],
                 Referer: `${DAHMER_MOVIES_API}/`,

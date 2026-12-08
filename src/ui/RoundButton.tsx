@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import { palette, size } from '../theme/tokens';
 import { Icon, type IconName } from './icons';

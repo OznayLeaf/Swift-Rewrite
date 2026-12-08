@@ -23,9 +23,23 @@ export interface HlsHandlers {
     onFatal?: (reason: string) => void;
 }
 
+export interface HlsAudioTrack {
+    id: string;
+    language: string;
+    name: string;
+}
+
 export interface HlsSession {
     engine: HlsEngineName;
     destroy(): void;
+    /** hls.js only: rendition heights, highest first; native playback is `[]`. */
+    readonly levels: number[];
+    /** hls.js only: cap the adaptive selector at this height; null is Auto. */
+    setLevelCap(cap: number | null): void;
+    /** hls.js only: the manifest's audio tracks. */
+    readonly audioTracks: HlsAudioTrack[];
+    /** hls.js only: switch to one audio track by its id. */
+    selectAudio(id: string): void;
 }
 
 interface HlsErrorData {
@@ -43,6 +57,10 @@ interface HlsInstance {
     destroy(): void;
     on(event: string, handler: (event: string, data: HlsErrorData) => void): void;
     readonly version?: string;
+    levels?: { height?: number }[];
+    audioTracks?: { id?: number; name?: string; lang?: string }[];
+    audioTrack?: number;
+    autoLevelCapping?: number;
 }
 
 interface HlsConstructor {
@@ -147,6 +165,38 @@ export async function attachHls(
 
     return {
         engine: 'hlsjs',
+        get levels() {
+            return (hls.levels ?? [])
+                .map((level) => level.height ?? 0)
+                .filter((height) => height > 0)
+                .sort((a, b) => b - a);
+        },
+        // Auto is `-1`; a cap is the highest rendition that fits under it, and
+        // capping in Auto would hide the renditions the menu offers (17.11).
+        setLevelCap(cap: number | null) {
+            if (cap === null) {
+                hls.autoLevelCapping = -1;
+                return;
+            }
+            let best = -1;
+            (hls.levels ?? []).forEach((level, index) => {
+                const height = level.height ?? 0;
+                if (height > 0 && height <= cap) best = index;
+            });
+            hls.autoLevelCapping = best;
+        },
+        get audioTracks() {
+            return (hls.audioTracks ?? []).map((track, index) => ({
+                id: String(track.id ?? index),
+                language: track.lang ?? '',
+                name: track.name ?? '',
+            }));
+        },
+        selectAudio(id: string) {
+            const tracks = hls.audioTracks ?? [];
+            const index = tracks.findIndex((track, at) => String(track.id ?? at) === id);
+            if (index >= 0) hls.audioTrack = index;
+        },
         destroy() {
             settled = true;
             try {

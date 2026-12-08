@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { canBlockMature } from '../config';
 import type { Market } from '../data/tmdb/requests';
 import { useMotionStore } from '../theme/useMotion';
 import { Debouncer, runOnBackground } from './envelope';
@@ -46,7 +47,9 @@ export const QUALITIES = [0, 2160, 1440, 1080, 720, 480, 360, 240];
 
 export const DEFAULT_SETTINGS: Settings = {
     version: VERSION,
-    blockMature: true,
+    // The web has no filter (12), so a stored or default `true` never survives
+    // the read: no data loader is ever asked to consult IMDb's guide there.
+    blockMature: canBlockMature,
     audioLanguage: '',
     captionLanguage: '',
     autoplay: true,
@@ -88,7 +91,7 @@ export function decodeSettings(raw: string | undefined): Settings {
     if (!isRecord(parsed)) return DEFAULT_SETTINGS;
     return {
         version: VERSION,
-        blockMature: bool(parsed.blockMature) ?? DEFAULT_SETTINGS.blockMature,
+        blockMature: canBlockMature ? (bool(parsed.blockMature) ?? DEFAULT_SETTINGS.blockMature) : false,
         audioLanguage: text(parsed.audioLanguage) ?? DEFAULT_SETTINGS.audioLanguage,
         captionLanguage: text(parsed.captionLanguage) ?? DEFAULT_SETTINGS.captionLanguage,
         autoplay: bool(parsed.autoplay) ?? DEFAULT_SETTINGS.autoplay,

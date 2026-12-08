@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import { palette, radius, space, weight } from '../theme/tokens';
 import { useHover } from './useHover';
@@ -57,14 +59,14 @@ export interface PickerMenuProps {
 }
 
 /**
- * The option list a picker shows, shared by the spring sheet and the anchored
- * popover (18, F56): the hint, then 50-high rows inside a clipped scrolling
- * frame. `maxHeight` is the measured room left under the header (or above the
- * window edge for the popover).
+ * The option list a picker window shows (18, F56): the hint, then 50-high rows
+ * inside a clipped scrolling frame. The whole menu shares the window's 16 px
+ * gutter, so the hint, the rows and the window's title line up on one edge.
+ * `maxHeight` is the measured room left under the header.
  */
 export function PickerMenu({ options, selected, hint, onPick, maxHeight, testID }: PickerMenuProps) {
     return (
-        <View testID={testID}>
+        <View style={styles.root} testID={testID}>
             <Text style={styles.hint}>{hint}</Text>
             <ScrollView
                 style={[styles.list, { maxHeight }]}
@@ -86,7 +88,16 @@ export function PickerMenu({ options, selected, hint, onPick, maxHeight, testID 
 }
 
 const styles = StyleSheet.create({
-    hint: { color: palette.textSecondary, fontSize: 12, lineHeight: 16, marginBottom: space[2] },
+    // 4 + the row's own 12, so every label sits on the title's 16 px edge
+    // while the selected row still reads as an inset pill.
+    root: { paddingHorizontal: space[1] },
+    hint: {
+        color: palette.textSecondary,
+        fontSize: 12,
+        lineHeight: 16,
+        marginBottom: space[2],
+        paddingHorizontal: space[3],
+    },
     list: { flexGrow: 0 },
     listContent: { paddingBottom: space[4] },
     row: {

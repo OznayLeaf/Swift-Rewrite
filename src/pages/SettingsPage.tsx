@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { APP_VERSION } from '../config';
+import { Pressable } from '../ui/Pressable';
+
+import { APP_VERSION, canBlockMature } from '../config';
 import { registerCloser, useNav } from '../app/nav';
 import { useSettings } from '../storage/settings';
 import { CORE_DETAIL, engineValue } from '../engine/status';
@@ -15,20 +17,9 @@ import {
     rowValue,
     type PickerKind,
 } from '../settings/settingsData';
-import { Popover } from '../ui/Popover';
 import { PickerMenu } from '../ui/PickerMenu';
 import { Sheet } from '../ui/Sheet';
-import {
-    ActionPill,
-    ChoiceRow,
-    Footer,
-    Group,
-    Hint,
-    SectionLabel,
-    StatusRow,
-    ToggleRow,
-    type AnchorRect,
-} from '../ui/SettingsSections';
+import { ActionPill, ChoiceRow, Footer, Group, Hint, SectionLabel, StatusRow, ToggleRow } from '../ui/SettingsSections';
 import { PageScroll, PageTitle } from '../ui/Page';
 import { Reveal } from '../ui/Reveal';
 import { useToast } from '../ui/Toast';
@@ -39,8 +30,6 @@ const COLUMN = 720;
 /** Seven taps on the version line open the hidden Engine Lab (16.6). */
 const LAB_TAPS = 7;
 const LAB_TAP_MS = 1500;
-const MENU_ROW = 50;
-const MENU_HINT = 40;
 
 const MATURE_HINT = "Uses IMDb's Sex & Nudity rating: hides anything rated moderate or higher.";
 const PLAYBACK_HINT =
@@ -55,9 +44,9 @@ const PERSISTENCE_NOTE =
 /**
  * Settings (architecture.md 18, 25.3; F50 to F56).
  *
- * Every row answers a tap over its whole 62 px height; the pickers are a spring
- * sheet on touch and an anchored popover under their row on a pointer-fine
- * window at expanded and large. Every change is saved immediately: a switch
+ * Every row answers a tap over its whole 62 px height; a picker opens as the
+ * centred floating window (6.4), sized from the window. Every change is saved
+ * immediately: a switch
  * writes the store, a pick writes the store and closes the menu, and the
  * restore row puts the five recommendation values back.
  *
@@ -75,7 +64,6 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
     const openLab = useNav((state) => state.openLab);
 
     const [picker, setPicker] = useState<PickerKind | null>(null);
-    const [anchor, setAnchor] = useState<AnchorRect | null>(null);
     const taps = useRef<number[]>([]);
 
     // A tab switch leaves this page mounted-but-hidden (7.2). An open picker
@@ -83,7 +71,6 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
     if (picker !== null && !isFocused) setPicker(null);
 
     const column = Math.min(COLUMN, Math.max(0, layout.contentWidth - 2 * layout.gutter));
-    const popover = layout.inputMode === 'mouse' && (layout.bp === 'expanded' || layout.bp === 'large');
 
     // 7.1: Back closes the open picker before anything else; Esc does the
     // same through `handleBack` (25.5).
@@ -139,28 +126,29 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
         />
     );
 
-    const rows = picker ? pickerOptions(picker).length : 0;
-    const sheetMax = Math.min(
-        layout.height * 0.72,
-        54 + MENU_HINT + rows * MENU_ROW + 16 + 82 + layout.safe.bottom + 8,
-    );
+    // The floating window scales with the window: the list gets the room under
+    // its title and scrolls inside that room when the options are taller.
+    const listMax = Math.max(160, Math.min(720, layout.height * 0.8) - 200);
 
     return (
         <>
             <PageScroll layout={layout} testID="page-settings">
-                <PageTitle title="Settings" testID="settings-title" />
+                <PageTitle title="Settings" center={!layout.isCompact} testID="settings-title" />
                 <Reveal testID="settings-reveal">
                     <View style={[styles.body, { maxWidth: column }]}>
                         <SectionLabel label="CONTENT" />
                         <Group testID="group-content">
-                            <ToggleRow
-                                title="Block mature content"
-                                subtitle={MATURE_HINT}
-                                tall
-                                on={settings.blockMature}
-                                onToggle={() => update({ blockMature: !settings.blockMature })}
-                                testID="setting-mature"
-                            />
+                            {/* 12: no row on the web — the filter cannot run there. */}
+                            {canBlockMature ? (
+                                <ToggleRow
+                                    title="Block mature content"
+                                    subtitle={MATURE_HINT}
+                                    tall
+                                    on={settings.blockMature}
+                                    onToggle={() => update({ blockMature: !settings.blockMature })}
+                                    testID="setting-mature"
+                                />
+                            ) : null}
                             <ToggleRow
                                 title="Autoplay next episode"
                                 subtitle="Starts the next episode when one ends."
@@ -176,7 +164,6 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                                 title="Video quality"
                                 value={rowValue(settings, 'quality')}
                                 onPress={() => openPicker('quality')}
-                                onAnchor={setAnchor}
                                 testID="setting-quality"
                             />
                         </Group>
@@ -188,14 +175,12 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                                 title="Audio"
                                 value={rowValue(settings, 'audio')}
                                 onPress={() => openPicker('audio')}
-                                onAnchor={setAnchor}
                                 testID="setting-audio"
                             />
                             <ChoiceRow
                                 title="Captions"
                                 value={rowValue(settings, 'captions')}
                                 onPress={() => openPicker('captions')}
-                                onAnchor={setAnchor}
                                 testID="setting-captions"
                             />
                         </Group>
@@ -207,7 +192,6 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                                 title="Minimum rating"
                                 value={rowValue(settings, 'rating')}
                                 onPress={() => openPicker('rating')}
-                                onAnchor={setAnchor}
                                 testID="setting-rating"
                             />
                             <ToggleRow
@@ -225,21 +209,18 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                                 title="Markets"
                                 value={rowValue(settings, 'market')}
                                 onPress={() => openPicker('market')}
-                                onAnchor={setAnchor}
                                 testID="setting-market"
                             />
                             <ChoiceRow
                                 title="Ranking"
                                 value={rowValue(settings, 'ranking')}
                                 onPress={() => openPicker('ranking')}
-                                onAnchor={setAnchor}
                                 testID="setting-ranking"
                             />
                             <ChoiceRow
                                 title="Genre variety"
                                 value={rowValue(settings, 'variety')}
                                 onPress={() => openPicker('variety')}
-                                onAnchor={setAnchor}
                                 testID="setting-variety"
                             />
                         </Group>
@@ -294,34 +275,17 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                 </Reveal>
             </PageScroll>
 
-            {picker && !popover ? (
+            {picker ? (
                 <Sheet
                     open
                     onClose={() => setPicker(null)}
                     title={pickerTitle(picker)}
-                    maxHeight={sheetMax}
-                    bottomClearance={82 + layout.safe.bottom}
+                    variant="float"
                     panelTestID="settings-sheet-panel"
                     testID="settings-picker"
                 >
-                    {pickerBody(picker, Math.max(120, sheetMax - 200))}
+                    {pickerBody(picker, listMax)}
                 </Sheet>
-            ) : null}
-
-            {picker && popover && anchor ? (
-                <Popover
-                    open
-                    onClose={() => setPicker(null)}
-                    anchor={anchor}
-                    width={320}
-                    cardTestID="settings-popover-card"
-                    testID="settings-popover"
-                >
-                    <ScrollView style={styles.popover} showsVerticalScrollIndicator={false}>
-                        <Text style={styles.popoverTitle}>{pickerTitle(picker)}</Text>
-                        {pickerBody(picker, Math.min(layout.height - 220, MENU_HINT + rows * MENU_ROW + 16))}
-                    </ScrollView>
-                </Popover>
             ) : null}
         </>
     );
@@ -329,12 +293,4 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
 
 const styles = StyleSheet.create({
     body: { width: '100%', alignSelf: 'center', gap: 16, paddingTop: 12 },
-    popover: { paddingHorizontal: 12, paddingTop: 4, maxHeight: 480 },
-    popoverTitle: {
-        color: '#FFFFFF',
-        fontSize: 15,
-        fontWeight: '700',
-        fontFamily: 'Inter_700Bold',
-        paddingBottom: 8,
-    },
 });

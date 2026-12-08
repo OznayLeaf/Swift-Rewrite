@@ -64,7 +64,13 @@ export function motion(on: boolean) {
 export type Motion = ReturnType<typeof motion>;
 
 export const scrim = {
-    /** 0%, 58%, 100% */
+    /**
+     * 0%, 58%, 100%.
+     *
+     * The reference's near-opaque scrim (67 %, 93 %, 98 % black), kept dark
+     * at the user's request: the page sits close to black behind its rows,
+     * with only the artwork's bright core showing through.
+     */
     backdrop: ['#0A0A0CAB', '#0A0A0CEE', '#0A0A0CFA'],
     /** 6%, 46%, 82% */
     hero: ['#0A0A0C00', '#0A0A0C99', '#0A0A0C'],
@@ -72,8 +78,16 @@ export const scrim = {
     tabFade: ['#0A0A0C00', '#0A0A0CD9', '#0A0A0CF7'],
 } as const;
 
-/** Sheet and tab-bar surfaces read the backdrop through them (6.4). */
-export const glass = {
+/**
+ * Sheet, tab-bar and sidebar surfaces read the backdrop through them (6.4).
+ *
+ * A desktop window is all glass: the floating panels read through at 66-84 %
+ * instead of the native tab bar's near-opaque 95 %, so the artwork behind the
+ * shell stays visible while every label still clears 4.5:1 over the blurred
+ * backdrop. Native keeps the reference alphas exactly, so the Android tab bar
+ * does not change.
+ */
+const nativeGlass = {
     tabBar: '#141419F2',
     tabBarBorder: '#FFFFFF24',
     tabCapsule: '#FFFFFF14',
@@ -83,6 +97,28 @@ export const glass = {
     navCapsule: '#FFFFFF14',
     /** 1 px hairline on the sheet and the popover. */
     border: '#FFFFFF1F',
+} as const;
+
+const webGlass = {
+    tabBar: '#141419A8',
+    tabBarBorder: '#FFFFFF33',
+    tabCapsule: '#FFFFFF1F',
+    sheet: '#101015D6',
+    nav: '#101015B8',
+    navHover: '#FFFFFF1A',
+    navCapsule: '#FFFFFF24',
+    border: '#FFFFFF33',
+} as const;
+
+export const glass = Platform.OS === 'web' ? webGlass : nativeGlass;
+
+/**
+ * The picker and filter windows (6.4, 14.6, 18): a dark grey card at 75 %,
+ * frosted over whatever is behind it. The compact filter window keeps the
+ * reference's bottom sheet place and size and only takes this surface.
+ */
+export const floating = {
+    surface: '#1B1B21BF',
 } as const;
 
 /**

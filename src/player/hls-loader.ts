@@ -20,6 +20,10 @@ export interface HlsHandlers {
 export interface HlsSession {
     engine: HlsEngineName;
     destroy(): void;
+    /** hls.js only: rendition heights, highest first; native playback is `[]`. */
+    levels: number[];
+    /** hls.js only: cap the adaptive selector at this height; null is Auto. */
+    setLevelCap(cap: number | null): void;
 }
 
 /** Android always has native HLS through the platform player. */

@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 import { Image } from 'expo-image';
 
 import type { PosterVM } from '../data/models';
@@ -31,17 +33,16 @@ export const GridCard = memo(function GridCard({ item, width, onPress, testID }:
     const [lift] = useState(() => new Animated.Value(1));
     const height = Math.round(width * 1.5) + TEXT_BLOCK;
 
+    // Both directions animate: leaving the card eases back to 1 instead of
+    // snapping, and an interrupted hover restarts from the value it reached.
     useEffect(() => {
-        if (!hover.hovered) {
-            lift.setValue(1);
-            return;
-        }
+        const to = hover.hovered ? 1.03 : 1;
         if (motion.fast === 0) {
-            lift.setValue(1.03);
+            lift.setValue(to);
             return;
         }
         const animation = Animated.timing(lift, {
-            toValue: 1.03,
+            toValue: to,
             duration: motion.fast,
             useNativeDriver: NATIVE_DRIVER,
         });

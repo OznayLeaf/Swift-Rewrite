@@ -46,7 +46,8 @@ copy of the current artwork behind every page.
   TMDb's 20-title page)
 - Detail pages: artwork header, Play/Save, About and Episodes tabs, season chips,
   episode rows with watched state, desktop two-column layout
-- Settings: content maturity filter, playback quality, audio/captions, recommendation
+- Settings: playback quality, audio/captions, recommendation tuning; the
+  content maturity filter is Android-only (the web build lists everything)
   tuning, appearance, engine status and hidden Engine Lab
 - Local stream resolution via the bundled CinePro core (no backend)
 - Offline-friendly static web export (PWA)
@@ -54,10 +55,10 @@ copy of the current artwork behind every page.
 
 ## Technology stack
 
-- React Native 0.88, Expo SDK 58, Expo Router
+- React Native 0.88, Expo SDK 58, a hand-rolled shell (no navigation library)
 - TypeScript (strict)
 - Zustand for application state
-- Reanimated, Gesture Handler
+- React Native's `Animated`; no animation or gesture library
 - expo-image, expo-font, expo-splash-screen
 - Metro bundler; esbuild for the core bundle
 - Jest, ESLint, Prettier
@@ -87,6 +88,19 @@ Build the portable core (needed only when changing providers):
 npm run core
 ```
 
+## Releasing
+
+`eas.json` holds the `development`, `preview` and `production` profiles. The
+build, signing, versioning and web-export procedure is in
+[`docs/release.md`](./docs/release.md); the release-page copy is in
+[`store/listing.md`](./store/listing.md) and the privacy policy in
+[`docs/privacy.md`](./docs/privacy.md). No signed build is committed: EAS keeps
+the Android keystore, and `.gitignore` excludes every key file.
+
+CI (`.github/workflows/ci.yml`) runs `npm run format:check`, `tsc --noEmit`,
+`expo lint`, `jest --coverage` and `expo export --platform web` on every push and
+pull request.
+
 ## Architecture
 
 See [`architecture.md`](./architecture.md) for the full specification and
@@ -96,7 +110,11 @@ directory holds the original Rust + Slint app as read-only material.
 ## Project status
 
 Phases 0–6 are implemented (scaffold, engine feasibility, Home, Detail, Discover,
-Settings). Phase 7 (engine runtime) is complete. Phase 8 (player) is not started.
+Settings). Phase 7 (engine runtime) is complete. Phase 8 (player) is in progress:
+the player plays, resumes and falls back, with the app's own controls, centred
+menus, captions, lock, picture size, speed, Previous, volume, fullscreen and
+keyboard; it was run on the Pixel_6 emulator, and what remains is listed in
+[`NOTES.md`](./NOTES.md) §17.
 See [`NOTES.md`](./NOTES.md) for phase-by-phase detail.
 
 ## Contributing

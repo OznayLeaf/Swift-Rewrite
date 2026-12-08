@@ -1,12 +1,12 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import { font, glass, palette, radius, space, weight } from '../theme/tokens';
 import { useHover } from './useHover';
 import { Icon } from './icons';
 import { Switch } from './Switch';
-
-type RowRef = React.ComponentRef<typeof View>;
 
 /**
  * Settings' building blocks (architecture.md 18). The section label, the group
@@ -52,15 +52,12 @@ function Row({
     testID,
     accessibilityLabel,
     role,
-    rowRef,
 }: RowBase & {
     right: ReactNode;
     onPress?: (() => void) | undefined;
     testID?: string | undefined;
     accessibilityLabel?: string | undefined;
     role?: 'button' | 'none' | undefined;
-    /** The pressable's ref, so a row can report where the popover hangs. */
-    rowRef?: RefObject<RowRef | null> | undefined;
 }) {
     const hover = useHover();
     const content = (
@@ -89,7 +86,6 @@ function Row({
 
     return (
         <Pressable
-            ref={rowRef}
             accessibilityRole={role ?? 'button'}
             accessibilityLabel={accessibilityLabel ?? title}
             onPress={onPress}
@@ -133,44 +129,22 @@ export function ToggleRow({
     );
 }
 
-/** Where a row sits, for the popover that hangs under it (25.3). */
-export interface AnchorRect {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
-
 /** A 62 row whose right side is the current value and a chevron. */
 export function ChoiceRow({
     title,
     value,
     onPress,
-    onAnchor,
     testID,
 }: {
     title: string;
     value: string;
     onPress(): void;
-    /** Reports the row's window rect right before opening a popover. */
-    onAnchor?(rect: AnchorRect): void;
     testID?: string;
 }) {
-    const row = useRef<RowRef | null>(null);
-
     return (
         <Row
-            rowRef={row}
             title={title}
-            onPress={() => {
-                // Open the picker now; the anchor is measured a frame later and the
-                // popover draws once it lands. Waiting for the measurement first
-                // would leave a click on a pointer-fine window doing nothing.
-                onPress();
-                row.current?.measureInWindow((x, y, width, height) => {
-                    onAnchor?.({ x, y, width, height });
-                });
-            }}
+            onPress={onPress}
             testID={testID}
             accessibilityLabel={`${title}, ${value}`}
             right={

@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
+import { Pressable } from '../ui/Pressable';
+
 import { useBackdrop } from '../app/backdrop';
-import { useNav, type DetailTarget, type PlayerTarget } from '../app/nav';
+import { registerCloser, useNav, type DetailTarget, type PlayerTarget } from '../app/nav';
 import { progressFor } from '../storage/progressStore';
 import { toggleSaved } from '../storage/savedStore';
 import { blurUri, backdropUri, wideBackdropUri } from '../data/tmdb/images';
@@ -31,7 +33,7 @@ import { useToast } from '../ui/Toast';
 export function DetailPage({ target }: { target: DetailTarget }) {
     const layout = useLayout();
     const motion = useMotion();
-    const handleBack = useNav((state) => state.handleBack);
+    const closeDetail = useNav((state) => state.closeDetail);
     const openPlayer = useNav((state) => state.openPlayer);
     const setBackdropUri = useBackdrop((state) => state.setUri);
     const showToast = useToast((state) => state.show);
@@ -47,10 +49,12 @@ export function DetailPage({ target }: { target: DetailTarget }) {
 
     const saved = data.saved;
 
-    // F35: one lift-and-fade as the page opens. Closing unmounts the page in
-    // the frame Back runs, so there is no exit animation to time: the
-    // navigation is already mounted in its final place underneath.
+    // F35: one lift-and-fade as the page opens, and the same animation run
+    // backwards when it closes. Back, Esc and a tab click all run `close`,
+    // which fades the page down before unmounting it (7.1, 25.5): the page
+    // used to cut out in one frame, unlike every other motion in the app.
     const [enter] = useState(() => new Animated.Value(0));
+
     useEffect(() => {
         if (motion.slow === 0) {
             enter.setValue(1);
@@ -59,12 +63,32 @@ export function DetailPage({ target }: { target: DetailTarget }) {
         const animation = Animated.timing(enter, {
             toValue: 1,
             duration: motion.slow,
-            easing: Easing.out(Easing.ease),
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: NATIVE_DRIVER,
         });
         animation.start();
         return () => animation.stop();
     }, [enter, motion.slow]);
+
+    // Closes this page and nothing else (D47): a second press while the fade
+    // runs just asks again, and `closeDetail` ignores a page that is already
+    // gone.
+    const close = useCallback(() => {
+        if (motion.slow === 0) {
+            closeDetail();
+            return;
+        }
+        Animated.timing(enter, {
+            toValue: 0,
+            duration: motion.slow,
+            easing: Easing.in(Easing.cubic),
+            useNativeDriver: NATIVE_DRIVER,
+        }).start(() => closeDetail());
+    }, [closeDetail, enter, motion.slow]);
+
+    // 7.1/25.5: Back and Esc play the closing fade instead of cutting the
+    // page out in one frame.
+    useEffect(() => registerCloser(close), [close]);
 
     const detail = data.detail;
     const backdropBlur = detail ? blurUri(detail.title.backdropPath) : (preview?.blurUri ?? null);
@@ -203,7 +227,10 @@ export function DetailPage({ target }: { target: DetailTarget }) {
                 styles.page,
                 {
                     opacity: enter,
-                    transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
+                    transform: [
+                        { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
+                        { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) },
+                    ],
                 },
             ]}
             testID="page-detail"
@@ -218,7 +245,7 @@ export function DetailPage({ target }: { target: DetailTarget }) {
                         certification={certification}
                         showTitleBlock={!twoColumn}
                         saved={saved}
-                        onBack={handleBack}
+                        onBack={close}
                         onSave={toggleSave}
                     />
                 </View>

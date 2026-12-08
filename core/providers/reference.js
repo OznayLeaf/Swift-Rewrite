@@ -102,7 +102,13 @@ export function makeReferenceProvider(adapter) {
                     // master lives at /playlist/<id> and has no .m3u8 extension.
                     type: stream.type ?? sourceType(url),
                     quality: qualityLabel(stream.quality),
-                    audioTracks: [],
+                    // Only the adapters that know say it (VidLink serves HEVC).
+                    codec: typeof stream.codec === 'string' ? stream.codec : '',
+                    audioTracks: Array.isArray(stream.audioTracks)
+                        ? stream.audioTracks.filter(
+                              (track) => track && typeof track.language === 'string' && track.language,
+                          )
+                        : [],
                     provider: { id: this.id, name: this.name },
                     streamable: true,
                     label: String(stream.labelText ?? stream.name ?? '')

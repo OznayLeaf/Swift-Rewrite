@@ -9,10 +9,11 @@ import { isRecord } from './validate';
  * not blocked, and **unknown is not blocked** — no IMDb id, no guide, no category
  * or a failed lookup all keep the title.
  *
- * On the web the endpoint can refuse the browser (no CORS headers). The first
- * blocked request flips the whole filter to `degraded()`: every title is kept and
- * the caller is expected to fetch lists with the PG-13/TV-14 certification cap
- * instead. Nothing throws, nothing shows an error, and the setting is untouched.
+ * The web build never calls this: the endpoint refuses browser origins (no CORS
+ * headers) and the filter has no server-side equivalent, so `canBlockMature` is
+ * false there (`config.ts`) and Settings shows no toggle (12). On Android, if the
+ * endpoint ever refuses, the first blocked request flips `degraded()`: every title
+ * is kept, nothing throws, and the setting is untouched.
  */
 
 const ENDPOINT = 'https://api.graphql.imdb.com/';
@@ -79,7 +80,7 @@ export interface MatureFilter {
     keep(client: TmdbClient, titles: readonly Title[]): Promise<boolean[]>;
     filter(client: TmdbClient, titles: readonly Title[]): Promise<Title[]>;
     filterPools(client: TmdbClient, pools: readonly Title[][]): Promise<Title[][]>;
-    /** True once a lookup was blocked: the caller must use the certification cap. */
+    /** True once a lookup was blocked: every title is kept, nothing is retried. */
     degraded(): boolean;
 }
 

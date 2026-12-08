@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 import { Image } from 'expo-image';
 
 import { NATIVE_DRIVER, palette, radius, weight } from '../theme/tokens';
@@ -31,17 +33,17 @@ export const PosterCard = memo(function PosterCard({ item, width, height, onPres
     const motion = useMotion();
     const [lift] = useState(() => new Animated.Value(1));
 
+    // Both directions animate: a pointer leaving the card eases back from 1.03
+    // to 1 instead of snapping, and a hover interrupted mid-way restarts from
+    // the value it had reached (6.4).
     useEffect(() => {
-        if (!hover.hovered) {
-            lift.setValue(1);
-            return;
-        }
+        const to = hover.hovered ? 1.03 : 1;
         if (motion.fast === 0) {
-            lift.setValue(1.03);
+            lift.setValue(to);
             return;
         }
         const animation = Animated.timing(lift, {
-            toValue: 1.03,
+            toValue: to,
             duration: motion.fast,
             useNativeDriver: NATIVE_DRIVER,
         });

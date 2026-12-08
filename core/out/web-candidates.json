@@ -1,0 +1,174 @@
+{
+  "generatedAt": "2026-12-08T11:21:31.808Z",
+  "origin": "http://localhost:8081",
+  "results": [
+    {
+      "id": "vixsrc",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidlink",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "cors"
+    },
+    {
+      "id": "vidlink-noref",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "cors"
+    },
+    {
+      "id": "moviesapi",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidfast",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidnest",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidrock",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidora",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "2embed",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "embedsu",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "multiembed",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-me",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-xyz",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-icu",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-pro",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-stream",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "111movies",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "peachify",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidplus",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "videasy",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "fsharetv",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "cors"
+    },
+    {
+      "id": "vidbinge",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-in",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-net",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "castle-tv",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "cors"
+    },
+    {
+      "id": "tmdb-embed-api",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidsrc-to-api",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    },
+    {
+      "id": "vidspark",
+      "ok": false,
+      "stage": "resolve",
+      "apiCors": "no-cors"
+    }
+  ]
+}

@@ -45,6 +45,10 @@ const SUSPICIOUS = [
     'cdn.ampproject.org',
     'hubcloud.cx/tg',
     '/tg/go',
+    // A file host's landing page and a browser player page: neither is a
+    // media URL, so ExoPlayer failed every one of them in turn (F56).
+    'fuckingfast.net',
+    'hbplay.pages.dev',
 ];
 
 async function getDomains() {
@@ -504,5 +508,10 @@ export async function get4KHDHubStreams(media) {
             url: stream.url,
             quality: `${stream.quality}p`,
             headers: stream.headers ?? {},
+            // Its file names tag the dub ("... English ..."); the engine ranks
+            // the English file above an unlabelled/Hindi one (F50).
+            audioTracks: /\b(eng|english)\b/i.test(`${stream.name} ${stream.labelText ?? ''}`)
+                ? [{ language: 'English' }]
+                : [],
         }));
 }

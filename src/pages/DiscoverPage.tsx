@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Pressable } from '../ui/Pressable';
 
 import { registerCloser, useNav } from '../app/nav';
 import { activeFilterCount, DEFAULT_FILTERS, splitQueryYear, type Filters } from '../discover/filters';
@@ -10,7 +12,6 @@ import { FilterPanel } from '../ui/FilterPanel';
 import { GridCard } from '../ui/GridCard';
 import { Icon } from '../ui/icons';
 import { PageScroll, PageTitle } from '../ui/Page';
-import { Popover, type AnchorRect } from '../ui/Popover';
 import { RoundButton } from '../ui/RoundButton';
 import { Sheet } from '../ui/Sheet';
 import type { PageProps } from './HomePage';
@@ -26,8 +27,8 @@ const FOCUS_DELAY_MS = 120;
 
 /**
  * Discover (architecture.md 14, 25.3, F20-F25): the filter button and search
- * field, the endless grid, and the filter sheet (touch) or popover (pointer-fine
- * on expanded and large windows).
+ * field, the endless grid, and the filter window — a centred floating card on
+ * a wide screen, the bottom sheet on a phone (14.6).
  *
  * The field owns the 320 ms debounce and Enter; the hook owns the request and
  * its generation; the grid loads its own next page while the page is focused.
@@ -48,27 +49,22 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
     // year filter and sends only the rest to TMDb (14.4).
     const data = useDiscover(submitted, filters);
 
-    const [anchor, setAnchor] = useState<AnchorRect | null>(null);
-    const filterRef = useRef<ComponentRef<typeof View> | null>(null);
+    const [windowOpen, setWindowOpen] = useState(false);
+    /** The filter keeps the reference sheet on a phone; wider windows float. */
+    const variant = layout.isCompact ? 'sheet' : 'float';
+
     const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
     const handledFocusAt = useRef(0);
 
-    const popoverMode = layout.inputMode === 'mouse' && (layout.bp === 'expanded' || layout.bp === 'large');
-    /** Which container was open, not whether it is open: see `filtersOpen`. */
-    const [overlay, setOverlay] = useState<'sheet' | 'popover' | null>(null);
-    const mode = popoverMode ? 'popover' : 'sheet';
-
-    // Open only while the container that opened still matches the window and the
-    // tab is the one showing. A resize across a breakpoint, a mouse being
-    // plugged in or a tab switch closes it without a second render pass and
-    // without leaving a hidden closer behind to swallow Back and Escape.
-    const filtersOpen = overlay === mode && isFocused;
-    if (overlay !== null && (overlay !== mode || !isFocused)) setOverlay(null);
+    // The window stays open while its tab shows. A tab switch closes it
+    // without a second render pass and without leaving a hidden closer behind
+    // to swallow Back and Escape.
+    if (windowOpen && !isFocused) setWindowOpen(false);
 
     useEffect(() => {
-        if (!filtersOpen) return;
-        return registerCloser(() => setOverlay(null));
-    }, [filtersOpen]);
+        if (!windowOpen) return;
+        return registerCloser(() => setWindowOpen(false));
+    }, [windowOpen]);
 
     // 14.4: 320 ms after the last keystroke, and only the latest text is sent.
     useEffect(() => {
@@ -90,18 +86,11 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
         searchRef.current?.blur();
     };
 
-    const closeFilters = () => setOverlay(null);
+    const closeFilters = () => setWindowOpen(false);
 
     const openFilters = () => {
         setDraft(filters);
-        if (!popoverMode) {
-            setOverlay('sheet');
-            return;
-        }
-        filterRef.current?.measureInWindow((x, y, width, height) => {
-            setAnchor({ x, y, width, height });
-            setOverlay('popover');
-        });
+        setWindowOpen(true);
     };
 
     const applyFilters = () => {
@@ -171,18 +160,16 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
                     maybeMore();
                 }}
             >
-                <PageTitle title="Discover" />
-                <View style={styles.controls}>
-                    <View ref={filterRef} collapsable={false}>
-                        <RoundButton
-                            glyph="filter"
-                            accessibilityLabel="Filters"
-                            active={activeFilterCount(filters) > 0}
-                            dot={activeFilterCount(filters) > 0}
-                            testID="discover-filter"
-                            onPress={openFilters}
-                        />
-                    </View>
+                <PageTitle title="Discover" center={!layout.isCompact} />
+                <View style={[styles.controls, !layout.isCompact && styles.controlsCentered]}>
+                    <RoundButton
+                        glyph="filter"
+                        accessibilityLabel="Filters"
+                        active={activeFilterCount(filters) > 0}
+                        dot={activeFilterCount(filters) > 0}
+                        testID="discover-filter"
+                        onPress={openFilters}
+                    />
                     <View
                         style={[styles.field, !layout.isCompact && styles.fieldWide, focused && styles.fieldFocused]}
                         testID="discover-field"
@@ -201,6 +188,8 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
                             autoCapitalize="none"
                             accessibilityLabel="Search titles"
                             returnKeyType="search"
+                            selectionColor="#FFFFFF4D"
+                            cursorColor="#FFFFFF"
                         />
                         {/* Drawn only while empty and unfocused, so it never
                             flashes over freshly typed text (14.1). */}
@@ -249,42 +238,32 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
                 ) : null}
             </PageScroll>
 
-            {popoverMode ? null : (
-                <Sheet
-                    open={filtersOpen}
-                    onClose={closeFilters}
-                    title="Filters"
-                    testID="filter-sheet"
-                    maxHeight={layout.height - layout.safe.top - 44}
-                >
-                    <FilterPanel
-                        value={draft}
-                        onChange={setDraft}
-                        onReset={() => setDraft(DEFAULT_FILTERS)}
-                        onApply={applyFilters}
-                        // No height cap of its own: the sheet bounds the panel and
-                        // the group list shrinks inside it, so expanding every
-                        // category can never push Reset and Show results off the
-                        // bottom of the window (14.6).
-                        testID="filter-panel"
-                    />
-                </Sheet>
-            )}
-
-            {popoverMode && anchor ? (
-                <Popover open={filtersOpen} onClose={closeFilters} anchor={anchor} width={360} testID="filter-popover">
-                    <FilterPanel
-                        value={draft}
-                        onChange={setDraft}
-                        onReset={() => setDraft(DEFAULT_FILTERS)}
-                        onApply={applyFilters}
-                        // The popover hangs under the button; this leaves the
-                        // footer and a little air inside the window (14.6).
-                        maxGroupsHeight={Math.max(240, layout.height - 190)}
-                        testID="filter-panel"
-                    />
-                </Popover>
-            ) : null}
+            <Sheet
+                open={windowOpen}
+                onClose={closeFilters}
+                title="Filters"
+                variant={variant}
+                testID="filter-sheet"
+                // A phone's sheet keeps the reference's height; the floating
+                // card caps itself at 80 % of the window.
+                {...(layout.isCompact ? { maxHeight: layout.height - layout.safe.top - 44 } : {})}
+            >
+                <FilterPanel
+                    value={draft}
+                    onChange={setDraft}
+                    onReset={() => setDraft(DEFAULT_FILTERS)}
+                    onApply={applyFilters}
+                    // No height cap of its own on the sheet: the sheet bounds the
+                    // panel and the group list shrinks inside it, so expanding
+                    // every category can never push Reset and Show results off
+                    // the bottom of the window (14.6). The floating card leaves
+                    // the footer its room inside its own cap.
+                    {...(layout.isCompact
+                        ? {}
+                        : { maxGroupsHeight: Math.max(240, Math.min(720, layout.height * 0.8) - 170) })}
+                    testID="filter-panel"
+                />
+            </Sheet>
         </>
     );
 });
@@ -334,6 +313,8 @@ const styles = StyleSheet.create({
         height: size.control,
         marginBottom: space[4],
     },
+    // Desktop windows centre the filter and the field under the centred title.
+    controlsCentered: { alignSelf: 'center' },
     field: {
         flex: 1,
         height: size.control,
@@ -346,7 +327,9 @@ const styles = StyleSheet.create({
         gap: space[2],
         borderWidth: 0,
     },
-    fieldFocused: { borderWidth: 1, borderColor: palette.accent },
+    // A white highlight on focus, not the accent: the blue ring read as a
+    // browser-style selection box inside the pill (14.4).
+    fieldFocused: { borderWidth: 1, borderColor: '#FFFFFF47' },
     // 16 px, not the reference's 15: iOS zooms into a focused field below 16 (25.6).
     // 25.3: on medium and up the field is capped at 640 and sits with the grid.
     fieldWide: { flexGrow: 0, flexBasis: 640, maxWidth: 640 },

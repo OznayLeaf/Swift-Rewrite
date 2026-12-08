@@ -5,9 +5,9 @@
  *  1. Detail and the Player cover the whole window, navigation included, and
  *     the layout never changes for Detail: the content area keeps its normal
  *     box underneath and the navigation is simply not mounted over the page.
- *     Leaving Detail unmounts the page and mounts the navigation in its final
- *     place in the same frame, so nothing appears 0.15-0.2 s late and nothing
- *     re-adjusts afterwards.
+ *     Leaving Detail plays the page's closing fade and mounts the navigation
+ *     at its final place in the frame the fade ends, so nothing appears late
+ *     and nothing re-adjusts afterwards.
  *  2. The Save button's bookmark glyph used to paint *underneath* its absolutely
  *     positioned background (React Native Web paints positioned siblings above
  *     in-flow content): it was faint when translucent and invisible once saved.
@@ -17,6 +17,10 @@
  *     the only flexible child and the footer stays inside the sheet.
  *  4. The Home banner is centred in the content area and its chevrons sit 12 px
  *     inside the banner's own edges, at every window width.
+ *  5. The desktop window centres the page titles and Discover's filter and
+ *     field; its sidebar reads the artwork through it; a hovered poster is not
+ *     clipped by its strip and eases back on the way out; the mobile layout
+ *     has no page buttons and scrolls by swiping.
  *
  *   node scripts/regression-ui.mjs
  *   SWIFT_BASE=http://127.0.0.1:8099 node scripts/regression-ui.mjs
@@ -272,16 +276,23 @@ async function main() {
 
         const before = await read();
         await page.click('[data-testid="detail-back"]');
-        // Back must land in a single frame: the page is gone and the
-        // navigation is already mounted at its final width one frame later.
-        // It used to pop in after a 0.15-0.2 s fade over an empty shell,
-        // which read as a jarring re-adjust.
+        // Back plays the page's closing fade (motion.slow = 260 ms): the page
+        // is still mounted, fading, one frame later, and the navigation mounts
+        // in the frame the fade ends, at its final width.
+        await page.waitForTimeout(110);
+        const during = await read();
+        check(
+            'Back fades the page out instead of cutting it out',
+            during.pageOpacity !== null && during.pageOpacity < 1,
+            during.pageOpacity === null ? 'gone already' : `opacity ${during.pageOpacity.toFixed(2)}`,
+        );
+        await page.waitForTimeout(400);
         await page.evaluate(
             () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         );
         const after = await read();
         check(
-            'the page is gone one frame after Back',
+            'the page is gone once its closing fade ends',
             after.pageOpacity === null,
             after.pageOpacity === null ? 'gone' : `still mounted at opacity ${after.pageOpacity}`,
         );
@@ -521,6 +532,147 @@ async function main() {
 
         await page.screenshot({ path: path.join(OUT_DIR, `hero-${size.name}-regression.png`) });
         await context.close();
+    }
+
+    // --------- 6. the desktop window and the touch layout ----
+    {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        const page = await context.newPage();
+        watch(page);
+        const center = (box) => (box === null ? -1 : (box.left + box.right) / 2);
+        const titleIn = (text) =>
+            page.evaluate((label) => {
+                const rect = (node) => (node ? node.getBoundingClientRect().toJSON() : null);
+                const content = document.querySelector('[data-testid="content"]');
+                const title = [...content.querySelectorAll('div')].find(
+                    (node) => node.textContent === label && node.children.length === 0,
+                );
+                return { content: rect(content), title: rect(title) };
+            }, text);
+
+        await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await page.waitForSelector('[data-testid="hero-pager"]', { timeout: 120_000 });
+        await page.waitForTimeout(1200);
+        console.log('[window] 1440x900');
+
+        const home = await titleIn('Swift');
+        check(
+            '1440x900: the Home title is centred in the content area',
+            Math.abs(center(home.title) - center(home.content)) < 2,
+            `title ${Math.round(center(home.title))}, content ${Math.round(center(home.content))}`,
+        );
+        const navAlpha = await page.evaluate(() => {
+            const color = getComputedStyle(document.querySelector('[data-testid="side-nav"]')).backgroundColor;
+            const parts = (color.match(/[\d.]+/g) ?? []).map(Number);
+            return parts.length === 4 ? parts[3] : 1;
+        });
+        check('the desktop sidebar reads the artwork through it', navAlpha < 0.9, `alpha ${navAlpha}`);
+
+        // Hovering the first shelf's first poster must not clip its artwork,
+        // and leaving it must ease back instead of snapping to 1.
+        await page.locator('[data-testid$="-card-0"]').first().hover();
+        await page.waitForTimeout(320);
+        const lifted = await page.evaluate(() => {
+            const card = document.querySelector('[data-testid$="-card-0"]');
+            const strip = card.closest('[data-testid$="-strip"]');
+            return {
+                card: card.getBoundingClientRect().toJSON(),
+                strip: strip.getBoundingClientRect().toJSON(),
+                scale: card.getBoundingClientRect().width / card.offsetWidth,
+            };
+        });
+        check(
+            'a hovered poster is not clipped at the top by its strip',
+            lifted.card.top >= lifted.strip.top - 0.5,
+            `card ${Math.round(lifted.card.top)} vs strip ${Math.round(lifted.strip.top)}`,
+        );
+        check('the hovered poster scales to 1.03', Math.abs(lifted.scale - 1.03) < 0.002, lifted.scale.toFixed(3));
+        await page.evaluate(() => {
+            const card = document.querySelector('[data-testid$="-card-0"]');
+            window.__samples = [];
+            const start = performance.now();
+            const tick = () => {
+                window.__samples.push(card.getBoundingClientRect().width / card.offsetWidth);
+                if (performance.now() - start < 420) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+        await page.mouse.move(20, 20);
+        await page.waitForTimeout(520);
+        const samples = await page.evaluate(() => window.__samples);
+        const between = samples.filter((value) => value > 1.0005 && value < 1.0295).length;
+        check(
+            'leaving a poster eases it back instead of snapping',
+            between > 0 && Math.abs(samples[samples.length - 1] - 1) < 0.001,
+            `${between} in-between frames, last ${(samples[samples.length - 1] ?? -1).toFixed(3)}`,
+        );
+
+        await page.goto(`${BASE}/discover`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await page.waitForSelector('[data-testid="discover-grid"] [data-testid^="grid-card-"]', { timeout: 120_000 });
+        await page.waitForTimeout(1500);
+        const discover = await titleIn('Discover');
+        const controls = await page.evaluate(() => {
+            const box = (testID) => {
+                const node = document.querySelector(`[data-testid="${testID}"]`);
+                return node ? node.getBoundingClientRect().toJSON() : null;
+            };
+            return { filter: box('discover-filter'), field: box('discover-field') };
+        });
+        check(
+            '1440x900: the Discover title is centred',
+            Math.abs(center(discover.title) - center(discover.content)) < 2,
+            `title ${Math.round(center(discover.title))}, content ${Math.round(center(discover.content))}`,
+        );
+        check(
+            '1440x900: the filter and the field are centred under the title',
+            Math.abs((controls.filter.left + controls.field.right) / 2 - center(discover.content)) < 2,
+            `cluster ${Math.round((controls.filter.left + controls.field.right) / 2)}`,
+        );
+
+        await page.goto(`${BASE}/settings`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await page.waitForSelector('[data-testid="page-settings"]', { timeout: 120_000 });
+        await page.waitForTimeout(700);
+        const settings = await titleIn('Settings');
+        check(
+            '1440x900: the Settings title is centred',
+            Math.abs(center(settings.title) - center(settings.content)) < 2,
+            `title ${Math.round(center(settings.title))}, content ${Math.round(center(settings.content))}`,
+        );
+        await context.close();
+
+        const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+        const mobile = await phone.newPage();
+        watch(mobile);
+        await mobile.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+        await mobile.waitForSelector('[data-testid="page-home"]', { timeout: 120_000 });
+        await mobile.waitForTimeout(1200);
+        console.log('[window] 390x844 touch');
+        const touch = await mobile.evaluate(() => {
+            const rect = (node) => (node ? node.getBoundingClientRect().toJSON() : null);
+            const content = document.querySelector('[data-testid="content"]');
+            const title = [...content.querySelectorAll('div')].find(
+                (node) => node.textContent === 'Swift' && node.children.length === 0,
+            );
+            const strips = [...document.querySelectorAll('[data-testid$="-strip"]')];
+            return {
+                content: rect(content),
+                title: rect(title),
+                align: title ? getComputedStyle(title).textAlign : null,
+                buttons: document.querySelectorAll('[data-testid$="-prev"], [data-testid$="-next"]').length,
+                swipe: strips.length > 0 && strips.every((strip) => getComputedStyle(strip).overflowX !== 'visible'),
+            };
+        });
+        check(
+            '390x844: shelves scroll by swiping, with no page buttons',
+            touch.buttons === 0 && touch.swipe,
+            `${touch.buttons} buttons, ${touch.swipe ? 'swipeable' : 'not swipeable'}`,
+        );
+        check(
+            '390x844: the compact title stays left-aligned',
+            touch.title.left - touch.content.left <= 40 && (touch.align === 'start' || touch.align === 'left'),
+            `${touch.align} at ${Math.round(touch.title.left)} (content ${Math.round(touch.content.left)})`,
+        );
+        await phone.close();
     }
 
     check(

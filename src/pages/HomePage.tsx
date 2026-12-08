@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Pressable } from '../ui/Pressable';
 
 import { useBackdrop } from '../app/backdrop';
 import { useInstallPrompt } from '../app/install';
@@ -137,6 +139,7 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
                 <View style={styles.stack}>
                     <PageTitle
                         title="Swift"
+                        center={!layout.isCompact}
                         right={
                             <View style={styles.cluster}>
                                 {install ? (

@@ -181,6 +181,22 @@ describe('Detail play', () => {
         expect(last?.next).toBeUndefined();
         expect(playerTargetFor(detail(), 1, episodes, 3)).toBeNull();
     });
+
+    it('chains the earlier episodes nearest first for Previous', () => {
+        const episodes = [episode(1), episode(2), episode(3)];
+        const cached = playerTargetFor(detail({ title: title({ kind: 'tv', id: 1399 }) }), 2, episodes, 2);
+        expect(cached?.prev?.map((target) => target.episode)).toEqual([2, 1]);
+        expect(cached?.next).toBeUndefined();
+        expect(cached?.prev?.[0]?.prev?.map((target) => target.episode)).toEqual([1]);
+        expect(cached?.prev?.[0]?.next?.map((target) => target.episode)).toEqual([3]);
+
+        const first = playerTargetFor(detail({ title: title({ kind: 'tv', id: 1399 }) }), 2, episodes, 0);
+        expect(first?.prev).toBeUndefined();
+
+        // A hand-off target keeps its own chains, so Next survives after Next.
+        expect(first?.next?.[0]?.next?.map((target) => target.episode)).toEqual([3]);
+        expect(first?.next?.[1]?.prev?.map((target) => target.episode)).toEqual([2, 1]);
+    });
 });
 
 // ---- the loader: one generation, two independent stages ----

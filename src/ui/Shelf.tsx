@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import type { PosterVM } from '../data/models';
 import type { Layout } from '../theme/layout';
@@ -11,6 +13,14 @@ import { PosterCard } from './PosterCard';
 
 const CARD_GAP = space[3];
 const CHEVRON = 48;
+/**
+ * The strip is this much taller than its cards and inset by half at each end,
+ * so a hovered card that scales to 1.03 (about 4 px at the top and bottom) has
+ * room inside the scroll view instead of having its top clipped (6.4). The
+ * negative margin and the matching chevron offset keep the cards, the heading
+ * and the page buttons exactly where they were.
+ */
+const LIFT_ROOM = 12;
 /** One page moves 80% of the visible width, so the next card is recognisable (25.3). */
 const PAGE_FRACTION = 0.8;
 
@@ -34,10 +44,14 @@ interface Edges {
  * from panning the shelf *and* scrolling the page by `nestedScrollEnabled` plus
  * the platform's own directional locking; the measurement is in NOTES §10.
  *
- * A mouse device gets two round page buttons that fade in when the shelf is
- * hovered and page by 80% of the visible width; the strip itself keeps mouse
- * dragging and shift/trackpad scrolling. The horizontal scrollbar is hidden by
- * React Native Web's own ScrollView.
+ * A mouse device at medium or up gets two round page buttons that fade in when
+ * the shelf is hovered and page by 80% of the visible width; the strip itself
+ * keeps mouse dragging and shift/trackpad scrolling. A compact window — the
+ * mobile layout, even in a browser that reports a mouse — scrolls by swiping
+ * the strip, exactly like the mobile app, because two round buttons do not
+ * feel natural under a thumb and RNW already drags a horizontal scroller on
+ * touch. The horizontal scrollbar is hidden by React Native Web's own
+ * ScrollView.
  */
 export const Shelf = memo(function Shelf({ heading, items, layout, onOpen, testID }: ShelfProps) {
     const motion = useMotion();
@@ -69,9 +83,10 @@ export const Shelf = memo(function Shelf({ heading, items, layout, onOpen, testI
 
     // 20/700, and 22 on the two widest breakpoints (25.3).
     const headingSize = layout.bp === 'expanded' || layout.bp === 'large' ? 22 : 20;
-    const controls = layout.inputMode === 'mouse' && items.length > 0;
-    // Centred on the artwork, not on the card's text rows below it (25.3).
-    const chevronTop = (layout.shelfCardH - 50) / 2 - CHEVRON / 2;
+    const controls = !layout.isCompact && layout.inputMode === 'mouse' && items.length > 0;
+    // Centred on the artwork, not on the card's text rows below it (25.3), then
+    // moved down by the strip's own top inset.
+    const chevronTop = (layout.shelfCardH - 50) / 2 - CHEVRON / 2 + LIFT_ROOM / 2;
 
     return (
         <View testID={testID} {...region.handlers}>
@@ -98,8 +113,11 @@ export const Shelf = memo(function Shelf({ heading, items, layout, onOpen, testI
                         metrics.current.content = content;
                         syncEdges();
                     }}
-                    contentContainerStyle={[styles.content, { paddingRight: layout.gutter, gap: CARD_GAP }]}
-                    style={{ height: layout.shelfCardH }}
+                    contentContainerStyle={[
+                        styles.content,
+                        { paddingRight: layout.gutter, paddingVertical: LIFT_ROOM / 2, gap: CARD_GAP },
+                    ]}
+                    style={{ height: layout.shelfCardH + LIFT_ROOM, marginTop: -LIFT_ROOM / 2 }}
                     testID={`${testID}-strip`}
                 >
                     {items.map((item, index) => (

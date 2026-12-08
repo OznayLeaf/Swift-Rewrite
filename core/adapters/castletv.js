@@ -204,6 +204,9 @@ function buildStreams(rawPayload, languageLabel, titleLine, resolution) {
                 url: videoUrl,
                 quality,
                 headers: PLAYBACK_HEADERS,
+                // The engine ranks sources by audio language (F50); without
+                // this every track looked like the same unknown language.
+                ...(languageLabel ? { audioTracks: [{ language: languageLabel.replace(/[[\]]/g, '').trim() }] } : {}),
                 ...(subtitles.length ? { subtitles } : {}),
             },
         });
@@ -218,17 +221,32 @@ function buildStreams(rawPayload, languageLabel, titleLine, resolution) {
             url: data.videoUrl,
             quality,
             headers: PLAYBACK_HEADERS,
+            ...(languageLabel ? { audioTracks: [{ language: languageLabel.replace(/[[\]]/g, '').trim() }] } : {}),
             ...(subtitles.length ? { subtitles } : {}),
         });
     }
     return streams;
 }
 
+/**
+ * Every track the API lists, not just the ones with their own file (D53).
+ *
+ * `existIndividualVideo` only says the provider keeps a *separate* file for
+ * that dub; filtering on it dropped Tamil from *Fight Club* (which returns the
+ * shared file) and drops the English row on every title that marks English
+ * false, which is most of them. The flag still decides the order, so the tracks
+ * with a dedicated file are requested first and a later failure cannot starve
+ * them.
+ */
 function pickPreferredTracks(tracks) {
     if (!tracks || !tracks.length) return tracks || [];
-    const withVideo = tracks.filter((track) => track.existIndividualVideo === true);
-    return withVideo.length > 0 ? withVideo : tracks;
+    const individual = tracks.filter((track) => track.existIndividualVideo === true);
+    const shared = tracks.filter((track) => track.existIndividualVideo !== true);
+    return [...individual, ...shared];
 }
+
+/** Tallest first: the API answers 4K/1080p/720p/480p, and 4 was never asked for. */
+const RESOLUTIONS = [4, 3, 2, 1];
 
 export async function getCastletvStreams(media) {
     const type = media.type === 'tv' ? 'series' : 'movie';
@@ -291,7 +309,7 @@ export async function getCastletvStreams(media) {
         const perTrack = await Promise.all(
             tracks.map((track) =>
                 Promise.allSettled(
-                    [3, 2, 1].map((resolution) =>
+                    RESOLUTIONS.map((resolution) =>
                         getVideo(securityKey, activeId, episodeIdText, String(track.languageId), resolution).then(
                             (raw) => ({ raw, resolution, track }),
                         ),
@@ -311,7 +329,7 @@ export async function getCastletvStreams(media) {
 
     if (streams.length === 0) {
         const shared = await Promise.allSettled(
-            [3, 2, 1].map((resolution) =>
+            RESOLUTIONS.map((resolution) =>
                 getVideo(securityKey, activeId, episodeIdText, undefined, resolution).then((raw) => ({
                     raw,
                     resolution,

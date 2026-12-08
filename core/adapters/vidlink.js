@@ -58,6 +58,9 @@ export async function getVidlinkStreams(media) {
             name: `Vidlink ${qualityLabel(qualityKey)}`,
             url: entry.url,
             quality: qualityLabel(qualityKey),
+            // Every file this provider serves is HEVC; saying so lets the player
+            // rank an H.264 source at the same height above it.
+            codec: typeof entry.codecName === 'string' ? entry.codecName : '',
             headers: { Referer: REFERER },
         }));
 }

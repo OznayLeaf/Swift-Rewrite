@@ -27,13 +27,39 @@ export const GLYPHS = {
     // Save (6.3): outlined on the pill, filled when the title is in Watch Later.
     bookmark: 'M7 3 h10 v18 l-5 -4 -5 4 Z',
     play: 'M 0 0 L 14 8 L 0 16 Z',
+    // Player transport (17.11): two bars, one bar for pause, an open ring with a
+    // head pointing into the gap for each skip, and the triangle-plus-bar Next.
+    pause: 'M9 5 V19 M15 5 V19',
+    skipBack: 'M12 4 a8 8 0 1 1 -8 8 M12 4 V1 M9 2.5 L12 0.5 M12 0.5 L15 2.5',
+    skipForward: 'M12 4 a8 8 0 1 0 8 8 M12 4 V1 M9 2.5 L12 0.5 M12 0.5 L15 2.5',
+    next: 'M6 5 L15 12 L6 19 Z M18 5 V19 Z',
+    previous: 'M18 5 L9 12 L18 19 Z M6 5 V19 Z',
+    // Lock (17.11, F42): a closed shackle over a body; the open one lifts
+    // the shackle's left leg so the two read differently at 24 px.
+    lock: 'M7 10.5 V7 a5 5 0 0 1 10 0 V10.5 M5.5 10.5 H18.5 V20.5 H5.5 Z',
+    unlock: 'M7 10.5 V7 a5 5 0 0 1 9.6 -2 M5.5 10.5 H18.5 V20.5 H5.5 Z',
+    // Picture size (F42): fit is the plain square, crop a diagonal opened at
+    // both ends, stretch the same idea horizontally.
+    fit: 'M5 5 H19 V19 H5 Z',
+    crop: 'M6.5 6.5 L17.5 17.5 M12.5 17.5 H17.5 V12.5 M6.5 11.5 V6.5 H11.5',
+    stretch: 'M4 12 H20 M7.5 8.5 L4 12 L7.5 15.5 M16.5 8.5 L20 12 L16.5 15.5',
+    // Volume (26.3): a speaker with two arcs, and the same with an X.
+    volume: 'M4 10 V14 H8 L13 18 V6 L8 10 Z M16 9.5 a4 4 0 0 1 0 5 M18.5 7 a7.5 7.5 0 0 1 0 10',
+    mute: 'M4 10 V14 H8 L13 18 V6 L8 10 Z M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5',
+    fullscreen: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
+    fullscreenExit: 'M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20',
+    // The Audio, Subtitles and Quality menus as glyphs on a compact row (17.11).
+    audio: 'M3 12 h2 M8 8 v8 M12 5.5 v13 M16 9 v6 M20 10.5 v3',
+    subtitles: 'M4 5 H20 V17 H12 L8 21 V17 H4 Z M8 10 H16 M8 13 H13',
+    quality:
+        'M4 8 H20 M4 8 a1.6 1.6 0 1 0 0 0.1 M12 16 H20 M12 16 a1.6 1.6 0 1 0 0 0.1 M8 12 H20 M8 12 a1.6 1.6 0 1 0 0 0.1',
 } as const;
 
 export type IconName = keyof typeof GLYPHS;
 
 /** `play` is drawn in its own 14x16 space; every other glyph is 24x24. */
 const VIEW_BOX: Partial<Record<IconName, string>> = { play: '0 0 14 16' };
-const FILLED: ReadonlySet<IconName> = new Set<IconName>(['star', 'eye', 'play']);
+const FILLED: ReadonlySet<IconName> = new Set<IconName>(['star', 'eye', 'play', 'next', 'previous']);
 
 export interface IconProps {
     glyph: IconName;

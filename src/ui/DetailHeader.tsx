@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+
+import { Pressable } from './Pressable';
 
 import type { Layout } from '../theme/layout';
 import { NATIVE_DRIVER, palette, weight } from '../theme/tokens';

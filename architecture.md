@@ -102,8 +102,9 @@ Use this as the final acceptance checklist. IDs are referenced from the phases.
 - F45 Source ranking by quality, playability, audio language, codec, latency, with automatic fallback to the next source on failure or stall.
 - F46 Exact-position resume; progress saved at most every 5 s plus on pause, close and backgrounding.
 - F47 Watched at 90%; Next Episode hand-off and autoplay of the next episode.
-- F48 Audio language preference (title's original language, then English), device-codec-aware.
+- F48 Audio language preference (the pick for this title, then Settings, then the title's original language, then English), device-codec-aware.
 - F49 Pauses and releases when the app goes to the background.
+- F55 Presses are silent: no system click on any control (Android's `Pressable` plays one by default).
 
 **Settings**
 - F50 Content: Block mature content (IMDb Sex & Nudity moderate or higher), Autoplay next episode.
@@ -344,7 +345,7 @@ Rendered once in `Shell`, behind everything, hidden while the player is open.
 3. Previous artwork on top at opacity 1 that animates to 0 over **700 ms** (ease-in-out) whenever the artwork changes. The new artwork is already opaque beneath, so slides dissolve into each other's palette instead of cutting. Reset the old layer instantly (0 ms) before starting each dissolve.
 4. A full-size gradient scrim (`scrim.backdrop`).
 
-Blur: use `expo-image` `blurRadius` (about 40 on a w300 backdrop) if it renders correctly on Android. Fallback: render the w300 image at 1/8 scale and scale it up with `resizeMode="cover"` plus a second low-opacity copy (looks soft enough under a 93%+ scrim). Record the choice in `NOTES.md`. Never decode a full-size backdrop just to blur it.
+Blur: use `expo-image` `blurRadius` (about 40 on a w300 backdrop) if it renders correctly on Android. Fallback: render the w300 image at 1/8 scale and scale it up with `resizeMode="cover"` plus a second low-opacity copy (looks soft enough under the page scrim). Record the choice in `NOTES.md`. Never decode a full-size backdrop just to blur it.
 
 Backdrop source: on Home it is the visible hero slide's backdrop; when the slide's artwork has not landed yet, keep the previous one. While Detail is open it is that title's backdrop. Discover and Settings keep whatever was last shown.
 
@@ -499,7 +500,7 @@ export interface SavedEntry    { id: number; kind: MediaKind; name: string; year
 export interface WatchedEntry  { id: number; kind: MediaKind; name: string; posterPath: string | null; season?: number; episode?: number; watchedAt: number }
 export interface ProgressEntry { id: number; kind: MediaKind; name: string; posterPath: string | null; season?: number; episode?: number; episodeName?: string; positionMs: number; durationMs: number; updatedAt: number }
 ```
-`blockMature` default is `true` (the original's default; a stored `false` is kept). Unix timestamps are seconds.
+`blockMature` default is `true` on Android and `false` on the web, which has no filter (12); a stored value is kept on Android. Unix timestamps are seconds.
 
 ### 9.3 Platform adapters for the stores (`storage/kv.*`)
 All stores talk to one synchronous interface so the rest of the app is identical everywhere:
@@ -664,7 +665,7 @@ export function rankFeeds(feeds: Array<{ titles: Title[]; bonus: number }>, limi
 
 ## 12. Mature-content filter (`data/mature.ts`, `storage/parentalCache.ts`)
 
-**Setting:** "Block mature content", default **on**. The decision comes from **IMDb's parents guide, category "Sex & Nudity"**, not from keywords and not from age certifications: a title is blocked when its severity is **Moderate or Severe** (`>= 2`). Mild (1) is **not** blocked (it is IMDb's rating for ordinary PG-13 and TV-14 content and would hide half the catalogue). An R-rated horror with no sexual content stays; an R-rated erotic thriller does not. **Unknown is not blocked**: a title with no IMDb id, no guide, or no Sex & Nudity category stays visible; a failed lookup also keeps the title.
+**Setting:** "Block mature content", default **on** in the Android app; the web build has no such row and no filter at all (12). The decision comes from **IMDb's parents guide, category "Sex & Nudity"**, not from keywords and not from age certifications: a title is blocked when its severity is **Moderate or Severe** (`>= 2`). Mild (1) is **not** blocked (it is IMDb's rating for ordinary PG-13 and TV-14 content and would hide half the catalogue). An R-rated horror with no sexual content stays; an R-rated erotic thriller does not. **Unknown is not blocked**: a title with no IMDb id, no guide, or no Sex & Nudity category stays visible; a failed lookup also keeps the title.
 
 ```ts
 export const ENDPOINT = 'https://api.graphql.imdb.com/';
@@ -697,7 +698,7 @@ A page of 20 titles costs 20 `external_ids` requests (24 in flight, so one wave)
 
 **Where it runs:** after the TMDb candidates are fetched and **before** ranking, on Home shelves (pools and trending), Discover browse (merged candidates) and Discover search results. It does not run on the hero (the hero has the PG-13/TV-14 certification cap instead) or on Continue Watching / Your Saved. Changing the switch reloads Home and Discover.
 
-**Web behaviour (decided by the Phase 0/6 spike, recorded in `NOTES.md`):** `api.graphql.imdb.com` may refuse browser origins or lack CORS headers. The web build tries the lookup once at first use; if the request is blocked (not merely a missing title), it **degrades to a stricter TMDb-only rule while "Block mature content" is on**: lists are fetched with `certification_country=US` and `certification.lte=PG-13` (movies) / `TV-14` (tv), the same cap the hero already uses (10.3), and the Settings sub-line on the web reads "Uses a certification limit in this browser." Never crash, never show an error, never turn the setting off by itself.
+**Web behaviour (decided by the Phase 0/6 spike, recorded in `NOTES.md`):** `api.graphql.imdb.com` may refuse browser origins or lack CORS headers. **The web build has no mature filter at all.** `api.graphql.imdb.com` refuses browser origins (no CORS headers), and the only server-side alternative — TMDb's certification cap — is no substitute: it also drops every film with no US rating and still admits plenty of titles rated moderate. So the toggle is not shown on the web (`canBlockMature` in `config.ts`), `blockMature` is forced to `false` (`storage/settings.ts`), and Home and Discover list the whole catalogue. The Android app keeps the filter as specified: IMDb's guide, the toggle in Settings. Never crash, never show an error, never turn the setting off by itself.
 
 ---
 
@@ -1076,7 +1077,7 @@ Pickers and their contents:
 
 **Effects (every setting must have an immediate, real effect):** block mature → reload Home and Discover; autoplay → read by the player at the end of an episode; animations → `settings.animations` collapses every duration to 0; audio → seeds `preferredAudio`; captions → seeds the caption selection for the next title; quality → seeds the player's cap; each recommendation value → saves and reloads Home and Discover (11 explains which re-rank from cache and which refetch). Every change is saved immediately (9).
 
-**Platform notes for Settings.** (1) **Web only:** the System group also shows the persistence note from 9.3 and a "Copy diagnostics" action; the Block mature content sub-line may read "Uses a certification limit in this browser." (12). (2) **Android only:** the "App updates" row covers EAS Update and the GitHub APK check (20.3 to 20.4); on the web that row reads "Version <hash>" and a "Reload to update" action appears only when a new service worker is waiting (20.5). (3) The hidden **Engine Lab** (16.6) opens when the version line is tapped 7 times. (4) On `expanded+` with a mouse, pickers open as anchored popovers (25.3).
+**Platform notes for Settings.** (1) **Web only:** the System group also shows the persistence note from 9.3 and a "Copy diagnostics" action; the Block mature content row is not shown on the web, which has no filter (12). (2) **Android only:** the "App updates" row covers EAS Update and the GitHub APK check (20.3 to 20.4); on the web that row reads "Version <hash>" and a "Reload to update" action appears only when a new service worker is waiting (20.5). (3) The hidden **Engine Lab** (16.6) opens when the version line is tapped 7 times. (4) On `expanded+` with a mouse, pickers open as anchored popovers (25.3).
 
 ---
 
@@ -1450,7 +1451,7 @@ Icon-only **46 round** button, same style as the search button, placed in the Ho
 ## 28. Web deployment (Cloudflare Pages) and release automation
 
 ### 28.1 Cloudflare Pages
-Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npm run core:check && npx expo export --platform web && node scripts/make-sw.mjs`, build output directory `dist`, `NODE_VERSION` set to a current LTS (22). **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
+Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npx expo export --platform web`, build output directory `dist`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. The service-worker step (`scripts/make-sw.mjs`) arrives with Phase 9. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
 `app.config.ts`: `web: { bundler: 'metro', output: 'single', favicon, name: 'Swift', shortName: 'Swift', backgroundColor: '#0A0A0C', themeColor: '#0A0A0C' }` (verify keys). The export must not need a Node server at runtime.
 
 ### 28.2 `public/_redirects` and `public/_headers`

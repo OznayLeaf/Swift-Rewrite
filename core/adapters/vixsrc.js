@@ -52,6 +52,15 @@ function parseMaster(content, masterUrl, pageApiUrl) {
     }
     if (bestResolution === 0) return null;
 
+    // The master names its audio groups; the engine needs them to rank an
+    // English stream above an Italian one (F50).
+    const audioTracks = [];
+    for (const line of content.split('\n')) {
+        if (!line.startsWith('#EXT-X-MEDIA') || !/TYPE=AUDIO/i.test(line)) continue;
+        const language = /LANGUAGE="([^"]+)"/i.exec(line)?.[1] ?? /NAME="([^"]+)"/i.exec(line)?.[1];
+        if (language) audioTracks.push({ language });
+    }
+
     return {
         name: `Vixsrc - ${bestResolution}p`,
         url: masterUrl,
@@ -60,6 +69,7 @@ function parseMaster(content, masterUrl, pageApiUrl) {
         quality: `${bestResolution}p`,
         headers: { Referer: pageApiUrl, 'User-Agent': VIXSRC_HEADERS['User-Agent'] },
         subtitles,
+        audioTracks,
     };
 }
 

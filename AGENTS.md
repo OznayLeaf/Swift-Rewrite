@@ -25,13 +25,14 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- Navigation is a hand-rolled state machine, **not Expo Router** (`NOTES.md` D1; `architecture.md` 3 and 7 forbid a navigation library). Do not add `expo-router` or React Navigation.
+- `src/app/nav.ts` is the zustand store (tabs, open Detail/Player, Back handling, URL sync), `src/app/route.ts` maps paths to routes and back, `src/app/Shell.tsx` renders the pages and layers. Screens live in `src/pages/`, never in `src/app/`.
+- A new screen is a `src/pages/*Page.tsx` component plus its route entry in `nav.ts`/`route.ts`, with a `__tests__` case for the round trip.
 
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+`eas.json` defines this project's `development`, `preview` and `production` profiles; [`docs/release.md`](./docs/release.md) is the procedure, including the `eas init` step a fresh clone still needs.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules

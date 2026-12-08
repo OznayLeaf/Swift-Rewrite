@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+
+import { Pressable } from './Pressable';
 
 import type { HeroVM } from '../data/models';
 import type { Layout } from '../theme/layout';

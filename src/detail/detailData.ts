@@ -151,8 +151,16 @@ export function playerTargetFor(
         episodeName: entry.name,
     });
 
-    const target = targetFor(episode);
-    const next = episodes.slice(index + 1).map(targetFor);
-    if (next.length > 0) target.next = next;
-    return target;
+    // Every target carries its own chains, not just the one being opened: a
+    // one-hop chain left the player without a Next button after the first
+    // hand-off (15.3 item 4), and Previous had the same hole.
+    const targets = episodes.map(targetFor);
+    targets.forEach((target, at) => {
+        const next = targets.slice(at + 1);
+        if (next.length > 0) target.next = next;
+        // Nearest first (26.3), so the Previous button steps back one episode.
+        const prev = targets.slice(0, at).reverse();
+        if (prev.length > 0) target.prev = prev;
+    });
+    return targets[index] ?? null;
 }
