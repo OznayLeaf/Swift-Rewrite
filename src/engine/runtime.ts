@@ -5,6 +5,7 @@ import { installHttpAdapter as installHttpNative } from '../platform/http';
 import { installHttpAdapter as installHttpWeb } from '../platform/http.web';
 import { ensureCrypto } from '../platform/crypto';
 import { enginePlatform, allowedProviderIds, isSuitable, computeWebPlayable } from './capability';
+import { prepareGatewayMedia } from './gateway';
 import { qualityFromUrl, audioHints, dedupeKey, scoreSource, extensionType } from './normalize';
 import type { StreamSource, SubtitleTrack, ResolvedMedia } from '../data/models';
 
@@ -358,7 +359,14 @@ async function runResolve(target: ResolveTarget, options: ResolveOptions, signal
                     ? provider.getMovieSources(media)
                     : provider.getTVSources(media, target.season, target.episode);
             const result = (await Promise.race([call, aborted])) as CoreResult;
-            const { sources, subtitles } = normalizeProviderSources(core, provider, result);
+            let { sources, subtitles } = normalizeProviderSources(core, provider, result);
+            if (platform === 'web') {
+                // Signing is async, so it happens here, before the source is
+                // filtered or batched. Android never enters this branch.
+                const prepared = await prepareGatewayMedia(provider.id, sources, subtitles, controller.signal);
+                sources = prepared.sources;
+                subtitles = prepared.subtitles;
+            }
             const suitable = sources.filter((source) => isSuitable(source, platform));
             allSources.push(...suitable);
             for (const sub of subtitles) {
