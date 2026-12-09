@@ -14,8 +14,8 @@
 > 4. Every number in this file (sizes, durations, thresholds, weights, TTLs) was measured or tuned in the reference app. Keep them unless a device test proves one wrong, then record the change.
 > 5. Quality bar: strict TypeScript, no `any`, no unhandled promise rejections, no console noise in release, error boundaries around every page, a unit test for every pure function in sections 10 to 12 and 16, and a manual checklist at the end of every phase (section 22). "Rock solid" means: the app never crashes on bad network data, never leaves a spinner forever, never plays two things at once, and tells the user plainly when something is not possible on their platform.
 > 6. **Share code by default; split only when a platform forces it.** Platform differences live in small adapters (`*.native.ts` / `*.web.ts`, section 3.1), never in scattered `Platform.OS` checks inside screens.
-> 7. **No backend of any kind.** No server, VPS, serverless function, proxy or database owned by the project. The only network peers are TMDb, IMDb's public GraphQL endpoint, the content providers, GitHub (release metadata) and Cloudflare Pages (static files). **Amended 2026-12-08 (16.9):** one optional Node service is allowed for the **web build only**, because a browser cannot set the headers or read the CORS-closed discovery responses some providers require. It is explicit, user-documented, provider-allowlisted, and off when no URL is configured. Android is unchanged and still talks to providers directly.
-> 8. **Be honest about platform limits.** Where a requirement cannot be met on a platform (section 16.2 explains the biggest one: browsers versus provider sites), implement the closest reliable behaviour, show the user a clear message, and document the limit in `NOTES.md`. Never hide it, never silently add a proxy. The web gateway in 16.9 is the one explicit exception: it is named in the UI/docs, it only bridges hosts on a measured allowlist, and it never claims a source plays until the player has produced a frame.
+> 7. **No backend of any kind.** No server, VPS, serverless function, proxy or database owned by the project. The only network peers are TMDb, IMDb's public GraphQL endpoint, the content providers, GitHub (release metadata) and Cloudflare Pages (static files).
+> 8. **Be honest about platform limits.** Where a requirement cannot be met on a platform (section 16.2 explains the biggest one: browsers versus provider sites), implement the closest reliable behaviour, show the user a clear message, and document the limit in `NOTES.md`. Never hide it, never silently add a proxy.
 > 9. The agent may add small features that clearly fit the product (see 29.3), but must never remove or weaken anything listed here.
 > 10. Keep the project small: no unused dependencies, no committed build output, no large assets.
 > 11. **The user's TMDb credentials are in section 10.1.** Use them exactly as given.
@@ -45,7 +45,7 @@ Swift is a Netflix-style movie and TV app with a minimal, iOS-18-inspired look: 
 **Capability honesty (read section 16.2 before promising anything):** the web build runs the same provider logic, but browsers cannot set `Referer`/`Origin`/`Cookie` headers and cannot read cross-origin responses unless the target sends CORS headers. Provider sites generally do neither. Consequently the **web build can only use providers (and stream hosts) that are proven to work from a browser**, and Android is the platform with full source coverage. The app says so plainly when a title has no browser-compatible source.
 
 ### 1.2 Non-goals
-Accounts, cloud sync, downloads, casting, ads, analytics, push notifications, any hosted backend except the optional web gateway in 16.9 (which has no accounts, database or stored media), a native iOS app, Play Store distribution, monetization.
+Accounts, cloud sync, downloads, casting, ads, analytics, push notifications, any hosted backend, a native iOS app, Play Store distribution, monetization.
 
 ### 1.3 Distribution note
 Swift is a **personal, sideloaded** Android APK plus a static website. State that in `README.md`. Stream sources are third-party and the user is responsible for how they use the app. Android updates itself (section 20); the web updates on deploy.
@@ -841,7 +841,7 @@ Upstream: `github.com/cinepro-org/core` (the reference app pinned commit `98ba00
 | B. **Portable core**: bundle CinePro's *provider layer* with a thin shim for `@omss/framework` and `crypto`, run it in Hermes (Android) and in the browser | **Chosen.** One TypeScript bundle, no server, no extra runtime, ships and hot-updates with the app JS, shares code across platforms. |
 | C. WebAssembly or a Rust port | Rejected: the providers are I/O and string logic; WASM buys nothing and costs a rewrite. |
 | D. Reimplement providers by hand | Rejected: duplicates upstream, rots instantly, and is out of scope (rule above). |
-| E. Hosted proxy / Cloudflare Worker / any serverless relay | **Forbidden by the original requirements.** Not implemented, not offered as a hidden fallback. **Superseded for web by 16.9 (2026-12-08):** one self-hosted Node gateway on Oracle Always Free, used only for the discovery/media hosts on the measured allowlist. The browser core and all provider logic still run on the device; Cloudflare Workers and third-party relays remain forbidden. |
+| E. Hosted proxy / Cloudflare Worker / any serverless relay | **Forbidden by the requirements.** Not implemented, not offered as a hidden fallback. |
 
 **Android:** feasible. React Native's `fetch` is not bound by browser rules: any header (including `User-Agent`, `Referer`, `Origin`, `Cookie`) can be set and any response can be read. Hermes needs polyfills for a few web APIs (16.3). Stream headers are applied by `react-native-video` through `source.headers`. Full coverage is expected, **confirmed by the Phase 0 spike**.
 
@@ -851,8 +851,6 @@ Upstream: `github.com/cinepro-org/core` (the reference app pinned commit `98ba00
 3. `hls.js` uses XHR/fetch, so manifests and segments need CORS as well. Native `<video src>` playback (Safari native HLS, plain MP4) does **not** need CORS to play, but cannot send custom headers either.
 4. Mixed content: an `http://` stream cannot play inside an `https://` page.
 Result: **only providers whose discovery endpoints answer CORS, and stream hosts that play without custom headers, can work in the browser.** Expect partial coverage; it can be zero for some titles. This is a property of browsers, not a defect to engineer around with a hidden relay.
-
-**Amendment (2026-12-08).** The measured gap is now bridged, explicitly and only where it was measured, by the optional web gateway in **16.9**: CORS-closed *discovery* for VixSrc, and discovery plus header-gated *media* for OneTouchTV and VidLink. CastleTV still plays directly, VixSrc media still plays directly, and no provider is enabled just because the gateway exists. The browser's codec limits (`mkv`, DASH, HEVC without decoder support) are unchanged.
 
 **What the web build does about it**
 - Ship only providers **proven** in a browser (`providers.allowlist.json`, `web` list; measured in Phase 0/6, not assumed). Each provider has a status per platform: `ok | partial | blocked | untested`.
@@ -923,40 +921,7 @@ Triggers (and nothing else): the hero title once Home paints, the title (or firs
 - **B2 (native only):** embed Node as in the reference app: the maintained digidem `nodejs-mobile` Android runtime in a separate `:engine` process, loopback HTTP, per-launch token, supervised and restarted by the app, built by `reference/engine/build.mjs`. This **is** a local HTTP server and therefore the last resort. If used, the web build still uses the portable core.
 The web is unaffected by B1/B2 (its limits are browser limits, 16.2).
 
-### 16.9 Web gateway (optional, web only; amendment 2026-12-08)
-This is a deliberate, narrow amendment to working rule 7. It exists because the measurements in 16.2 left three providers one platform-specific step away from working, and neither a browser extension nor a public relay is acceptable. The service is a **single Node.js ESM process with no runtime dependencies**, deployed on Oracle Cloud Always Free (Ampere A1, ARM64 Ubuntu); `docs/gateway.md` is the run/deploy procedure.
-
-**What runs where.**
-- The CinePro core, adapters, ranking, player and all UI still run in the browser. The gateway hosts no provider logic and stores no media.
-- Android keeps the existing direct transport (`src/platform/http.ts`); it never imports the gateway client.
-- Web uses `src/engine/gateway.ts` only when `EXPO_PUBLIC_SWIFT_GATEWAY_URL` is set at build time. If it is empty, the gateway providers are not enabled and discovery stays direct, exactly as measured before this amendment.
-- The single allowlist is `shared/gateway-providers.json`. The server validates it at boot; the client reads the same file. It names exact discovery and media hosts, the headers each provider needs, and whether media is relayed or direct.
-
-**Provider scope (measured, not assumed).**
-| Provider | Discovery | Media | Why |
-|---|---|---|---|
-| `ref-vixsrc` | gateway | **direct** | The API/embed host is CORS-closed; the measured `vixsrc.to` stream host already sends `ACAO=*`, so relaying media would waste bandwidth. |
-| `ref-onetouchtv` | gateway | relay | The API is CORS-closed and the measured manifest needs a `Referer` a page cannot set. |
-| `ref-vidlink` | gateway | relay | `vidlink.pro` answers 428 without `Referer: vidlink.pro`; that header is forbidden in page code. |
-| `ref-castletv` | direct | direct | Measured end-to-end in the browser; the gateway stays out of it. |
-
-`ref-4khdhub` (dynamic domains, mostly MKV), `ref-dahmermovies` (Cloudflare 403), `ref-streamflix` (MKV and unreachable CDN) and the dead adapters are **not** allowlisted; a relay cannot fix a 403, a container the browser cannot demux, or a dead host. The 17 CinePro providers still return zero sources on every platform measured.
-
-**Endpoints.**
-- `POST /api/proxy` — `{provider,url,method,body?,contentType?}`. Only a `webEnabled` provider and a host in its `discoveryHosts` are accepted. The server adds the provider's own headers; the browser sends none. The upstream status and a redacted final URL are returned (`x-swift-status`, `x-swift-final-url`) so the adapter sees the same `Response` shape it expects.
-- `POST /api/media/sign` — `{provider,url}`. Only relay providers, only a host in `mediaHosts`. Returns a short-lived signed `/media?t=…` URL. Direct providers are refused here by design.
-- `GET|HEAD /media?t=…` — verifies the HMAC token, re-validates the target, then streams. `Range` and `206` pass through; `HEAD` returns headers only; playlists are rewritten; segments are streamed and never buffered whole.
-- `GET /health`, `GET /metrics` — liveness and aggregate counters (no URLs, tokens or IPs).
-
-**HLS rewriting.** A relay that returns a manifest unchanged is broken, because children bypass it. Every playlist is resolved against the **final** URL after redirects and every URI is re-signed: master variants, media playlists, segments, `#EXT-X-KEY`, `#EXT-X-MAP`, `#EXT-X-MEDIA`, I-frame playlists, parts, preload hints and rendition reports. A child URI whose host is not on the provider's media allowlist fails the response instead of leaking a direct URL. `data:` keys and per-variant variables (`{$var}`) are left alone. Child tokens inherit the parent's expiry, so a playlist cannot extend a session indefinitely.
-
-**Security.** Signed tokens are HMAC-SHA256 over `{url, provider, expiry, id}`; the server never stores them and never logs them. The token is not a capability to any URL: the provider and host are re-checked on every request. Outbound targets must be `https` (or explicit dev `http`), on port 443/80, without credentials, and must pass a host allowlist plus DNS resolution against a private/loopback/link-local/metadata blocklist (IPv4 and IPv6, including IPv4-mapped and NAT64 forms). Redirects are followed by hand, each hop re-validated, at most 5. Discovery and media header sets are server-side and strip `Cookie`/`Authorization`/`Host`. Request bodies are limited, rate limits are per source IP and split between discovery and media, upstream concurrency is bounded, timeouts and a media idle timeout abort the socket, and every error is a short code rather than an upstream body. The app contains no Oracle credentials and no token secret.
-
-**Failure behaviour.** If the backend is unreachable, discovery fails like any other provider failure (no toast, no cached success); signing failures mark that source `webPlayable:false` and it is never offered as if it worked. A title with no playable source still shows the web-specific card from 16.2. The player only reports success after a decoded frame, so API tests are never presented as playback proof.
-
-**Limitations (kept visible).** The gateway is a single process with in-memory rate limits and no HA; a restart invalidates outstanding tokens. It does not solve Cloudflare challenges, JS-built streams, DRM, accounts, or codec support. It sees the provider traffic from its own IP, not the user's. Bandwidth is minimised by preferring direct media and streaming segments, but relayed HLS still consumes egress. Media URLs expire; a paused tab may need a new resolve when it resumes after the TTL.
-
-### 16.10 Security
+### 16.9 Security
 No credentials leave the device except to their intended hosts. TMDb requests go only to TMDb. Provider requests carry only the headers that provider's own logic sets. Never log full stream URLs, keys or tokens (log the host only). The web bundle is public: the TMDb credentials in it are visible to anyone (10.1).
 
 ---
@@ -1015,7 +980,7 @@ A source's own `headers` (such as `Referer`) are sent to that source's own host 
 />
 ```
 - **Buffer tuning (measured, keep):** min 8 s, max 45 s, start playback after 700 ms, resume after a rebuffer after 1500 ms (`prioritizeTimeOverSizeThresholds` if the prop exists). Verify each prop name against the installed version; if `bufferConfig` cannot express the original `DefaultLoadControl` values, add them in a tiny patch via a config plugin or `patch-package` and note it.
-- **Headers (Android):** `source.headers` carries the headers the provider asked for (16.5) and nothing else. **Verify on a real header-gated HLS source** that the headers apply to the manifest **and every segment/child request** (ExoPlayer default data source properties normally do) and that playback works with no proxy. If they do not, escalate per 16.8 (B1: a native `DataSource`), never to a server; record the decision. (The web build's separate, allowlisted gateway is 16.9 and does not apply here.)
+- **Headers (Android):** `source.headers` carries the headers the provider asked for (16.5) and nothing else. **Verify on a real header-gated HLS source** that the headers apply to the manifest **and every segment/child request** (ExoPlayer default data source properties normally do) and that playback works with no proxy. If they do not, escalate per 16.8 (B1: a native `DataSource`), never to a server; record the decision.
 - **Disk cache:** the original cached watched segments on disk (resume, scrub back and reopen cost no network). If the installed `react-native-video` exposes a cache option for Android (`bufferConfig.cacheSizeMB` or similar), enable it with ~200 MB; otherwise skip it and record that in `NOTES.md`.
 - **Surface type:** prefer the default `SurfaceView` for performance; the controls and captions are RN views drawn above it. If overlay views are hidden behind the video on a device, switch to `useTextureView` and record it. Test overlays (controls, sheets, captions) over the picture on a real device first thing in Phase 8.
 - **Stall guard:** if no first frame arrives within **7.5 s** (both progressive and HLS), or playback stalls in buffering for more than **15 s**, treat the source as failed and move on (17.8).
@@ -1486,7 +1451,7 @@ Icon-only **46 round** button, same style as the search button, placed in the Ho
 ## 28. Web deployment (Cloudflare Pages) and release automation
 
 ### 28.1 Cloudflare Pages
-Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npx expo export --platform web`, build output directory `dist`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. The service-worker step (`scripts/make-sw.mjs`) arrives with Phase 9. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there). The optional web gateway (16.9) is a **separate** Node origin on Oracle, never a Pages Function; if it is not configured, the site is still complete and honest.
+Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npx expo export --platform web`, build output directory `dist`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. The service-worker step (`scripts/make-sw.mjs`) arrives with Phase 9. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
 `app.config.ts`: `web: { bundler: 'metro', output: 'single', favicon, name: 'Swift', shortName: 'Swift', backgroundColor: '#0A0A0C', themeColor: '#0A0A0C' }` (verify keys). The export must not need a Node server at runtime.
 
 ### 28.2 `public/_redirects` and `public/_headers`
@@ -1514,7 +1479,7 @@ Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the 
 `connect-src` and `media-src` must stay broad (`https:`) because provider and stream hosts are dynamic; verify the CSP with the real app and tighten only what is provably safe (no inline scripts exist: the install-capture script is a file). `Referrer-Policy: no-referrer` also keeps provider and CDN requests free of a Swift referrer.
 
 ### 28.3 Config and secrets
-No server secrets exist for the static site. Build-time values (`GITHUB_REPO`, `WEB_ORIGIN`, optional TMDb overrides) come from `app.config.ts` `extra` or `src/config.ts`. Nothing sensitive is committed except what the user asked to include (10.1). The optional gateway (16.9) is the one component with a secret: `GATEWAY_TOKEN_SECRET` lives only in `/etc/swift-gateway/gateway.env` on the server, is generated by the install script, and is never bundled into the app or committed. The app knows only the gateway's public origin.
+No server secrets exist. Build-time values (`GITHUB_REPO`, `WEB_ORIGIN`, optional TMDb overrides) come from `app.config.ts` `extra` or `src/config.ts`. Nothing sensitive is committed except what the user asked to include (10.1).
 
 ### 28.4 Android release automation (GitHub Actions, optional but recommended; `.github/workflows/release.yml`)
 Trigger: push of a tag `v*.*.*`. Steps: checkout; `actions/setup-node` (22); `actions/setup-java` (17); `npm ci`; `npm run core:check` (audit and tests); `npx expo prebuild --platform android` (fresh generation in CI; `android/` is **gitignored**, CNG); restore the keystore from secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and pass them to Gradle through a signing **config plugin** that reads environment variables; `./gradlew assembleRelease` (ABI splits: `arm64-v8a` and a `universal` APK); rename to `swift-<version>-arm64-v8a.apk` / `swift-<version>-universal.apk`; `gh release create <tag> --generate-notes <apks>` as a **stable** (non-prerelease) release so `/releases/latest` finds it (use `--prerelease` for betas, which `/releases/latest` ignores). Alternative without CI: `eas build --platform android --profile production`, download the APK, `gh release create` by hand.

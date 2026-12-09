@@ -3,7 +3,6 @@ import { Platform } from 'react-native';
 import allowlist from '../../core/providers.allowlist.json';
 import type { StreamSource } from '../data/models';
 import { extensionType as normalizeExtensionType } from './normalize';
-import { gatewayProviderIds } from './gateway';
 
 export type EnginePlatform = 'android' | 'web';
 
@@ -21,15 +20,7 @@ export function allowedProviderIds(platform: EnginePlatform = enginePlatform()):
         .filter((provider) => provider[platform] === 'ok' || provider[platform] === 'partial')
         .map((provider) => provider.id);
     // Fall back to the measured allowlist if the providers table is missing.
-    if (ids.length === 0 && Array.isArray(measured[platform])) ids.push(...measured[platform]);
-    // Web only: the gateway widens the measured browser set by one small,
-    // explicitly allowlisted service (16.9). With no gateway URL this is empty,
-    // so the behaviour stays exactly as measured.
-    if (platform === 'web') {
-        for (const id of gatewayProviderIds()) {
-            if (!ids.includes(id)) ids.push(id);
-        }
-    }
+    if (ids.length === 0 && Array.isArray(measured[platform])) return [...measured[platform]];
     return ids;
 }
 

@@ -1,4 +1,3 @@
-import { proxyProviderRequest, shouldProxyDiscovery } from '../engine/gateway';
 import { type SwiftFetchContext } from './http.types';
 
 const DEFAULT_TIMEOUT_MS = 6000;
@@ -79,22 +78,6 @@ export async function swiftFetch(
         clearTimeout(timer);
         merged.dispose();
         throw aborted();
-    }
-    // Discovery for the few providers the gateway allowlists goes through one
-    // Node service instead of a cross-origin fetch the page cannot read (16.9).
-    // With no gateway URL this returns undefined and the old path runs.
-    const inputUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const gatewayProvider = shouldProxyDiscovery(inputUrl);
-    if (gatewayProvider) {
-        try {
-            return await proxyProviderRequest(input, init, gatewayProvider, {
-                fetch: nativeFetch,
-                signal: merged.signal,
-            });
-        } finally {
-            clearTimeout(timer);
-            merged.dispose();
-        }
     }
     try {
         return await nativeFetch(input, {

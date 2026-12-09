@@ -12,8 +12,6 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:server": "node --test \"server/test/*.test.mjs\"",
-    "server": "node server/src/index.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "npx expo-doctor",

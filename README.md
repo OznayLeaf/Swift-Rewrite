@@ -7,10 +7,7 @@
 <p align="center">
   A React Native + Expo app for browsing movies and TV shows, with a blurred-artwork
   backdrop, a featured pager, ranked shelves, search, filters and a full detail page.
-  Streams are resolved locally by the bundled CinePro core. Android and the
-  browser talk to providers directly; an optional web-only gateway (see
-  [`docs/gateway.md`](./docs/gateway.md)) bridges the few measured discovery and
-  media hosts a browser cannot reach on its own.
+  Streams are resolved locally by the bundled CinePro core — no backend, no proxy.
 </p>
 
 <p align="center">
@@ -52,8 +49,7 @@ copy of the current artwork behind every page.
 - Settings: playback quality, audio/captions, recommendation tuning; the
   content maturity filter is Android-only (the web build lists everything)
   tuning, appearance, engine status and hidden Engine Lab
-- Local stream resolution via the bundled CinePro core; Android goes direct, and
-  the optional web gateway (16.9) is used only for allowlisted hosts
+- Local stream resolution via the bundled CinePro core (no backend)
 - Offline-friendly static web export (PWA)
 - Android and web from one codebase
 
