@@ -1,7 +1,7 @@
 import type { Title } from '../src/data/models';
 import { EnvelopeStore } from '../src/storage/envelope';
 import { createMemoryKv } from '../src/storage/memoryKv';
-import { PROGRESS_CAP, coerceProgress, progress, saveProgress } from '../src/storage/progressStore';
+import { PROGRESS_CAP, coerceProgress, progress, removeProgress, saveProgress } from '../src/storage/progressStore';
 import { addSaved, coerceSaved, isSaved, saved, toggleSaved } from '../src/storage/savedStore';
 import { coerceWatched, contains, hasTitle, markWatched } from '../src/storage/watchedStore';
 
@@ -82,6 +82,15 @@ describe('progress', () => {
         expect(entries).toHaveLength(1);
         expect(entries[0]?.episode).toBe(2);
         expect(progress()[0]?.id).toBe(1399);
+
+        saveProgress(
+            { id: 24680, kind: 'movie', name: 'Finished', posterPath: null, positionMs: 95_000, durationMs: 100_000 },
+            20,
+        );
+        expect(progress().some((entry) => entry.id === 24680)).toBe(true);
+        expect(removeProgress('movie', 24680)).toBe(true);
+        expect(progress().some((entry) => entry.id === 24680)).toBe(false);
+        expect(removeProgress('movie', 24680)).toBe(false);
     });
 });
 

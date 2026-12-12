@@ -152,7 +152,7 @@ export class HomeLoader {
         if (generation !== this.generation) return;
         this.pending -= 1;
         if (this.pending > 0) return;
-        // Both shelves have settled: now an empty page can say why.
+        // The hero and both shelves have settled: now an empty page can say why.
         const error =
             this.snapshot.movie.length === 0 && this.snapshot.tv.length === 0
                 ? (this.shelfError.movie ?? this.shelfError.tv)

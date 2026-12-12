@@ -9,6 +9,8 @@ ios/
 dist/
 .expo/
 docs/
+public/_headers
+public/_redirects
 package-lock.json
 LICENSE
 NOTES.md

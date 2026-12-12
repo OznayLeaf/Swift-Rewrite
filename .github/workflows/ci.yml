@@ -46,6 +46,7 @@ jobs:
         run: npx jest --coverage
 
       # The one check that catches a broken bundle or a bad import the unit
-      # tests never touch: it builds the real web export.
+      # tests never touch: it builds the real web export, including the service
+      # worker injection, so a broken precache list fails here too.
       - name: Web export
-        run: npx expo export --platform web --output-dir dist
+        run: npm run export:web

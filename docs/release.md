@@ -58,20 +58,22 @@ this repo signs a build for you.
 ## Web
 
 ```bash
-npx expo export --platform web --output-dir dist
+npm run export:web
 ```
 
-`dist/` is a static site (single-page output); any static host serves it. It is
-gitignored, so a deploy always builds it. `architecture.md` 28.1 names Cloudflare
-Pages as the target; the PWA manifest and icons are in `public/`, while the
-service worker is still Phase 9 work, so the exported site installs but does not
-work offline yet.
+`dist/web/` is a static site (single-page output); any static host serves it. It
+is gitignored, so a deploy always builds it. The export also runs
+`scripts/make-sw.mjs`, which injects the precache list and build hash into
+`public/sw.js`, so the deployed worker is complete. `architecture.md` 28.1 names
+Cloudflare Pages as the target; the PWA manifest, icons, redirects and headers
+are in `public/`. `npm run export:web && npx serve dist/web -s` previews the PWA,
+including install, over localhost.
 
 ## Before any release
 
 ```bash
 npm run format:check && npx tsc --noEmit && npx expo lint && npx jest --coverage
-npx expo export --platform web
+npm run export:web
 ```
 
 CI runs the same five commands on every push and pull request. Bump `version` in

@@ -17,6 +17,8 @@
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Swift" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <!-- External by design: the strict CSP has no 'unsafe-inline' (27.4, 28.2). -->
+        <script src="/install-capture.js"></script>
         <style id="expo-reset">
             /* The react-native-web reset: full-height body, scrolling owned by ScrollView. */
             html,

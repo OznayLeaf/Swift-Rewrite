@@ -90,8 +90,19 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
     let buffering = false;
     let started = false;
     let cap: number | null = null;
+    /** The previous load's resume seek must not fire on the next source. */
+    let startCleanup: (() => void) | null = null;
 
     const report = () => emitter.emit('progress', statusOf(video, buffering));
+    /**
+     * Browsers refuse unmuted autoplay until the page has been used (the tap on
+     * Watch happened seconds before `load`, once `resolve` returned). A refusal
+     * must not be reported as playing: report the paused element so the controls
+     * offer the play button.
+     */
+    const attemptPlay = () => {
+        void video.play().catch(report);
+    };
     const tracks = (): PlayerTracks => {
         if (hls && hls.engine === 'hlsjs') {
             return {
@@ -122,12 +133,18 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
         if (started) return;
         started = true;
         emitter.emit('firstFrame', undefined);
+        // The session marks a first frame as playing; a paused element (refused
+        // autoplay) corrects that right away instead of after the next gesture.
+        if (video.paused) report();
     });
     on('playing', () => {
         buffering = false;
         emitter.emit('buffering', false);
         report();
     });
+    // Pausing outside the adapter (media keys, the browser's own controls) must
+    // reach the UI too, now that the poll skips a paused element.
+    on('pause', report);
     on('waiting', () => {
         buffering = true;
         emitter.emit('buffering', true);
@@ -140,7 +157,12 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
     on('ended', () => emitter.emit('ended', undefined));
     on('error', () => emitter.emit('error', `video error ${video.error?.code ?? 0}`));
 
-    const poll = setInterval(report, POLL_MS);
+    const poll = setInterval(() => {
+        // A paused element reports the same number forever; those four renders a
+        // second bought nothing. `pause()` and `seek()` report explicitly.
+        if (video.paused && !buffering) return;
+        report();
+    }, POLL_MS);
     cleanups.push(() => clearInterval(poll));
 
     const teardownHls = () => {
@@ -148,11 +170,16 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
         hls.destroy();
         hls = null;
     };
+    const clearStart = () => {
+        startCleanup?.();
+        startCleanup = null;
+    };
 
     return {
         load(source: PlaySource) {
             generation += 1;
             const current = generation;
+            clearStart();
             teardownHls();
             started = false;
             buffering = false;
@@ -166,17 +193,23 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
 
             if (source.startMs > 0) {
                 const applyStart = () => {
+                    clearStart();
+                    if (current !== generation) return;
                     if (!Number.isFinite(video.duration) || video.duration <= 0) return;
                     video.currentTime = Math.min(source.startMs / 1000, Math.max(0, video.duration - 1.5));
                 };
                 video.addEventListener('loadedmetadata', applyStart, { once: true });
-                cleanups.push(() => video.removeEventListener('loadedmetadata', applyStart));
+                startCleanup = () => video.removeEventListener('loadedmetadata', applyStart);
             }
 
             const isHls = source.type === 'hls' || /\.m3u8(\?|#|$)/i.test(source.uri);
             if (!isHls) {
                 video.src = source.uri;
                 video.load();
+                // Loading a source is also asking it to play (the native adapter
+                // arms `paused: false` in `load`). hls.js calls play when its
+                // manifest is parsed instead.
+                attemptPlay();
                 return;
             }
 
@@ -202,11 +235,13 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
                     // Native HLS: the element owns the manifest.
                     video.src = source.uri;
                     video.load();
+                    attemptPlay();
                 })
                 .catch(() => {
                     if (current !== generation) return;
                     video.src = source.uri;
                     video.load();
+                    attemptPlay();
                 });
         },
         play() {
@@ -254,6 +289,7 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
         },
         destroy() {
             generation += 1;
+            clearStart();
             teardownHls();
             video.pause();
             video.removeAttribute('src');

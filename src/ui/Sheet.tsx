@@ -30,6 +30,8 @@ export interface SheetProps {
     /** Clearance under the sheet's content: tab bar on pages, insets in the player. */
     bottomClearance?: number;
     maxHeight?: number;
+    /** The floating card's width cap (520 unless a window asks for less). */
+    maxWidth?: number;
     /** The panel itself, for a measured height or clearance. */
     panelTestID?: string;
     testID?: string;
@@ -93,6 +95,7 @@ export function Sheet({
     children,
     bottomClearance,
     maxHeight,
+    maxWidth,
     panelTestID,
     testID,
 }: SheetProps) {
@@ -108,7 +111,7 @@ export function Sheet({
 
     // Dynamically scaled: the card follows the window instead of a fixed width,
     // inside the content area when the sidebar owns 90 px of it.
-    const width = Math.min(520, Math.max(260, windowWidth - layout.navWidth - 2 * space[5]));
+    const width = Math.min(maxWidth ?? 520, Math.max(260, windowWidth - layout.navWidth - 2 * space[5]));
     const limit = Math.min(720, windowHeight * 0.8);
     const cap = maxHeight === undefined ? limit : Math.min(limit, maxHeight);
     // The sheet ends above the tab bar so the dimmed tab bar stays visible

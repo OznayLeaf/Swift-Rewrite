@@ -170,8 +170,10 @@ export class EnvelopeStore<T> {
     flush(): Promise<void> {
         this.save.cancel();
         if (this.text === this.saved) return Promise.resolve();
-        this.saved = this.text;
         this.options.kv.set(this.options.key, this.text);
+        // Recorded only after the write returned: a throwing `set` (no storage
+        // left) then keeps the difference and the next event retries.
+        this.saved = this.text;
         return Promise.resolve();
     }
 

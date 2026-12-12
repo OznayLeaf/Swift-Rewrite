@@ -75,10 +75,14 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
     const openPlayer = useNav((state) => state.openPlayer);
 
     const [adapter, setAdapter] = useState<PlayerAdapter | null>(null);
+    // Stable, because the session subscribes to the adapter in an effect that
+    // depends on it: an inline arrow here re-subscribed on every controls change
+    // and cleared the rebuffer timer while it was running.
+    const autoplayNext = useCallback((next: PlayerTarget) => openPlayer(next), [openPlayer]);
     const { view, actions, hasNext, hasPrev } = usePlayerSession({
         target,
         adapter,
-        onAutoplayNext: (next) => openPlayer(next),
+        onAutoplayNext: autoplayNext,
         onClose: close,
     });
 

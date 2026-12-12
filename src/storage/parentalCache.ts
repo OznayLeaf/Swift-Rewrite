@@ -112,8 +112,8 @@ export class ParentalCache {
     flush(): void {
         this.save.cancel();
         if (this.text === this.saved) return;
-        this.saved = this.text;
         this.kv.set(KEY, this.text);
+        this.saved = this.text;
     }
 
     /** Diagnostics: how many ids are rated and how many are parked unrated. */

@@ -8,12 +8,14 @@ export const APP_VERSION: string = Constants.expoConfig?.version ?? '1.0.0';
  * Site identity (architecture.md 4, 28). On the web, `WEB_ORIGIN` is the origin
  * the app is actually served from, so a deploy to any host advertises itself
  * instead of a placeholder that answers with an empty page. The literal is only
- * the non-web fallback. `GITHUB_REPO` is filled when the first release exists.
+ * the non-web fallback. `GITHUB_REPO` is the release source for the PWA's
+ * Android APK flow (20.4, 27.3); it is a repository name, never a version or an
+ * asset URL.
  */
 const runtimeOrigin =
     typeof window !== 'undefined' && typeof window.location?.origin === 'string' ? window.location.origin : '';
 export const WEB_ORIGIN = runtimeOrigin || 'https://swift.pages.dev';
-export const GITHUB_REPO = '';
+export const GITHUB_REPO = 'OznayLeaf/Swift-Rewrite';
 
 /**
  * 12: the mature filter needs IMDb's parents guide, and that endpoint refuses

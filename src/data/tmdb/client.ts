@@ -110,16 +110,57 @@ export function createTmdbClient(overrides: Partial<TmdbDeps> = {}): TmdbClient 
         }
     }
 
+    /**
+     * Disk timestamps, without re-reading every cached body. Pruning used to
+     * parse all 600 bodies (tens of KB each) after every network write, which
+     * blocked the JS thread; a body is now only parsed when it is actually read.
+     */
+    const diskTimes = new Map<string, number>();
+    let diskTimesLoaded = false;
+
+    function storedAt(raw: string): number {
+        // New entries write `at` first; old ones wrote it last. Both edges are
+        // small, so neither needs a JSON parse of the body in between.
+        const first = /^\{"at":(\d+),/.exec(raw);
+        if (first) return Number(first[1]);
+        const last = /"at":(\d+)\}\s*$/.exec(raw.slice(-48));
+        if (last) return Number(last[1]);
+        return 0;
+    }
+
+    function loadDiskTimes(): void {
+        if (diskTimesLoaded) return;
+        diskTimesLoaded = true;
+        for (const key of deps.kv.keys('tmdb:')) {
+            const raw = deps.kv.getString(key);
+            diskTimes.set(key, raw ? storedAt(raw) : 0);
+        }
+    }
+
     function writeDisk(diskKey: string, entry: Body): void {
-        deps.kv.set(diskKey, JSON.stringify(entry));
+        // Best effort: a full disk must not turn a body the network just returned
+        // into a failed request (the memory copy already holds it).
+        try {
+            // `at` goes first so pruning can read it from the head of the string.
+            deps.kv.set(diskKey, JSON.stringify({ at: entry.at, body: entry.body }));
+        } catch (error) {
+            if (__DEV__) console.error('[swift] could not cache a TMDb body', error);
+            return;
+        }
         if (!diskKey.startsWith('tmdb:')) return;
-        const keys = deps.kv.keys('tmdb:');
-        if (keys.length <= deps.cacheLimit) return;
-        const rows = keys
-            .map((key) => ({ key, at: readDisk(key)?.at ?? 0 }))
-            .sort((a, b) => a.at - b.at)
-            .slice(0, keys.length - deps.cacheLimit);
-        for (const row of rows) deps.kv.delete(row.key);
+        if (deps.kv.keys('tmdb:').length <= deps.cacheLimit) return;
+        loadDiskTimes();
+        diskTimes.set(diskKey, entry.at);
+        if (diskTimes.size <= deps.cacheLimit) return;
+        const rows = [...diskTimes.entries()].sort((a, b) => a[1] - b[1]).slice(0, diskTimes.size - deps.cacheLimit);
+        for (const [key] of rows) {
+            try {
+                deps.kv.delete(key);
+            } catch {
+                // Pruning is housekeeping; a failed delete keeps the entry.
+            }
+            diskTimes.delete(key);
+        }
     }
 
     function retryDelay(response: Response, attempt: number): number {

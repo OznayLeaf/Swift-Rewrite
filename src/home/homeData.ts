@@ -97,13 +97,17 @@ export async function loadShelf(deps: HomeDeps, kind: 'movie' | 'tv', request: H
     calls.push(deps.client.list(trending(kind), 1));
 
     const settled = await Promise.allSettled(calls);
-    let pools: Title[][] = [];
+    // One slot per market, even when a market failed: `shelfTitles` gives the
+    // *first* slot the leading-market bonus, and the cached first paint keeps the
+    // same shape, so compacting a failure away would hand market 2 the bonus and
+    // reorder the shelf between the cache pass and the network answer.
+    let pools: Title[][] = request.regions.map(() => []);
     let hot: Title[] = [];
 
     settled.forEach((result, index) => {
         if (result.status !== 'fulfilled') return;
         if (index === request.regions.length) hot = result.value.titles;
-        else pools.push(result.value.titles);
+        else pools[index] = result.value.titles;
     });
 
     if (request.blockMature) {

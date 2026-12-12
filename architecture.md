@@ -149,7 +149,7 @@ Use this as the final acceptance checklist. IDs are referenced from the phases.
 | Concern | Choice |
 |---|---|
 | Framework | **Expo**, current stable SDK (verify with `npx create-expo-app@latest`; the New Architecture is always on from SDK 55 on, so every native library must support it). **Development builds + prebuild/CNG** for Android (`expo prebuild`, `expo run:android`), **EAS Build or GitHub Actions** for release APKs. Not Expo Go. |
-| Web | **React Native Web** through Expo's Metro web bundler, `web.output: "single"` (static SPA), exported with `npx expo export --platform web` to `dist/` |
+| Web | **React Native Web** through Expo's Metro web bundler, `web.output: "single"` (static SPA), exported with `npx expo export --platform web --output-dir dist/web` |
 | Language | TypeScript, `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true` |
 | Navigation | **Custom shell, no navigation library.** Three tabs plus two overlays is a small state machine (section 7). Native: `BackHandler`. Web: the same store synced with the History API (7.6). |
 | Animation | `react-native-reanimated` (works on web) |
@@ -1250,7 +1250,7 @@ Verify the CLI version and `appVersionSource` semantics against current docs. `b
 4. Record a `NOTES.md` entry: date, what changed, update id or versionCode, measured sizes.
 
 ### 23.5 Web build additions
-Scripts: `"web": "expo start --web"`, `"export:web": "expo export --platform web && node scripts/make-sw.mjs"`, `"core": "node core/build.mjs"`, `"core:check": "node core/build.mjs --check && jest core"`, `"e2e": "playwright test"`, `"matrix": "node scripts/provider-matrix.mjs"`. Web config plugins and assets: see 27.6 and 28.1. `metro.config.js` must resolve `.web.ts(x)`/`.native.ts(x)` and must never bundle `hls.js` for native (it is only reached through the dynamic import in `hls-loader.web.ts`). Release procedure additions: web = push (28.1); Android = tag (28.4); engine/provider change = `npm run core`, run the matrix, update the allowlist, then ship both.
+Scripts: `"web": "expo start --web"`, `"export:web": "expo export --platform web --output-dir dist/web && node scripts/make-sw.mjs dist/web"`, `"core": "node core/build.mjs"`, `"core:check": "node core/build.mjs --check && jest core"`, `"e2e": "playwright test"`, `"matrix": "node scripts/provider-matrix.mjs"`. Web config plugins and assets: see 27.6 and 28.1. `metro.config.js` must resolve `.web.ts(x)`/`.native.ts(x)` and must never bundle `hls.js` for native (it is only reached through the dynamic import in `hls-loader.web.ts`). Release procedure additions: web = push (28.1); Android = tag (28.4); engine/provider change = `npm run core`, run the matrix, update the allowlist, then ship both.
 
 ---
 
@@ -1391,7 +1391,7 @@ No component checks the user agent. `install/detect.ts` (pure, unit-tested with 
 type PlatformInfo = { runtime: 'native-android' | 'web'; os: 'ios'|'android'|'windows'|'mac'|'linux'|'other'; browser: 'safari'|'chrome'|'edge'|'firefox'|'samsung'|'other'; standalone: boolean; iosVariant?: 'iphone'|'ipad' };
 type InstallKind = 'ios-instructions' | 'pwa-prompt' | 'android-apk' | 'manual-instructions' | 'none';
 type InstallState = 'available' | 'instructions' | 'resolving' | 'downloading' | 'started' | 'installed' | 'unavailable' | 'error';
-interface InstallApi { kind: InstallKind; state: InstallState; error?: 'offline'|'rate_limited'|'no_release'|'no_apk_asset'|'download_blocked'|'unknown'; version?: string; sizeMb?: number; start(): Promise<void>; dismiss(): void }
+interface InstallApi { kind: InstallKind; state: InstallState; error?: 'offline'|'rate_limited'|'no_release'|'no_apk_asset'|'download_blocked'|'unknown'; version?: string; sizeMb?: number; url?: string; browser?: InstallBrowser; iosVariant?: 'iphone'|'ipad'; start(): Promise<void>; dismiss(): void }
 ```
 Rules: **native Android build: `kind = 'none'`** (the app is installed; its update row is in Settings). iOS/iPadOS detection includes iPadOS reporting as Mac (`/Macintosh/` with `navigator.maxTouchPoints > 1`). `standalone` = `matchMedia('(display-mode: standalone)').matches || navigator.standalone === true`. Mapping on the web: iOS → `ios-instructions` (or `none` when standalone); Android → `android-apk`; Windows (and any Chromium desktop) → `pwa-prompt` when `beforeinstallprompt` was captured, `none` when standalone, else `manual-instructions`; Safari/Firefox desktop → `manual-instructions`; everything else → `manual-instructions` or `none` with a sensible message. `useInstall()` exposes the state to `InstallButton` and the dialogs.
 
@@ -1428,7 +1428,7 @@ Icon-only **46 round** button, same style as the search button, placed in the Ho
 `public/index.html` (template; verify Expo's current web template mechanism): `<meta name="viewport" ...viewport-fit=cover>`, `<meta name="theme-color" content="#0A0A0C">`, `<meta name="color-scheme" content="dark">`, `<meta name="referrer" content="no-referrer">`, `<link rel="manifest" href="/manifest.webmanifest">`, `<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">`, `<meta name="apple-mobile-web-app-capable" content="yes">`, `<meta name="mobile-web-app-capable" content="yes">`, `<meta name="apple-mobile-web-app-title" content="Swift">`, `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`, `<script src="/install-capture.js">`, the `#root` mount, body background `#0A0A0C` (no white flash). Icons: generate 192, 512, maskable 512 (safe zone 80%), 180 apple-touch, favicon from the app icon; optional iOS splash images are skipped (the dark background covers launch).
 
 ### 27.7 Service worker (`public/sw.js`, hand-written, no Workbox)
-`scripts/make-sw.mjs` runs after the export: it scans `dist/`, injects the precache list (`index.html`, `offline.html`, icons, hashed JS/CSS/font files) and a build hash into `sw.js`.
+`scripts/make-sw.mjs` runs after the export: it scans `dist/web/`, injects the precache list (`index.html`, `offline.html`, icons, hashed JS/CSS/font files) and a build hash into `sw.js`.
 - **install:** precache the shell; **activate:** delete old caches, `clients.claim()`. Updates wait (`waiting`) until the app posts `SKIP_WAITING` (20.5).
 - **Fetch:** navigations are network-first with a 3 s timeout, falling back to the cached `index.html` (SPA) and finally `offline.html`; same-origin hashed static files are cache-first; `image.tmdb.org` images are stale-while-revalidate in a capped cache (about 300 entries, oldest purged; opaque responses allowed).
 - **Never intercept:** any request with a `Range` header, any media destination (`video`, `audio`), `.m3u8/.ts/.m4s/.mp4/.vtt` URLs, and every cross-origin non-image request (TMDb API JSON, IMDb, GitHub, provider hosts). The app's own IndexedDB cache handles data offline; the service worker handles only the shell and images.
@@ -1451,7 +1451,7 @@ Icon-only **46 round** button, same style as the search button, placed in the Ho
 ## 28. Web deployment (Cloudflare Pages) and release automation
 
 ### 28.1 Cloudflare Pages
-Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npx expo export --platform web`, build output directory `dist`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. The service-worker step (`scripts/make-sw.mjs`) arrives with Phase 9. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
+Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npm run export:web`, build output directory `dist/web`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. `npm run export:web` runs `scripts/make-sw.mjs` after the export, so the deployed `sw.js` already has its precache list and build hash. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
 `app.config.ts`: `web: { bundler: 'metro', output: 'single', favicon, name: 'Swift', shortName: 'Swift', backgroundColor: '#0A0A0C', themeColor: '#0A0A0C' }` (verify keys). The export must not need a Node server at runtime.
 
 ### 28.2 `public/_redirects` and `public/_headers`
@@ -1486,7 +1486,7 @@ Trigger: push of a tag `v*.*.*`. Steps: checkout; `actions/setup-node` (22); `ac
 **Prebuild discipline:** all native configuration lives in config plugins (`plugins/`) so it survives regeneration; never hand-edit `android/`; do not run `expo prebuild --clean` casually (it discards generated native state, which is fine under CNG as long as every change is in a plugin, but run it only after committing plugin edits and note it in `NOTES.md`).
 
 ### 28.5 Local development
-Android: `npx expo run:android` (development build, hot reload). Web: `npx expo start --web`. Production web preview: `npx expo export --platform web && npx serve dist -s` (service worker and install behaviour need `https` or `localhost`). Tests: `npm test`, `npm run e2e` (Playwright). Engine: `npm run core` (rebuild the portable core), `node scripts/provider-matrix.mjs`.
+Android: `npx expo run:android` (development build, hot reload). Web: `npx expo start --web`. Production web preview: `npm run export:web && npx serve dist/web -s` (service worker and install behaviour need `https` or `localhost`). Tests: `npm test`, `npm run e2e` (Playwright). Engine: `npm run core` (rebuild the portable core), `node scripts/provider-matrix.mjs`.
 
 ### 28.6 Independence
 The web deploys on every push to the deploy branch with no APK involved. Android ships APKs through GitHub Releases and OTA through EAS Update with no web deploy involved. Neither pipeline is a dependency of the other.

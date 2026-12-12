@@ -4,13 +4,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 
 import { useBackdrop } from '../app/backdrop';
-import { useInstallPrompt } from '../app/install';
 import { useNav, type PlayerTarget } from '../app/nav';
 import { font, palette, radius, space, weight } from '../theme/tokens';
 import type { Layout } from '../theme/layout';
 import { useHomeData, type HomeShelf } from '../home/useHomeData';
 import { HEADING } from '../home/feeds';
+import { InstallDialog } from '../install/InstallDialog';
+import { useInstall } from '../install/useInstall';
+import { useOffline } from '../install/offline';
 import { HeroPager } from '../ui/HeroPager';
+import { InstallButton } from '../ui/InstallButton';
 import { PageScroll, PageTitle } from '../ui/Page';
 import { RoundButton } from '../ui/RoundButton';
 import { Reveal } from '../ui/Reveal';
@@ -41,7 +44,8 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
     const openDetail = useNav((state) => state.openDetail);
     const openPlayer = useNav((state) => state.openPlayer);
     const setBackdropUri = useBackdrop((state) => state.setUri);
-    const install = useInstallPrompt();
+    const install = useInstall();
+    const offline = useOffline();
 
     const [heroIndex, setHeroIndex] = useState(0);
     const heroCount = data.hero.length;
@@ -142,14 +146,7 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
                         center={!layout.isCompact}
                         right={
                             <View style={styles.cluster}>
-                                {install ? (
-                                    <RoundButton
-                                        glyph="download"
-                                        accessibilityLabel="Install Swift"
-                                        testID="home-install"
-                                        onPress={install.prompt}
-                                    />
-                                ) : null}
+                                <InstallButton install={install} />
                                 <RoundButton
                                     glyph="search"
                                     accessibilityLabel="Search"
@@ -162,6 +159,12 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
                             </View>
                         }
                     />
+
+                    {offline ? (
+                        <View style={styles.offline} testID="home-offline">
+                            <Text style={styles.offlineText}>{"You're offline"}</Text>
+                        </View>
+                    ) : null}
 
                     {heroCount > 0 ? (
                         <HeroPager
@@ -208,6 +211,7 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
                     ) : null}
                 </View>
             </Reveal>
+            <InstallDialog install={install} />
         </PageScroll>
     );
 });
@@ -215,8 +219,14 @@ export const HomePage = memo(function HomePage({ layout, isFocused }: PageProps)
 const styles = StyleSheet.create({
     // 24 between blocks (13.1).
     stack: { gap: space[5] },
-    // Install and Search, 8 apart (F10).
-    cluster: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // Install and Search, 12 apart (27.5).
+    cluster: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    offline: { minHeight: 28, justifyContent: 'center' },
+    offlineText: {
+        color: palette.textSecondary,
+        fontSize: font.caption,
+        fontFamily: 'Inter_400Regular',
+    },
     loading: { height: 120, alignItems: 'center', justifyContent: 'center' },
     loadingText: {
         color: palette.textSecondary,

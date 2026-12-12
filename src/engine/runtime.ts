@@ -88,6 +88,8 @@ const inflight = new Map<string, SharedRequest>();
 
 let coreModule: CoreModule | null = null;
 let corePromise: Promise<CoreModule> | null = null;
+/** Resolves currently holding headers in the core's process-wide registry. */
+let activeResolves = 0;
 
 export interface SourceBatch {
     sources: StreamSource[];
@@ -168,7 +170,7 @@ function pruneCache(now: number): void {
     for (const [key, entry] of cache) {
         if (now - entry.at >= CACHE_TTL_MS) cache.delete(key);
     }
-    while (cache.size >= CACHE_LIMIT) {
+    while (cache.size > CACHE_LIMIT) {
         let oldestKey: string | null = null;
         let oldestAt = Number.POSITIVE_INFINITY;
         for (const [key, entry] of cache) {
@@ -277,10 +279,20 @@ function normalizeProviderSources(
 }
 
 /** The provider fan-out and normalisation for one title. */
-async function runResolve(target: ResolveTarget, options: ResolveOptions, signal: AbortSignal): Promise<ResolvedMedia> {
+async function resolveWithCore(
+    target: ResolveTarget,
+    options: ResolveOptions,
+    signal: AbortSignal,
+): Promise<ResolvedMedia> {
     const key = cacheKey(target);
     const core = await ensureCore();
-    core.clearHeaderRegistry();
+    // The registry is process-wide and a provider records headers while it
+    // runs, then the normaliser reads them a microtask later. Clearing at the
+    // start of every resolve let a second title wipe the first one's entries in
+    // that gap, so the first source lost its headers (and, on web, the source
+    // was then dropped as not `webPlayable`). The wrapper below clears only
+    // when no other resolve is using the registry.
+    if (activeResolves === 1) core.clearHeaderRegistry();
     const platform = enginePlatform();
     const allowed = new Set(allowedProviderIds(platform));
     const startedAt = Date.now();
@@ -438,6 +450,21 @@ async function runResolve(target: ResolveTarget, options: ResolveOptions, signal
     }
 
     return result;
+}
+
+/**
+ * Counts this resolve in the registry lifetime. The first one in may clear the
+ * registry because nobody else is reading it; the last one out clears it so the
+ * process-wide map does not grow for the whole session.
+ */
+async function runResolve(target: ResolveTarget, options: ResolveOptions, signal: AbortSignal): Promise<ResolvedMedia> {
+    activeResolves += 1;
+    try {
+        return await resolveWithCore(target, options, signal);
+    } finally {
+        activeResolves -= 1;
+        if (activeResolves === 0 && coreModule) coreModule.clearHeaderRegistry();
+    }
 }
 
 export function resolve(target: ResolveTarget, options: ResolveOptions = {}): Promise<ResolvedMedia> {

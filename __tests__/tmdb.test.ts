@@ -263,6 +263,27 @@ describe('client', () => {
         expect(localKv.keys('tmdb:')).toHaveLength(2);
     });
 
+    it('serves a fetched body even when the disk write throws', async () => {
+        // A full disk (or a KV that rejects a write) must not turn a body the
+        // network just returned into a failed request: the memory copy has it.
+        const base = createMemoryKv();
+        const throwing: typeof base = {
+            ...base,
+            set: () => {
+                throw new Error('quota exceeded');
+            },
+        };
+        const localFetch = jest.fn(async () => response({ total_pages: 1, results: [item({ id: 42 })] }));
+        const fragile = createTmdbClient({
+            kv: throwing,
+            fetch: localFetch as unknown as typeof fetch,
+            now: () => 1_000_000,
+            cacheLimit: 10,
+        });
+        const page = await fragile.list(request, 1);
+        expect(page.titles.map((title) => title.id)).toEqual([42]);
+    });
+
     it('caches the IMDb id for 30 days', async () => {
         fetcher.mockReset();
         fetcher.mockResolvedValue(response({ imdb_id: 'tt0137523' }));

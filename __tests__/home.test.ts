@@ -205,6 +205,27 @@ describe('loadShelf', () => {
         expect(outcome.titles.map((item) => item.id)).toEqual([1]);
     });
 
+    it('keeps one pool per market, so a failed leading market hands its bonus to nobody', async () => {
+        // GB and CA are identical apart from their ids; only the leading-market
+        // bonus could separate them. With the US market failed, GB must not move
+        // into slot 0 and collect the bonus it never earned — the cached first
+        // paint pads the slot, and the network answer has to rank the same way.
+        const client = fakeClient({
+            list: async (listRequest) => {
+                const region = String(listRequest.params.region ?? '');
+                if (listRequest.path.startsWith('trending')) return page([]);
+                if (region === 'US') throw new Error('offline');
+                return page([title(region === 'GB' ? 20 : 10, 'movie')]);
+            },
+        });
+        const outcome = await loadShelf(
+            { client, mature: NO_FILTER },
+            'movie',
+            request({ regions: ['US', 'GB', 'CA'] }),
+        );
+        expect(outcome.titles.map((item) => item.id)).toEqual([10, 20]);
+    });
+
     it('reports the first failure only when every list failed', async () => {
         const client = fakeClient({
             list: async () => {

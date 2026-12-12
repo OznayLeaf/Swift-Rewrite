@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { registerServiceWorker } from '../install/registerServiceWorker';
 import { orientation } from '../platform/orientation';
 
 type ErrorUtilsLike = {
@@ -33,5 +34,7 @@ export function boot(): void {
         window.addEventListener('unhandledrejection', (event) => {
             if (__DEV__) console.error('[swift] unhandled rejection', event.reason);
         });
+        // PWA shell (27.7): production + HTTPS only, after load.
+        registerServiceWorker();
     }
 }

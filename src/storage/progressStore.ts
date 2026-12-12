@@ -71,3 +71,15 @@ export function saveProgress(input: ProgressInput, now: number): boolean {
 export function progressFor(kind: MediaKind, id: number): ProgressEntry | undefined {
     return progressStore.items.find((item) => item.kind === kind && item.id === id);
 }
+
+/**
+ * Drops a title from Continue Watching once it finished (17.9). The next save
+ * for a show's next episode adds it back at that episode.
+ */
+export function removeProgress(kind: MediaKind, id: number): boolean {
+    const next = progressStore.items.filter((item) => item.kind !== kind || item.id !== id);
+    if (next.length === progressStore.items.length) return false;
+    const changed = progressStore.write(next);
+    if (changed) bumpProgress();
+    return changed;
+}

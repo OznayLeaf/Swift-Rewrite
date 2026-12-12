@@ -50,7 +50,9 @@ copy of the current artwork behind every page.
   content maturity filter is Android-only (the web build lists everything)
   tuning, appearance, engine status and hidden Engine Lab
 - Local stream resolution via the bundled CinePro core (no backend)
-- Offline-friendly static web export (PWA)
+- Installable PWA with a hand-written service worker and an offline shell; the
+  Home install button offers iOS instructions, the native Chromium prompt, or the
+  latest Android APK from GitHub Releases
 - Android and web from one codebase
 
 ## Technology stack
@@ -80,6 +82,7 @@ Run the app:
 npm start              # Metro dev server
 npm run web            # web dev server (http://localhost:8081)
 npm run android        # development build on a device/emulator
+npm run export:web     # production PWA in dist/web, incl. the service worker
 ```
 
 Build the portable core (needed only when changing providers):
@@ -98,7 +101,7 @@ build, signing, versioning and web-export procedure is in
 the Android keystore, and `.gitignore` excludes every key file.
 
 CI (`.github/workflows/ci.yml`) runs `npm run format:check`, `tsc --noEmit`,
-`expo lint`, `jest --coverage` and `expo export --platform web` on every push and
+`expo lint`, `jest --coverage` and `npm run export:web` on every push and
 pull request.
 
 ## Architecture
@@ -109,13 +112,17 @@ directory holds the original Rust + Slint app as read-only material.
 
 ## Project status
 
-Phases 0–6 are implemented (scaffold, engine feasibility, Home, Detail, Discover,
-Settings). Phase 7 (engine runtime) is complete. Phase 8 (player) is in progress:
-the player plays, resumes and falls back, with the app's own controls, centred
-menus, captions, lock, picture size, speed, Previous, volume, fullscreen and
-keyboard; it was run on the Pixel_6 emulator, and what remains is listed in
-[`NOTES.md`](./NOTES.md) §17.
-See [`NOTES.md`](./NOTES.md) for phase-by-phase detail.
+Phases 0–7 are implemented (scaffold, engine feasibility, Home, Detail, Discover,
+Settings, engine runtime). Phase 8 (player) is in progress: the player plays,
+resumes and falls back, with the app's own controls, centred menus, captions,
+lock, picture size, speed, Previous, volume, fullscreen and keyboard; it was run
+on the Pixel_6 emulator, and what remains is listed in
+[`NOTES.md`](./NOTES.md) §17. Phase 9 (installation and PWA) is implemented:
+detection, the Home install button, iOS/manual dialogs, the GitHub APK flow,
+the manifest/icons/index template, and the hand-written service worker with its
+offline shell. The install behaviour is verified in code and on the exported
+build; the real-device matrix in architecture §27.8 still needs a release with
+an APK asset. See [`NOTES.md`](./NOTES.md) for phase-by-phase detail.
 
 ## Contributing
 

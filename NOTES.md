@@ -1850,3 +1850,128 @@ Unlock restores them, and picture size cycles Fit → Crop with no page errors.
 No stream could be started there (the providers refuse cross-origin fetches), so
 playback, resume and the failure path were not seen in a browser. The UI
 regression harness passes 47/47 against the rebuilt `dist`.
+
+## 18. Reliability and performance pass (2026-12-10)
+
+A read-through of every subsystem, fixing root causes without adding features or
+infrastructure. Each item below was verified in code and, where the bug was in a
+pure function, pinned by a test.
+
+**Engine.** `allowedProviderIds` now reads the browser gate directly:
+`isAdapterWebPlayable` (`src/player/web-adapters.generated.ts`, D24) decides the
+web list, while Android keeps accepting `ok | partial` (§16.2). Before this, a
+`partial` provider whose discovery is CORS-blocked on the web spent a timeout
+before the player admitted it had nothing. The core's process-wide header
+registry was cleared at the start of *every* resolve, so a second title could
+wipe the first one's entries in the microtask between recording headers and
+normalising them; an `activeResolves` counter now clears only when no resolve
+holds the registry and again when the last one leaves. Disk-cache pruning no
+longer runs one entry over its limit (`>=` → `>`).
+
+**Player.** Finishing a play now deletes its Continue Watching entry immediately
+(`removeProgress`) instead of leaving it at 100 % until the next app start, and
+`persist()` refuses to write a finished play back; an explicit replay or seek
+clears the flag. `PlayerPage` passes a stable `onAutoplayNext`, so the session's
+adapter subscription is not re-created on every controls render. The web adapter
+calls `video.play()` from `load` (matching native) and reports a refused autoplay
+as paused, tracks and clears the resume-seek listener on load/destroy, skips the
+250 ms poll while the element is paused (pause/seek report explicitly), and
+reports `pause` so media keys reach the UI.
+
+**Data and storage.** TMDb disk pruning reads `at` from the head/tail of each
+stored body instead of JSON-parsing all of them, and a failed cache write is
+best-effort: a full disk no longer turns a body the network just returned into a
+failed request. `EnvelopeStore.flush` and `ParentalCache.flush` record `saved`
+only after `kv.set` returns, so a throwing write keeps the difference for the
+next flush. `loadShelf` keeps one pool slot per market even when a market fails,
+so the leading-market bonus is not silently reassigned and the cached first
+paint and the network answer rank identically.
+
+**Verification.** `npm test -- --ci` 29 suites / 342 tests; `npx tsc --noEmit`,
+`npx expo lint` and `npm run format:check` clean; `npm run core:verify` (CinePro
+`98ba005`, 24 providers, 229 KiB); `npm run check:bundles` 5/5 with the web
+export at 29 files / 7.9 MiB and Android at 27 files / 8.8 MiB (unchanged).
+New coverage: `capability.test.ts` (web gate), `runtime.test.ts` (gated provider
+selection), `stores.test.ts` (`removeProgress`), `tmdb.test.ts` (failed cache
+write), `home.test.ts` (a failed leading market keeps its slot). `onBatch` still
+does not feed the player: the session keeps waiting for the final resolve (§17).
+
+## 19. Phase 9 — installation and PWA (2026-12-10)
+
+Implemented to §27 without adding a dependency or a backend. The old
+`src/app/install.ts`/`install.web.ts` pair (a `beforeinstallprompt` listener that
+returned `null` on native) is gone; `src/install/` now owns detection, the APK
+lookup, the hook and the dialogs, and `HomePage` renders `InstallButton` plus one
+`InstallDialog`.
+
+**Detection (`install/detect.ts`).** Pure and unit-tested: browser before OS (the
+Chromium token beats Safari's), iPadOS recognised by `/Macintosh/` with
+`maxTouchPoints > 1` (a touchless Mac stays `mac`), and `standalone` from
+`matchMedia('(display-mode: standalone)')` or iOS's `navigator.standalone`.
+`installKindFor` maps iOS → `ios-instructions`, Android browsers → `android-apk`,
+Chromium desktop → `pwa-prompt` only when the event was captured (otherwise
+`manual-instructions`), and everything installed or native → `none`.
+
+**APK flow (`install/apkDownload.ts`).** `latest()` calls GitHub's
+`releases/latest` for `GITHUB_REPO` (now `OznayLeaf/Swift-Rewrite`), caches the
+answer in memory/sessionStorage for 10 minutes (shared with Phase 10's updater),
+picks universal → arm64 → largest `.apk` (a source archive never wins), and maps
+403 to `rate_limited`, 404 to `no_release`, an empty APK set to `no_apk_asset`,
+offline transport to `offline`, everything else to `unknown`. The download is a
+programmatic `<a download>` click, so the page never navigates; a blocked click
+reports `download_blocked`.
+
+**Hook (`install/useInstall.web.ts`).** Reads the platform once, keeps the
+browser's single-use prompt (captured by `public/install-capture.js`, external so
+the CSP stays `script-src 'self'`), also listens itself in case it mounted before
+the early script ran, uses `appinstalled` and an optional
+`getInstalledRelatedApps()` probe, and resets `started` to `available` after the
+8 s toast. The native `useInstall.ts` returns `kind: 'none'`, `state:
+'installed'`, so no UI renders on Android.
+
+**UI.** `InstallButton` is the 46 round icon left of Search with a spinner while
+resolving/downloading and a 1.2 s check on success; it hides when `kind ===
+'none'` or installed. `InstallDialog` is a compact bottom sheet / centred 420
+dialog: `IosInstructions` (drawn toolbar, Share ring, Add row and Add pill, iPad
+toolbar at the top-right, iOS-Chrome caption "in the toolbar"), a manual-steps
+body, and an error body with Retry and the same asset's Download link.
+`useInstall.web.ts` exposes `browser`/`iosVariant` so the copy can name the right
+control.
+
+**Offline.** `install/offline.ts` is a `useSyncExternalStore` around
+`navigator.onLine`; Home shows a one-line "You're offline" note, and the player's
+empty resolve now says "You're offline. Connect to play this title." instead of
+blaming the provider. `registerServiceWorker.web.ts` registers only in a
+production build over HTTPS/`localhost`, after `load`; the native file is a
+no-op.
+
+**Service worker.** `public/sw.js` is hand-written: `install` precaches the
+injected list, `activate` deletes old `swift-*` caches and claims clients,
+navigations are network-first with a 3 s budget falling back to the cached
+`index.html` then `offline.html`, same-origin static files are cache-first, and
+`image.tmdb.org` is stale-while-revalidate in a 300-entry cache (opaque allowed).
+Range requests, `video`/`audio` destinations, `.m3u8/.ts/.m4s/.mp4/.vtt` and every
+cross-origin non-image request pass through untouched. Cache writes are wrapped:
+a `QuotaExceededError` no longer turns a good network answer into a failure.
+Updates wait for a `SKIP_WAITING` message (the Phase 10 toast will send it).
+`scripts/make-sw.mjs` hashes the shell, lists `index.html`, `offline.html`,
+`install-capture.js`, the manifest, icons and hashed JS/CSS/fonts, replaces the
+`__SW_BUILD__`/empty-list placeholders, and exits 1 on a missing export or file.
+
+**Hosting files.** `public/_redirects` (`/* /index.html 200`) and
+`public/_headers` (SPA CSP with `script-src 'self' 'wasm-unsafe-eval'`,
+`frame-ancestors 'none'`, no-referrer, immutable hashed assets, `no-cache` for
+`sw.js`/`index.html`/the manifest) are in place now because the worker's
+freshness depends on them; Phase 11 only wires the Pages project. Prettier
+ignores the two extensionless files.
+
+**Verification.** `npm test -- --ci` 30 suites / 361 tests (new
+`install.test.ts`: UA fixtures, install-kind mapping, release/asset selection,
+cache and error mapping); `npx tsc --noEmit`, `npx expo lint` and
+`npm run format:check` clean. `npm run export:web` emits `dist/web` with a
+build hash in `sw.js` and 30 precache entries, all present.
+`npm run check:bundles` re-runs both exports and stays green with the new
+`public/` files (web 34 files / 7.9 MiB, Android 32 files / 8.9 MiB). Real-device
+acceptance (§27.8) still needs an iPhone/iPad, an Android browser and Windows
+Edge/Chrome, and the APK branch needs a published GitHub release; both are
+outside this environment.

@@ -75,13 +75,18 @@ jest.mock(
         android: ['p1', 'p2'],
         web: ['p1', 'p2'],
         providers: [
-            { id: 'p1', name: 'P1', android: 'allowed', web: 'allowed', validSources: 1 },
-            { id: 'p2', name: 'P2', android: 'allowed', web: 'allowed', validSources: 1 },
+            { id: 'p1', name: 'P1', android: 'ok', web: 'ok', validSources: 1 },
+            { id: 'p2', name: 'P2', android: 'ok', web: 'ok', validSources: 1 },
         ],
         generatedAt: '2026-01-01',
     }),
     { virtual: true },
 );
+
+jest.mock('../src/player/web-adapters.generated', () => ({
+    WEB_PLAYABLE_ADAPTERS: ['p1', 'p2'],
+    isAdapterWebPlayable: (id: string) => id === 'p1' || id === 'p2',
+}));
 
 jest.mock('../src/data/tmdb/client', () => ({
     tmdb: {

@@ -5,9 +5,10 @@ import type { PlayerTarget } from '../../app/nav';
 import type { ResolvedMedia, StreamSource, SubtitleTrack } from '../../data/models';
 import { resolve } from '../../engine/runtime';
 import { useSettings } from '../../storage/settings';
-import { progressFor, saveProgress } from '../../storage/progressStore';
+import { progressFor, removeProgress, saveProgress } from '../../storage/progressStore';
 import { markWatched } from '../../storage/watchedStore';
 import type { PlayerAdapter, PlayerStatus, PlayerTracks, ResizeMode } from '../../player/adapter.types';
+import { isOffline } from '../../install/offline';
 import {
     FIRST_FRAME_MS,
     PROGRESS_SAVE_MS,
@@ -168,6 +169,9 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
     };
 
     const persist = useCallback(() => {
+        // A finished play must not be written back at 100% after it was removed
+        // from Continue Watching; only an explicit replay clears `finishedRef`.
+        if (finishedRef.current) return;
         if (positionRef.current <= 0) return;
         const name = target.title ?? target.episodeName ?? '';
         if (!name) return;
@@ -208,11 +212,12 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         if (finishedRef.current) return;
         finishedRef.current = true;
         markFinished();
+        removeProgress(target.kind, target.id);
         positionRef.current = durationRef.current;
         patch({ phase: 'ended', paused: true, positionMs: durationRef.current });
         const nextTarget = target.next?.[0];
         if (nextTarget && useSettings.getState().settings.autoplay) onAutoplayNext(nextTarget);
-    }, [markFinished, onAutoplayNext, patch, target.next]);
+    }, [markFinished, onAutoplayNext, patch, target]);
 
     /** Prepares a rank at a position, guarding the first frame (17.8). */
     const start = useCallback(
@@ -304,7 +309,12 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             });
             audioRejects.current.clear();
             if (rankedRef.current.length === 0) {
-                patch({ phase: 'error', error: 'No sources found for this title.' });
+                patch({
+                    phase: 'error',
+                    error: isOffline()
+                        ? "You're offline. Connect to play this title."
+                        : 'No sources found for this title.',
+                });
                 return;
             }
             patch({ sources: rankedRef.current, subtitles: media.subtitles, phase: 'preparing' });
@@ -323,7 +333,12 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             .catch((error: unknown) => {
                 if (controller.signal.aborted || epoch.current !== current) return;
                 if ((error as { name?: string } | null)?.name === 'AbortError') return;
-                patch({ phase: 'error', error: 'No sources found for this title.' });
+                patch({
+                    phase: 'error',
+                    error: isOffline()
+                        ? "You're offline. Connect to play this title."
+                        : 'No sources found for this title.',
+                });
             });
         return () => {
             controller.abort();

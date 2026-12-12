@@ -9,8 +9,10 @@
  *   3. play   — native `<video>` where the browser supports the format, hls.js
  *               otherwise, and fall back to the next source on a fatal error.
  *
- * `playWithFallback` is used by the app's web player and by the measurement
- * harness, so the numbers describe the shipped code rather than a copy of it.
+ * `playWithFallback` is used by the measurement harness (`scripts/harness`), so
+ * the numbers describe the same gate, validator and HLS loader the app's own
+ * web adapter runs rather than a copy of them. The app player itself ranks and
+ * loads through `ranking.ts` and `adapter.web.tsx`.
  */
 
 import {
