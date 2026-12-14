@@ -12,6 +12,7 @@
 import { createDecipheriv } from 'crypto';
 
 import { request } from './http.js';
+import { findBestMatch } from './lib/title-match.js';
 
 const CASTLE_BASE = 'https://api.hlowb.com';
 const PKG = 'com.external.castle';
@@ -42,7 +43,7 @@ const PLAYBACK_HEADERS = {
 
 /** The payload has 16+ digit numbers unquoted; the reference parser quotes them. */
 function castleSafeParse(payload) {
-    return JSON.parse(payload.replace(/([:{[,]\s*)(\d{16,})/g, '$1"$2"'));
+    return JSON.parse(payload.replace(/([:{,[\s*])(\d{16,})/g, '$1"$2"'));
 }
 
 function deriveKey(securityKey) {
@@ -187,43 +188,54 @@ function buildStreams(rawPayload, languageLabel, titleLine, resolution) {
             lang: subtitle.abbreviate || subtitle.title || 'Unknown',
         }));
 
-    const streams = [];
-    const bestByUrl = new Map();
-    for (const video of data.videos ?? []) {
-        const videoUrl = video.url || data.videoUrl;
-        if (!videoUrl) continue;
-        const resNum = Number(video.resolution) || 0;
-        const existing = bestByUrl.get(videoUrl);
-        if (existing && existing.resNum >= resNum) continue;
-        const quality = streamQuality(videoUrl, video.resolutionDescription, resNum, defaultQuality);
-        bestByUrl.set(videoUrl, {
-            resNum,
-            stream: {
-                name: `CastleTV${languageLabel ? ` ${languageLabel}` : ''} | ${quality}`,
-                labelText: `${titleLine}\n${quality} | ${formatSize(video.size)} | Castle`,
-                url: videoUrl,
-                quality,
-                headers: PLAYBACK_HEADERS,
-                // The engine ranks sources by audio language (F50); without
-                // this every track looked like the same unknown language.
-                ...(languageLabel ? { audioTracks: [{ language: languageLabel.replace(/[[\]]/g, '').trim() }] } : {}),
-                ...(subtitles.length ? { subtitles } : {}),
-            },
-        });
-    }
-    for (const entry of bestByUrl.values()) streams.push(entry.stream);
+    const language = languageLabel ? languageLabel.replace(/[\[\]]/g, '').trim() : '';
+    const make = (url, quality, size) => ({
+        name: `CastleTV${languageLabel ? ` ${languageLabel}` : ''} | ${quality}`,
+        labelText: `${titleLine}\n${quality} | ${formatSize(size)} | Castle`,
+        url,
+        // CastleTV serves extensionless HLS masters: declaring the type stops
+        // the runtime treating them as progressive files.
+        type: 'hls',
+        quality,
+        headers: PLAYBACK_HEADERS,
+        // The engine ranks sources by audio language (F50); without this every
+        // track looked like the same unknown language.
+        ...(language ? { audioTracks: [{ language }] } : {}),
+        ...(subtitles.length ? { subtitles } : {}),
+    });
 
-    if (streams.length === 0 && data.videoUrl) {
-        const quality = streamQuality(data.videoUrl, data.resolutionDescription, 0, defaultQuality);
-        streams.push({
-            name: `CastleTV${languageLabel ? ` ${languageLabel}` : ''} | ${quality}`,
-            labelText: `${titleLine}\n${quality} | ${formatSize(data.size)} | Castle`,
-            url: data.videoUrl,
-            quality,
-            headers: PLAYBACK_HEADERS,
-            ...(languageLabel ? { audioTracks: [{ language: languageLabel.replace(/[[\]]/g, '').trim() }] } : {}),
-            ...(subtitles.length ? { subtitles } : {}),
-        });
+    const streams = [];
+    const seen = new Set();
+    const push = (stream) => {
+        const key = `${stream.url}|${stream.quality}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        streams.push(stream);
+    };
+
+    // Only `videoUrl` is playable, and only at the exact height it was signed
+    // for: each getVideo2 response lists every rendition (480/720/1080) but
+    // the per-video entries carry no URL, and swapping the `/<height>/`
+    // segment of a signed URL is rejected by the CDN (verified live). So the
+    // rendition that arrives is the one we emit, labelled by what the API
+    // says it is (resolutionDescription), falling back to the requested
+    // resolution and the height embedded in the URL.
+    if (data.videoUrl) {
+        const listed = (data.videos ?? []).find(
+            (video) => Number(video.resolution) === Number(resolution),
+        );
+        const quality = streamQuality(
+            data.videoUrl,
+            listed?.resolutionDescription ?? data.resolutionDescription,
+            resolution,
+            defaultQuality,
+        );
+        push(make(data.videoUrl, quality, listed?.size ?? data.size));
+    }
+    for (const video of data.videos ?? []) {
+        if (!video.url) continue;
+        const quality = streamQuality(video.url, video.resolutionDescription, video.resolution, defaultQuality);
+        push(make(video.url, quality, video.size));
     }
     return streams;
 }
@@ -266,12 +278,43 @@ export async function getCastletvStreams(media) {
     const rows = unwrap(searchResult).rows || [];
     if (rows.length === 0) return [];
 
-    const titleLc = title.toLowerCase();
-    const match =
-        rows.find((row) => {
-            const name = String(row.title || row.name || '').toLowerCase();
-            return name.includes(titleLc) || titleLc.includes(name);
-        }) || rows[0];
+    // Strict scored match (title-match.js), never an arbitrary first row:
+    // loose first-row fallback played unrelated titles (e.g. Spider-Man for
+    // Obsession). CastleTV rows carry no year/type, so match on title only and
+    // require the threshold; below it, return no streams.
+    const candidates = rows
+        .map((row) => {
+            // CastleTV encodes type as movieType (1 = series, 2 = movie) and a
+            // publishTime epoch; without them three different *Obsession*
+            // entries (a multi-audio movie and two Hindi-only entries) tie on
+            // title alone and the wrong one wins.
+            const typeCode = Number(row.movieType);
+            const publishYear =
+                row.publishTime && Number.isFinite(Number(row.publishTime))
+                    ? new Date(Number(row.publishTime)).getFullYear()
+                    : null;
+            return {
+                title: String(row.title || row.name || ''),
+                year: row.year || row.releaseYear || publishYear || null,
+                type: typeCode === 1 ? 'series' : typeCode === 2 ? 'movie' : null,
+                row,
+            };
+        })
+        .filter((c) => c.title)
+        // Hard year gate: an exact-title row from a different era (the 2025
+        // *Obsession* master for the 1976 film) scores 0.905 on title+type
+        // alone, so the weighted score cannot reject it. Publish year can lag
+        // a theatrical year by one, hence the two-year tolerance.
+        .filter((c) => {
+            if (year == null || c.year == null) return true;
+            return Math.abs(Number(c.year) - Number(year)) <= 2;
+        });
+    const scored = findBestMatch(
+        { title, year: year ? Number(year) : null, type: type === 'series' ? 'series' : 'movie' },
+        candidates.map((c) => ({ ...c, title: c.title })),
+        { threshold: 0.85 },
+    );
+    const match = scored.best ? scored.best.row : null;
     if (!match) return [];
 
     const castleId = String(match.id || match.redirectId || match.redirectIdStr || '');
@@ -296,11 +339,16 @@ export async function getCastletvStreams(media) {
     const episodeEntry = episodes.find((entry) => entry.id && String(entry.id) === episodeIdText);
     const tracks = pickPreferredTracks(episodeEntry?.tracks);
     const streams = [];
-    const seenUrls = new Set();
+    // Do NOT dedupe by URL: several language tracks share one master URL, and
+    // deduping kept only the first track's language (often Hindi) while the
+    // English variant was dropped. Distinct (url, language) pairs survive;
+    // exact repeats collapse.
+    const seenSources = new Set();
     const collect = (built) => {
         for (const stream of built) {
-            if (seenUrls.has(stream.url)) continue;
-            seenUrls.add(stream.url);
+            const key = `${stream.url}|${(stream.audioTracks || []).map((a) => a.language).join(',')}`;
+            if (seenSources.has(key)) continue;
+            seenSources.add(key);
             streams.push(stream);
         }
     };

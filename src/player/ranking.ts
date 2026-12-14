@@ -192,19 +192,51 @@ export interface AudioRow {
 }
 
 /**
+ * Rows for a provider that encodes language in the *source* list rather than
+ * in one manifest (CastleTV returns the same master per language track): one
+ * row per distinct advertised language, `source:<rank>` ids so picking a row
+ * can prepare that ranked source. English leads, matching F50.
+ */
+export function sourceAudioRows(ranked: readonly StreamSource[]): AudioRow[] {
+    const seen = new Set<string>();
+    const rows: AudioRow[] = [];
+    ranked.forEach((source, index) => {
+        const code = source.audio.map((entry) => normalize(entry)).find((entry) => entry !== null);
+        if (!code || seen.has(code)) return;
+        seen.add(code);
+        rows.push({ id: `source:${index}`, label: shortName(code), language: code });
+    });
+    return rows.sort((a, b) => {
+        const ea = a.language === 'en' ? 0 : 1;
+        const eb = b.language === 'en' ? 0 : 1;
+        return ea - eb;
+    });
+}
+
+/**
  * The Audio menu (17.5): short language names (`Eng`), `Track N` when the
  * container names no language, and a number when two rows share a language.
  */
 export function audioRows(tracks: readonly Track[]): AudioRow[] {
     const seen = new Map<string, number>();
     return tracks.map((track, index) => {
-        const base = track.language ? shortName(track.language) : `Track ${index + 1}`;
+        // hls.js/Safari often leave `language` empty and carry the readable
+        // name ("English", "Hindi") in the label: derive the code from it so
+        // the menu shows Eng/Hin instead of Track N.
+        const fromLabel = codeForName(track.label);
+        const base = track.language
+            ? shortName(track.language)
+            : fromLabel
+              ? shortName(fromLabel)
+              : track.label && track.label.trim()
+                ? stripQualifier(track.label)
+                : `Track ${index + 1}`;
         const count = (seen.get(base) ?? 0) + 1;
         seen.set(base, count);
         return {
             id: track.id,
             label: count > 1 ? `${base} ${count}` : base,
-            language: track.language,
+            language: track.language || fromLabel || '',
         };
     });
 }

@@ -1,7 +1,7 @@
-import type { SubtitleTrack } from '../../data/models';
+import type { StreamSource, SubtitleTrack } from '../../data/models';
 import type { PlayerTracks } from '../../player/adapter.types';
 import { RATE_STEPS, rateLabel } from '../../player/playback';
-import { audioRows, captionRows, type QualityStep } from '../../player/ranking';
+import { audioRows, captionRows, sourceAudioRows, type QualityStep } from '../../player/ranking';
 import { PickerMenu } from '../../ui/PickerMenu';
 import { Sheet } from '../../ui/Sheet';
 import type { Option } from '../../settings/settingsData';
@@ -19,6 +19,8 @@ export interface PlayerMenusProps {
     onClose(): void;
     subtitles: readonly SubtitleTrack[];
     tracks: PlayerTracks;
+    /** Ranked sources, for providers that encode language per source. */
+    sources?: readonly StreamSource[];
     steps: readonly QualityStep[];
     rank: number;
     rate: number;
@@ -40,14 +42,21 @@ const TITLES: Record<PlayerMenuKind, string> = {
     speed: 'Playback speed',
 };
 
+function effectiveAudioRows(tracks: PlayerTracks, sources?: readonly StreamSource[]) {
+    const manifest = audioRows(tracks.audio);
+    if (manifest.length > 0) return manifest;
+    return sources ? sourceAudioRows(sources) : manifest;
+}
+
 function buildOptions(
     kind: PlayerMenuKind,
     subtitles: readonly SubtitleTrack[],
     tracks: PlayerTracks,
     steps: readonly QualityStep[],
+    sources?: readonly StreamSource[],
 ): Option[] {
     if (kind === 'quality') return steps.map((step) => ({ value: step.label, label: step.label }));
-    if (kind === 'audio') return audioRows(tracks.audio).map((row) => ({ value: row.id, label: row.label }));
+    if (kind === 'audio') return effectiveAudioRows(tracks, sources).map((row) => ({ value: row.id, label: row.label }));
     if (kind === 'speed') return RATE_STEPS.map((step) => ({ value: String(step), label: rateLabel(step) }));
     return captionRows(subtitles).map((row) => ({ value: row.id ?? '', label: row.label }));
 }
@@ -61,13 +70,14 @@ function selectedIndex(
     rate: number,
     captionId: string | null,
     audioId: string | null,
+    sources?: readonly StreamSource[],
 ): number {
     if (kind === 'quality') {
         const found = steps.findIndex((step) => step.sourceIndex === rank);
         return found >= 0 ? found : 0;
     }
     if (kind === 'audio') {
-        const found = audioRows(tracks.audio).findIndex((row) => row.id === audioId);
+        const found = effectiveAudioRows(tracks, sources).findIndex((row) => row.id === audioId);
         return found >= 0 ? found : 0;
     }
     if (kind === 'speed') {
@@ -83,6 +93,7 @@ export function PlayerMenus({
     onClose,
     subtitles,
     tracks,
+    sources,
     steps,
     rank,
     rate,
@@ -97,8 +108,8 @@ export function PlayerMenus({
 }: PlayerMenusProps) {
     if (!kind) return null;
 
-    const options = buildOptions(kind, subtitles, tracks, steps);
-    const selected = selectedIndex(kind, subtitles, tracks, steps, rank, rate, captionId, audioId);
+    const options = buildOptions(kind, subtitles, tracks, steps, sources);
+    const selected = selectedIndex(kind, subtitles, tracks, steps, rank, rate, captionId, audioId, sources);
 
     const pick = (index: number) => {
         if (kind === 'quality') {
@@ -107,7 +118,7 @@ export function PlayerMenus({
             else if (step?.sourceIndex !== null && step?.sourceIndex !== undefined) onSource(step.sourceIndex);
             else onQuality(null);
         } else if (kind === 'audio') {
-            const row = audioRows(tracks.audio)[index];
+            const row = effectiveAudioRows(tracks, sources)[index];
             if (row) onAudio(row.id);
         } else if (kind === 'speed') {
             const step = RATE_STEPS[index];

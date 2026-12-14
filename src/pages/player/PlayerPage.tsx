@@ -26,7 +26,6 @@ import { Pill } from '../../ui/Pill';
 import { Captions } from './Captions';
 import { PlayerMenus, type PlayerMenuKind } from './PlayerMenus';
 import { SeekBar } from './SeekBar';
-import { VolumeControl } from './VolumeControl';
 import { usePlayerSession, type PlayerSessionActions, type PlayerView } from './usePlayerSession';
 
 /**
@@ -504,20 +503,6 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
                                 {formatTime(view.positionMs)} / {formatTime(view.durationMs)}
                             </Text>
                             <View style={styles.menus}>
-                                {mouse ? (
-                                    <VolumeControl
-                                        volume={view.volume}
-                                        muted={view.muted}
-                                        onVolume={(volume) => {
-                                            actions.setVolume(volume);
-                                            wake();
-                                        }}
-                                        onToggleMute={() => {
-                                            actions.toggleMute();
-                                            wake();
-                                        }}
-                                    />
-                                ) : null}
                                 {hasPrev ? (
                                     <RoundButton
                                         glyph="previous"
@@ -607,6 +592,7 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
                 onClose={() => setMenu(null)}
                 subtitles={view.subtitles}
                 tracks={view.tracks}
+                sources={view.sources}
                 steps={steps}
                 rank={view.rank}
                 rate={view.rate}

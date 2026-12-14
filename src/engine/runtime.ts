@@ -422,7 +422,10 @@ async function resolveWithCore(
 
     const unique = new Map<string, StreamSource>();
     for (const source of allSources) {
-        const identity = dedupeKey(source.url);
+        // Same URL with different advertised audio (CastleTV shared masters)
+        // must survive as distinct candidates, or English gets credited to
+        // whichever track came first.
+        const identity = `${dedupeKey(source.url)}|${[...source.audio].sort().join(',')}`;
         const existing = unique.get(identity);
         if (!existing || scoreSource(source) > scoreSource(existing)) {
             unique.set(identity, source);

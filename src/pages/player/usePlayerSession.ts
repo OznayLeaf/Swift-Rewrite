@@ -19,7 +19,7 @@ import {
     startPosition,
     tickIsStale,
 } from '../../player/playback';
-import { NO_CODECS, chooseAudio, nextAudioRank, preferredAudioOrder, rankForPlayer } from '../../player/ranking';
+import { NO_CODECS, chooseAudio, nextAudioRank, preferredAudioOrder, rankForPlayer, sourceAudioRows } from '../../player/ranking';
 import { codeForName, normalize } from '../../settings/languages';
 import { cueAt, parseVtt, type Cue } from '../../player/webvtt';
 
@@ -393,7 +393,16 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
                     }
                 }
                 const pick = chooseAudio(tracks.audio, preferred);
-                if (!pick) return;
+                if (!pick) {
+                    // Single-audio master: the selectable rows come from the
+                    // ranked sources (sourceAudioRows), so adopt the first
+                    // preferred language's source row as the current audio.
+                    const row = sourceAudioRows(rankedRef.current).find((entry) =>
+                        preferred.includes(entry.language),
+                    );
+                    if (row) patch({ audioId: row.id });
+                    return;
+                }
                 adapter.selectAudio(pick.id);
                 patch({ audioId: pick.id });
             }),
@@ -488,6 +497,17 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             seekTo(positionRef.current + deltaMs);
         },
         setAudio(id: string) {
+            // CastleTV-style sources encode language in the source list, not
+            // the manifest: a `source:<rank>` row prepares that ranked source
+            // (at the current position) instead of selecting a track.
+            if (id.startsWith('source:')) {
+                const rank = Number(id.slice('source:'.length));
+                if (Number.isInteger(rank) && rankedRef.current[rank]) {
+                    start(rank, clampPosition(positionRef.current, durationRef.current));
+                    patch({ audioId: id });
+                    return;
+                }
+            }
             adapter?.selectAudio(id);
             patch({ audioId: id });
         },

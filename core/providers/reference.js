@@ -91,8 +91,15 @@ export function makeReferenceProvider(adapter) {
             const seenSubtitles = new Set();
 
             for (const stream of streams) {
-                if (seen.has(stream.url)) continue;
-                seen.add(stream.url);
+                // Key by URL *and* advertised audio: CastleTV returns one shared
+                // master for every language track, and deduping on URL alone
+                // collapsed English/Tamil/... into whichever track came first
+                // (usually Hindi).
+                const identity = `${stream.url}|${stream.quality ?? ''}|${(stream.audioTracks ?? [])
+                    .map((track) => String(track.language ?? ''))
+                    .join(',')}`;
+                if (seen.has(identity)) continue;
+                seen.add(identity);
                 const headers = sanitizeHeaders(stream.headers);
                 // Recorded, not proxied: the player sends them itself (§16.5).
                 const url = this.createProxyUrl(stream.url, headers);

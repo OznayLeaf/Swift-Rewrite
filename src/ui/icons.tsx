@@ -34,8 +34,10 @@ export const GLYPHS = {
     // Player transport (17.11): two bars, one bar for pause, an open ring with a
     // head pointing into the gap for each skip, and the triangle-plus-bar Next.
     pause: 'M9 5 V19 M15 5 V19',
-    skipBack: 'M12 4 a8 8 0 1 1 -8 8 M12 4 V1 M9 2.5 L12 0.5 M12 0.5 L15 2.5',
-    skipForward: 'M12 4 a8 8 0 1 0 8 8 M12 4 V1 M9 2.5 L12 0.5 M12 0.5 L15 2.5',
+    // Circular-arrow glyphs fully inside the 24x24 box (Lucide rotate-ccw/cw shapes):
+    // the old paths drew the arrowhead at y<1, outside the viewBox.
+    skipBack: 'M3 12 a9 9 0 1 0 9 -9 a9.75 9.75 0 0 0 -6.74 2.74 L3 8 M3 3 v5 h5',
+    skipForward: 'M21 12 a9 9 0 1 1 -9 -9 a9.75 9.75 0 0 1 6.74 2.74 L21 8 M21 3 v5 h-5',
     next: 'M6 5 L15 12 L6 19 Z M18 5 V19 Z',
     previous: 'M18 5 L9 12 L18 19 Z M6 5 V19 Z',
     // Lock (17.11, F42): a closed shackle over a body; the open one lifts
@@ -55,8 +57,9 @@ export const GLYPHS = {
     // The Audio, Subtitles and Quality menus as glyphs on a compact row (17.11).
     audio: 'M3 12 h2 M8 8 v8 M12 5.5 v13 M16 9 v6 M20 10.5 v3',
     subtitles: 'M4 5 H20 V17 H12 L8 21 V17 H4 Z M8 10 H16 M8 13 H13',
-    quality:
-        'M4 8 H20 M4 8 a1.6 1.6 0 1 0 0 0.1 M12 16 H20 M12 16 a1.6 1.6 0 1 0 0 0.1 M8 12 H20 M8 12 a1.6 1.6 0 1 0 0 0.1',
+    // Three slider rows with vertical knobs: clean straight lines and ticks,
+    // replacing the old degenerate near-zero arcs that rendered as blobs.
+    quality: 'M3 7 H21 M3 12 H21 M3 17 H21 M8 4.5 V9.5 M15.5 9.5 V14.5 M6 14.5 V19.5',
 } as const;
 
 export type IconName = keyof typeof GLYPHS;

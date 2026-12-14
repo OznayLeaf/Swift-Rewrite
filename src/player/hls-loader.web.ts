@@ -21,6 +21,8 @@ export type HlsEngineName = HlsEngine;
 export interface HlsHandlers {
     onReady?: () => void;
     onFatal?: (reason: string) => void;
+    /** Audio tracks changed (hls.js AUDIO_TRACKS_UPDATED); re-read the menu. */
+    onAudioTracks?: () => void;
 }
 
 export interface HlsAudioTrack {
@@ -66,7 +68,7 @@ interface HlsInstance {
 interface HlsConstructor {
     new (config?: Record<string, unknown>): HlsInstance;
     isSupported(): boolean;
-    Events: { ERROR: string; MANIFEST_PARSED: string };
+    Events: { ERROR: string; MANIFEST_PARSED: string; AUDIO_TRACKS_UPDATED: string };
 }
 
 /** What this browser can do, decided once per page. */
@@ -135,6 +137,7 @@ export async function attachHls(
     let mediaRecovered = false;
     let settled = false;
 
+    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => handlers.onAudioTracks?.());
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
         void video.play().catch(() => {
             // Autoplay may be refused; the caller's play() attempt handles that.

@@ -218,6 +218,10 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
                     if (current !== generation) return;
                     reportTracks();
                 },
+                onAudioTracks: () => {
+                    if (current !== generation) return;
+                    reportTracks();
+                },
                 onFatal: (reason) => {
                     if (current === generation) emitter.emit('error', reason);
                 },
