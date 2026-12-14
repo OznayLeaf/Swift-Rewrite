@@ -45,7 +45,9 @@ const TITLES: Record<PlayerMenuKind, string> = {
 function effectiveAudioRows(tracks: PlayerTracks, sources?: readonly StreamSource[]) {
     const manifest = audioRows(tracks.audio);
     if (manifest.length > 0) return manifest;
-    return sources ? sourceAudioRows(sources) : manifest;
+    const rows = sources ? sourceAudioRows(sources) : [];
+    // Nothing declares an audio language: say so rather than invent one (P3).
+    return rows.length > 0 ? rows : [{ id: 'unknown', label: 'Unknown', language: '' }];
 }
 
 function buildOptions(
@@ -119,7 +121,8 @@ export function PlayerMenus({
             else onQuality(null);
         } else if (kind === 'audio') {
             const row = effectiveAudioRows(tracks, sources)[index];
-            if (row) onAudio(row.id);
+            // `Unknown` names no track: picking it must not send an empty id.
+            if (row && row.id !== 'unknown') onAudio(row.id);
         } else if (kind === 'speed') {
             const step = RATE_STEPS[index];
             if (step !== undefined) onRate(step);

@@ -41,13 +41,18 @@ export type ByteFetch = (url: string, request?: ByteRequest) => Promise<ByteResp
 
 /** Bytes of a progressive file to ask for, and the largest body accepted. */
 export const VALIDATE_PROGRESSIVE_BYTES = 262144;
-/** Enough for a `#EXTM3U` header, a segment list and a tag line. */
-export const VALIDATE_PLAYLIST_BYTES = 65536;
 export const VALIDATE_SEGMENT_BYTES = 4096;
 
 export interface PlaylistVariant {
     height: number;
     bandwidth: number;
+    uri: string;
+}
+
+export interface HlsAudioRendition {
+    language: string;
+    name: string;
+    /** Empty for in-band audio; one URI is one audio file. */
     uri: string;
 }
 
@@ -60,6 +65,8 @@ export interface PlaylistInfo {
     /** True when every segment is an image: CastleTV's non-english titles do this. */
     imagesOnly: boolean;
     encrypted: boolean;
+    /** `#EXT-X-MEDIA` audio entries, in manifest order. */
+    audioRenditions: HlsAudioRendition[];
 }
 
 const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|bmp)(\?|#|$)/i;
@@ -70,13 +77,15 @@ export function isImageUri(uri: string): boolean {
 }
 
 /**
- * The HLS subset a validator needs: variants, segment URIs and key URIs.
- * Deliberately not a full parser — MEDIA/IFRAME/`#EXT-X-MAP` are ignored.
+ * The HLS subset a validator needs: variants, segment URIs, key URIs and the
+ * audio entries. Deliberately not a full parser — IFRAME and `#EXT-X-MAP` are
+ * ignored; the first segment is fetched as-is.
  */
 export function parsePlaylist(text: string): PlaylistInfo {
     const variants: PlaylistVariant[] = [];
     const segments: string[] = [];
     const keys: string[] = [];
+    const audioRenditions: HlsAudioRendition[] = [];
     let pendingVariant: { height: number; bandwidth: number } | null = null;
 
     for (const rawLine of text.split(/\r?\n/)) {
@@ -93,6 +102,17 @@ export function parsePlaylist(text: string): PlaylistInfo {
         if (line.startsWith('#EXT-X-KEY')) {
             const uri = /URI="([^"]+)"/.exec(line)?.[1];
             if (uri) keys.push(uri);
+            continue;
+        }
+
+        if (line.startsWith('#EXT-X-MEDIA')) {
+            if (/TYPE=AUDIO/i.test(line)) {
+                audioRenditions.push({
+                    language: /LANGUAGE="([^"]+)"/i.exec(line)?.[1] ?? '',
+                    name: /NAME="([^"]+)"/i.exec(line)?.[1] ?? '',
+                    uri: /URI="([^"]+)"/i.exec(line)?.[1] ?? '',
+                });
+            }
             continue;
         }
 
@@ -113,7 +133,36 @@ export function parsePlaylist(text: string): PlaylistInfo {
         keys,
         imagesOnly: segments.length > 0 && segments.every(isImageUri),
         encrypted: keys.length > 0,
+        audioRenditions,
     };
+}
+
+/**
+ * The audio languages a playlist can support. One URI is one audio file, so
+ * two labels on one URI are not two languages: they are a conflict and become
+ * Unknown. In-band audio (no URI) is one file too, so it gets the same rule.
+ */
+export function declaredAudioLanguages(info: PlaylistInfo): {
+    languages: string[];
+    declared: boolean;
+    ambiguous: boolean;
+} {
+    const groups = new Map<string, Set<string>>();
+    for (const rendition of info.audioRenditions) {
+        const language = rendition.language.trim();
+        if (!language) continue;
+        const key = rendition.uri.trim() || '__inband__';
+        const languages = groups.get(key) ?? new Set<string>();
+        languages.add(language);
+        groups.set(key, languages);
+    }
+    const languages = new Set<string>();
+    let ambiguous = false;
+    for (const group of groups.values()) {
+        if (group.size === 1) languages.add([...group][0] as string);
+        else ambiguous = true;
+    }
+    return { languages: [...languages], declared: groups.size > 0, ambiguous };
 }
 
 export type SniffKind = 'playlist' | 'html' | 'json' | 'empty' | 'media';
@@ -145,7 +194,7 @@ export interface ValidationStep {
 
 export interface Validation {
     valid: boolean;
-    kind: 'hls' | 'progressive' | 'unknown';
+    kind: 'hls' | 'dash' | 'progressive' | 'unknown';
     /** Variant heights, highest first; empty for a media playlist. */
     heights: number[];
     steps: ValidationStep[];
@@ -155,8 +204,14 @@ export interface Validation {
     rangeSupported: boolean | null;
     /** HLS only: the playlist is AES-128 encrypted, so a key fetch happens too. */
     encrypted: boolean;
-    /** HLS only: image playlist (no video). */
+    /** HLS/DASH only: image playlist (no video). */
     imagesOnly: boolean;
+    /** Languages the manifest itself names, one entry per distinct audio file. */
+    audioLanguages: string[];
+    /** True when the manifest has audio entries that name a language. */
+    audioDeclared: boolean;
+    /** True when two language labels point at the same audio file. */
+    audioAmbiguous: boolean;
     /** Set by a caller that decided to try the source anyway (e.g. playback). */
     unverified?: boolean;
 }
@@ -184,6 +239,9 @@ function emptyValidation(kind: Validation['kind'] = 'unknown'): Validation {
         rangeSupported: null,
         encrypted: false,
         imagesOnly: false,
+        audioLanguages: [],
+        audioDeclared: false,
+        audioAmbiguous: false,
     };
 }
 
@@ -191,6 +249,94 @@ function emptyValidation(kind: Validation['kind'] = 'unknown'): Validation {
 function looksLikeHls(source: StreamLike): boolean {
     if (source.type === 'hls') return true;
     return /\.m3u8(\?|#|$)/i.test(source.url);
+}
+
+/** A DASH source is a manifest, not a progressive file: parsing it is the check. */
+function looksLikeDash(source: StreamLike): boolean {
+    if (source.type === 'dash') return true;
+    return /\.mpd(\?|#|$)/i.test(source.url);
+}
+
+function attribute(tag: string, name: string): string {
+    return new RegExp(`\\b${name}="([^"]*)"`, 'i').exec(tag)?.[1] ?? '';
+}
+
+function dashHeights(text: string): number[] {
+    const heights = new Set<number>();
+    for (const match of text.matchAll(/<Representation\b[^>]*>/gi)) {
+        const height = Number(attribute(match[0], 'height'));
+        if (Number.isFinite(height) && height > 0) heights.add(height);
+    }
+    // Some packagers put the cap on the AdaptationSet, not each Representation.
+    for (const match of text.matchAll(/<AdaptationSet\b[^>]*>/gi)) {
+        const height = Number(attribute(match[0], 'maxHeight') || attribute(match[0], 'height'));
+        if (Number.isFinite(height) && height > 0) heights.add(height);
+    }
+    return [...heights].sort((a, b) => b - a);
+}
+
+function dashAudio(text: string): { languages: string[]; declared: boolean } {
+    const languages = new Set<string>();
+    let declared = false;
+    for (const match of text.matchAll(/<AdaptationSet\b[^>]*>/gi)) {
+        const tag = match[0];
+        const type = attribute(tag, 'contentType').toLowerCase();
+        const mime = attribute(tag, 'mimeType').toLowerCase();
+        if (type !== 'audio' && !mime.startsWith('audio/')) continue;
+        const language = attribute(tag, 'lang').trim();
+        if (!language) continue;
+        declared = true;
+        languages.add(language);
+    }
+    return { languages: [...languages], declared };
+}
+
+/**
+ * Reads an MPD without pretending to be a DASH player: it proves the bytes are
+ * a manifest with representations, and reports the heights and audio languages
+ * it declares. A segment fetch would need a full segment-template resolver.
+ */
+async function validateDash(
+    source: StreamLike,
+    fetchBytes: ByteFetch,
+    context: { timeoutMs: number; steps: ValidationStep[] },
+): Promise<Validation> {
+    const master = await fetchBytes(source.url, {
+        headers: source.headers ?? {},
+        timeoutMs: context.timeoutMs,
+    });
+    context.steps.push({
+        step: 'master',
+        status: master.status,
+        contentType: master.contentType,
+        bytes: master.bytes.length,
+        url: hostPath(source.url),
+    });
+    if (master.error) return { ...emptyValidation('dash'), steps: context.steps, reason: master.error };
+    if (master.status < 200 || master.status >= 300) {
+        return { ...emptyValidation('dash'), steps: context.steps, reason: `master HTTP ${master.status}` };
+    }
+    const text = new TextDecoder('utf-8').decode(master.bytes);
+    if (!/<MPD[\s>]/i.test(text)) {
+        return {
+            ...emptyValidation('dash'),
+            steps: context.steps,
+            reason: sniffKind(master.bytes) === 'html' ? 'master is an HTML page' : 'master is not an MPD',
+        };
+    }
+    if (!/<Representation[\s>]/i.test(text)) {
+        return { ...emptyValidation('dash'), steps: context.steps, reason: 'MPD without representations' };
+    }
+    const heights = dashHeights(text);
+    const audio = dashAudio(text);
+    return {
+        ...emptyValidation('dash'),
+        valid: true,
+        heights,
+        steps: context.steps,
+        audioLanguages: audio.languages,
+        audioDeclared: audio.declared,
+    };
 }
 
 /**
@@ -211,6 +357,10 @@ export async function validateSource(
 
     if (!/^https?:\/\//i.test(source.url)) {
         return { ...emptyValidation('unknown'), reason: 'not an http(s) URL' };
+    }
+
+    if (looksLikeDash(source)) {
+        return validateDash(source, fetchBytes, { timeoutMs, steps });
     }
 
     if (!looksLikeHls(source)) {
@@ -317,6 +467,7 @@ async function validateHls(
         .map((variant) => variant.height)
         .filter((height) => height > 0)
         .sort((a, b) => b - a);
+    const audio = declaredAudioLanguages(parsed.audioRenditions.length > 0 ? parsed : playlist);
 
     if (playlist.segments.length === 0) {
         return { ...emptyValidation('hls'), heights, steps, reason: 'playlist without segments' };
@@ -354,6 +505,9 @@ async function validateHls(
         steps,
         encrypted: playlist.encrypted || parsed.encrypted,
         imagesOnly: false,
+        audioLanguages: audio.languages,
+        audioDeclared: audio.declared,
+        audioAmbiguous: audio.ambiguous,
     };
 }
 
@@ -412,7 +566,8 @@ export interface WebVerdict {
 export function webPlayability(source: StreamLike, caps: BrowserCaps): WebVerdict {
     const type = source.type === 'http' ? extensionType(source.url) : source.type;
     if (type === 'hls') {
-        if (caps.hls === 'none') return { playable: false, reason: 'HLS needs hls.js, which this browser cannot run' };
+        if (caps.hls === 'none')
+            return { playable: false, reason: 'HLS needs a JavaScript loader this browser cannot run' };
         return { playable: true, reason: null };
     }
     if (type === 'dash') return { playable: false, reason: 'DASH needs a dash.js module this build does not ship' };

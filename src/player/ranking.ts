@@ -67,11 +67,16 @@ export function nextAudioRank(
     return -1;
 }
 
-/** The height a source advertises: from `quality`, else its tallest rendition. */
+/**
+ * The height to rank by: a manifest's own variant list when the pre-flight read
+ * one, otherwise the label. The label is still used for sources nobody could
+ * check, but a checked source never borrows a claim (P4).
+ */
 export function qualityScore(source: StreamSource): number {
+    const tallest = source.heights.reduce((best, height) => Math.max(best, height), 0);
+    if (source.qualityVerified === true && tallest > 0) return tallest;
     const claimed = Number(/(\d{3,4})/.exec(source.quality ?? '')?.[1] ?? 0);
     if (claimed > 0) return claimed;
-    const tallest = source.heights.reduce((tallest, height) => Math.max(tallest, height), 0);
     // An unlabeled HLS master still outranks nothing: 0.5 keeps it just above 0
     // without pretending it declares a height (17.3).
     return tallest > 0 ? tallest : 0.5;
@@ -141,6 +146,9 @@ function tuple(source: StreamSource, preferred: readonly string[], caps: CodecCa
         decodable(source.codec, caps.video) ? 1 : 0,
         audioPlayable(source, caps) ? 1 : 0,
         audioPreferenceScore(source, preferred),
+        // A checked source beats an unchecked one at any height: a verified
+        // 720p is worth more than a 2160p claim nobody could confirm (P6).
+        source.qualityVerified ? 1 : 0,
         ...(options.adaptiveFirst ? [isAdaptive(source) ? 1 : 0] : []),
         quality,
         HEVC_OR_AV1.has(source.codec.toLowerCase()) ? 0 : 1,

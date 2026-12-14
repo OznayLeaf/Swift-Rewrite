@@ -51,6 +51,32 @@ thumb1.jpg
 thumb2.jpg
 `;
 
+const AUDIO_MASTER = `#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="eng",NAME="English",URI="audio/en.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="ita",NAME="Italian",URI="audio/it.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,AUDIO="aud"
+hd/index.m3u8
+`;
+
+const AMBIGUOUS_AUDIO_MASTER = `#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="eng",NAME="English",URI="audio/shared.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="ita",NAME="Italian",URI="audio/shared.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,AUDIO="aud"
+hd/index.m3u8
+`;
+
+const DASH = `<?xml version="1.0"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" mediaPresentationDuration="PT10S">
+  <Period>
+    <AdaptationSet contentType="video" mimeType="video/mp4">
+      <Representation id="v1" width="1920" height="1080" bandwidth="5000000" />
+    </AdaptationSet>
+    <AdaptationSet contentType="audio" mimeType="audio/mp4" lang="en">
+      <Representation id="a1" bandwidth="128000" />
+    </AdaptationSet>
+  </Period>
+</MPD>`;
+
 const host = 'https://cdn.example.test';
 
 describe('parsePlaylist', () => {
@@ -86,6 +112,14 @@ seg1.ts
     it('treats CRLF playlists the same as LF ones', () => {
         expect(parsePlaylist(MASTER.replace(/\n/g, '\r\n')).variants).toHaveLength(3);
     });
+
+    it('reads the audio files and languages a master declares', () => {
+        const parsed = parsePlaylist(AUDIO_MASTER);
+        expect(parsed.audioRenditions).toEqual([
+            { language: 'eng', name: 'English', uri: 'audio/en.m3u8' },
+            { language: 'ita', name: 'Italian', uri: 'audio/it.m3u8' },
+        ]);
+    });
 });
 
 describe('sniffKind', () => {
@@ -119,6 +153,51 @@ describe('validateSource', () => {
         expect(validation.steps.map((step) => step.step)).toEqual(['master', 'child', 'segment']);
         // 2160p is above the 1080p ceiling the reference engine used.
         expect(validation.steps[1]?.url).toBe('cdn.example.test/high/index.m3u8');
+    });
+
+    it('accepts a DASH manifest and reports its heights and audio language', async () => {
+        const dash: StreamLike = { url: `${host}/movie.mpd`, type: 'dash', quality: '2160p' };
+        const validation = await validateSource(
+            dash,
+            fakeFetch({ [dash.url]: response(DASH, 200, 'application/dash+xml') }),
+        );
+        expect(validation.valid).toBe(true);
+        expect(validation.kind).toBe('dash');
+        expect(validation.heights).toEqual([1080]);
+        expect(validation.audioLanguages).toEqual(['en']);
+        expect(validation.audioDeclared).toBe(true);
+    });
+
+    it('rejects an HTML body served at a .mpd URL', async () => {
+        const dash: StreamLike = { url: `${host}/movie.mpd`, type: 'dash', quality: '1080p' };
+        const validation = await validateSource(
+            dash,
+            fakeFetch({ [dash.url]: response('<html>blocked</html>', 200, 'text/html') }),
+        );
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('master is an HTML page');
+    });
+
+    it('names two audio tracks when their URIs differ, and flags one shared URI', async () => {
+        const master = `${host}/master.m3u8`;
+        const routes = (body: string) => ({
+            [master]: response(body),
+            [`${host}/hd/index.m3u8`]: response(MEDIA),
+            [`${host}/hd/seg0.ts`]: response(new Uint8Array([0x47, 0x40])),
+        });
+        const clear = await validateSource(
+            { url: master, type: 'hls', quality: '1080p' },
+            fakeFetch(routes(AUDIO_MASTER)),
+        );
+        expect(clear.audioLanguages).toEqual(['eng', 'ita']);
+        expect(clear.audioAmbiguous).toBe(false);
+
+        const shared = await validateSource(
+            { url: master, type: 'hls', quality: '1080p' },
+            fakeFetch(routes(AMBIGUOUS_AUDIO_MASTER)),
+        );
+        expect(shared.audioLanguages).toEqual([]);
+        expect(shared.audioAmbiguous).toBe(true);
     });
 
     it('rejects an image-only playlist with a named reason', async () => {
@@ -257,7 +336,7 @@ describe('webPlayability', () => {
             },
         );
         expect(verdict.playable).toBe(false);
-        expect(verdict.reason).toContain('hls.js');
+        expect(verdict.reason).toContain('HLS');
     });
 
     it('classifies by extension when a source arrives as type http', () => {

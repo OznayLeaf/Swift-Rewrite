@@ -19,8 +19,25 @@ describe('qualityFromUrl', () => {
 });
 
 describe('dedupeKey', () => {
-    it('strips query for direct urls', () => {
-        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?token=1')).toBe('cdn.example.com/v/abc.m3u8');
+    it('ignores signing and tracking parameters', () => {
+        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?token=1&utm_source=x')).toBe(
+            'cdn.example.com/v/abc.m3u8',
+        );
+        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?X-Amz-Signature=abc&X-Amz-Expires=60')).toBe(
+            'cdn.example.com/v/abc.m3u8',
+        );
+    });
+
+    it('keeps content selectors, so two audio tracks do not merge', () => {
+        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?audio=eng')).toBe(
+            'cdn.example.com/v/abc.m3u8?audio=eng',
+        );
+        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?audio=eng')).not.toBe(
+            dedupeKey('https://cdn.example.com/v/abc.m3u8?audio=hin'),
+        );
+        expect(dedupeKey('https://cdn.example.com/v/abc.m3u8?b=2&a=1')).toBe(
+            dedupeKey('https://cdn.example.com/v/abc.m3u8?a=1&b=2'),
+        );
     });
 });
 

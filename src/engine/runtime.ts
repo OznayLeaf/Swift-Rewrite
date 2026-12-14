@@ -4,6 +4,7 @@ import { installPolyfills } from './polyfills';
 import { installHttpAdapter as installHttpNative } from '../platform/http';
 import { installHttpAdapter as installHttpWeb } from '../platform/http.web';
 import { ensureCrypto } from '../platform/crypto';
+import { verifySources } from './verify';
 import { enginePlatform, allowedProviderIds, isSuitable, computeWebPlayable } from './capability';
 import { qualityFromUrl, audioHints, dedupeKey, scoreSource, extensionType } from './normalize';
 import type { StreamSource, SubtitleTrack, ResolvedMedia } from '../data/models';
@@ -113,6 +114,12 @@ export interface ResolveTarget {
 
 function cacheKey(target: ResolveTarget): string {
     return `${target.kind}:${target.id}:${target.season ?? 0}:${target.episode ?? 0}`;
+}
+
+/** Same claims in any order: `['en','ta']` and `['ta','en']` are one answer. */
+function sameAudio(left: readonly string[], right: readonly string[]): boolean {
+    if (left.length !== right.length) return false;
+    return [...left].sort().join(',') === [...right].sort().join(',');
 }
 
 function abortError(): Error {
@@ -266,6 +273,9 @@ function normalizeProviderSources(
             headers,
             webPlayable: false,
             provider: provider.id,
+            // Neither is proven until a manifest or a separate file says so.
+            qualityVerified: false,
+            audioVerified: false,
         };
         source.webPlayable = computeWebPlayable(source, headers);
         collected.push(source);
@@ -420,18 +430,31 @@ async function resolveWithCore(
 
     if (signal.aborted) throw abortError();
 
+    // One file, one language claim (P3). A provider that answers the same master
+    // for six languages proves only that it was asked six times: the bytes are
+    // identical, so the claims are dropped and the source says Unknown. Two
+    // genuinely different files keep their own languages.
     const unique = new Map<string, StreamSource>();
     for (const source of allSources) {
-        // Same URL with different advertised audio (CastleTV shared masters)
-        // must survive as distinct candidates, or English gets credited to
-        // whichever track came first.
-        const identity = `${dedupeKey(source.url)}|${[...source.audio].sort().join(',')}`;
+        const identity = dedupeKey(source.url);
         const existing = unique.get(identity);
-        if (!existing || scoreSource(source) > scoreSource(existing)) {
-            unique.set(identity, source);
+        if (!existing) {
+            unique.set(identity, { ...source });
+            continue;
         }
+        if (sameAudio(existing.audio, source.audio)) {
+            if (scoreSource(source) > scoreSource(existing)) unique.set(identity, { ...source });
+            continue;
+        }
+        existing.audio = [];
+        existing.audioVerified = false;
     }
-    const finalSources = [...unique.values()].sort((a, b) => scoreSource(b) - scoreSource(a));
+
+    // A label is not a height (P4) and not a language (P3): check what the
+    // leading streams really serve, then rank the answers.
+    const ordered = [...unique.values()].sort((a, b) => scoreSource(b) - scoreSource(a));
+    const verified = await verifySources(ordered, { platform });
+    const finalSources = verified.sources.sort((a, b) => scoreSource(b) - scoreSource(a));
     const result: ResolvedMedia = {
         sources: finalSources,
         subtitles: allSubtitles,

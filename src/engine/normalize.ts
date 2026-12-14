@@ -101,6 +101,47 @@ export function audioHints(url: string, labels: string[] = []): string[] {
     return [...codes];
 }
 
+/** Query names that identify the request, not the media. */
+const VOLATILE_PARAMS = new Set([
+    'token',
+    'sig',
+    'signature',
+    'expires',
+    'expiry',
+    'exp',
+    'policy',
+    'key-pair-id',
+    'hmac',
+    'auth',
+    'authorization',
+]);
+
+function isVolatileParam(name: string): boolean {
+    const lower = name.toLowerCase();
+    return (
+        VOLATILE_PARAMS.has(lower) ||
+        lower.startsWith('x-amz-') ||
+        lower.startsWith('x-goog-') ||
+        lower.startsWith('x-ms-')
+    );
+}
+
+function isTrackingParam(name: string): boolean {
+    const lower = name.toLowerCase();
+    return (
+        lower.startsWith('utm_') ||
+        ['fbclid', 'gclid', 'dclid', 'msclkid', 'mc_cid', 'mc_eid', 'igshid', 'ref_src', 'ref_url'].includes(
+            lower,
+        )
+    );
+}
+
+/**
+ * Identity for one media file, not one URL string. Signature and tracking
+ * parameters do not change the bytes, but content selectors (`audio`, `id`,
+ * `url`, range) do: stripping every query merged distinct audio tracks. The
+ * remaining parameters are sorted so their order cannot create a duplicate.
+ */
 export function dedupeKey(url: string): string {
     try {
         const parsed = new URL(url);
@@ -115,7 +156,14 @@ export function dedupeKey(url: string): string {
                 }
             }
         }
-        return `${parsed.host}${parsed.pathname}`;
+        const params: [string, string][] = [];
+        for (const [name, value] of parsed.searchParams) {
+            if (isVolatileParam(name) || isTrackingParam(name)) continue;
+            params.push([name, value]);
+        }
+        params.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+        const query = params.length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+        return `${parsed.host}${parsed.pathname}${query}`;
     } catch {
         return url;
     }

@@ -13,6 +13,7 @@ import {
     tickIsStale,
     watchedFraction,
 } from '../src/player/playback';
+import { NO_CODECS } from '../src/player/ranking';
 import {
     audioPreferenceScore,
     audioRows,
@@ -307,5 +308,26 @@ keeps both
 
     it('ignores a block without timing', () => {
         expect(parseVtt('WEBVTT\n\njust text\n')).toEqual([]);
+    });
+});
+
+describe('verified sources outrank labels', () => {
+    it('uses the manifest height, not the claim, once a source is checked', () => {
+        expect(qualityScore(source({ quality: '2160p', heights: [1080], qualityVerified: true }))).toBe(1080);
+        expect(qualityScore(source({ quality: '2160p', heights: [] }))).toBe(2160);
+    });
+
+    it('ranks a checked 720p above an unchecked 2160p claim', () => {
+        const checked = source({ quality: '720p', heights: [720], qualityVerified: true });
+        const claim = source({ quality: '2160p', heights: [2160] });
+        const ranked = rankForPlayer([claim, checked], ['en'], NO_CODECS, { adaptiveFirst: true });
+        expect(ranked[0]?.url).toBe(checked.url);
+    });
+
+    it('keeps a checked taller source ahead of a checked shorter one', () => {
+        const tall = source({ quality: '1080p', heights: [1080], qualityVerified: true });
+        const short = source({ quality: '480p', heights: [480], qualityVerified: true });
+        const ranked = rankForPlayer([short, tall], ['en'], NO_CODECS, { adaptiveFirst: true });
+        expect(ranked[0]?.url).toBe(tall.url);
     });
 });

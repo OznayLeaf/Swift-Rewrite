@@ -149,6 +149,17 @@ export interface StreamSource {
     headers: Record<string, string>;
     webPlayable: boolean;
     provider: string;
+    /**
+     * True when the height came from a manifest the app read, not a label.
+     * `heights` is then the verified track list (P4, P5).
+     */
+    qualityVerified?: boolean;
+    /**
+     * True when the advertised `audio` list is backed by evidence: separate
+     * files, or a manifest that declares its audio groups. A shared master with
+     * several provider labels is not evidence (P3).
+     */
+    audioVerified?: boolean;
 }
 
 export interface SubtitleTrack {
