@@ -69,6 +69,13 @@ export interface PlayerAdapter {
     setResize(mode: ResizeMode): void;
     /** `Track.id` from `PlayerTracks.audio`. */
     selectAudio(id: string): void;
+    /**
+     * The viewer's audio-language preference order (ISO codes). Web uses it
+     * to keep only the preferred audio PID of muxed multi-audio TS, which
+     * hls.js cannot switch natively (ts-filter.ts); native players select
+     * TS tracks themselves and may omit this.
+     */
+    setAudioLanguagePreference?(languages: readonly string[]): void;
     /** A rendition cap in pixels, or null for Auto (17.11). */
     selectQuality(cap: number | null): void;
     destroy(): void;

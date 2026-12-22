@@ -51,10 +51,30 @@ export function isSuitable(source: StreamSource, platform: EnginePlatform): bool
     return true;
 }
 
+/** Loopback / RFC1918 hostnames: local dev proxies (tablet on the LAN). */
+function isLocalOrPrivateHost(url: string): boolean {
+    let host: string;
+    try {
+        host = new URL(url).hostname.toLowerCase();
+    } catch {
+        return false;
+    }
+    if (host === 'localhost' || host === '::1' || host.endsWith('.local')) return true;
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (!ipv4) return false;
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
 export function computeWebPlayable(source: StreamSource, headers: Record<string, string>): boolean {
     const type = source.type === 'http' ? normalizeExtensionType(source.url) : source.type;
     if (type !== 'hls' && type !== 'mp4') return false;
-    if (!/^https:\/\//i.test(source.url)) return false;
+    // https everywhere, plus http to loopback/private hosts: a local dev
+    // server's own streams are http by necessity locally. A deployed
+    // https page still cannot fetch http media (mixed content), so
+    // production sources are https regardless.
+    if (!/^https:\/\//i.test(source.url) && !isLocalOrPrivateHost(source.url)) return false;
     const lowered = Object.keys(headers).map((name) => name.toLowerCase());
     if (lowered.includes('referer') || lowered.includes('origin') || lowered.includes('cookie')) return false;
     return true;

@@ -120,7 +120,9 @@ window.__run = async (config: RunConfig) => {
         say(`resolving ${mediaId(media)} in the browser`);
         let providers: Awaited<ReturnType<typeof resolveSources>> = [];
         try {
-            providers = await resolveSources(media, { timeoutMs: 7000 });
+            // 16 s, not 7: resolution races upstream servers and
+            // legitimately takes up to ~12 s (measured 2026-12-17).
+            providers = await resolveSources(media, { timeoutMs: 16000 });
         } catch (error) {
             results.push({
                 group: 'resolve',
@@ -130,11 +132,20 @@ window.__run = async (config: RunConfig) => {
             continue;
         }
         for (const provider of providers.filter((entry) => entry.id.startsWith('ref-'))) {
-            const sources: StreamLike[] = provider.sources.map((source) => ({
-                url: source.url,
-                type: source.type,
-                quality: source.quality,
-            }));
+            // Rank by claimed height first, as the app runtime does
+            // (scoreSource): adapters emit servers in their own order, and
+            // the first-frame attempts should start from the best claim.
+            const sources: StreamLike[] = provider.sources
+                .map((source) => ({
+                    url: source.url,
+                    type: source.type,
+                    quality: source.quality,
+                }))
+                .sort((a, b) => {
+                    const ha = Number(/(\d{3,4})/.exec(a.quality ?? '')?.[1] ?? 0);
+                    const hb = Number(/(\d{3,4})/.exec(b.quality ?? '')?.[1] ?? 0);
+                    return hb - ha;
+                });
             const validation = [];
             for (const source of sources.slice(0, 6)) {
                 validation.push(await validateSource(source, fetchBytes, { timeoutMs: 8000 }));

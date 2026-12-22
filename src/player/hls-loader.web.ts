@@ -15,6 +15,7 @@
  */
 
 import { decideHlsEngine, type HlsEngine } from './hls-support';
+import { TsAudioFilter } from './ts-filter';
 
 export type HlsEngineName = HlsEngine;
 
@@ -23,6 +24,12 @@ export interface HlsHandlers {
     onFatal?: (reason: string) => void;
     /** Audio tracks changed (hls.js AUDIO_TRACKS_UPDATED); re-read the menu. */
     onAudioTracks?: () => void;
+    /**
+     * Preferred audio languages for muxed multi-audio TS (ts-filter.ts):
+     * hls.js cannot switch TS audio PIDs, so the fragment loader keeps
+     * only the preferred audio PID. Defaults to English.
+     */
+    preferredAudioLangs?: readonly string[];
 }
 
 export interface HlsAudioTrack {
@@ -63,12 +70,162 @@ interface HlsInstance {
     audioTracks?: { id?: number; name?: string; lang?: string }[];
     audioTrack?: number;
     autoLevelCapping?: number;
+    currentLevel?: number;
+    nextLevel?: number;
+}
+
+interface LoaderResponseLike {
+    data: ArrayBuffer | string;
+    [key: string]: unknown;
+}
+
+interface LoaderContextLike {
+    type?: string;
+    url?: string;
+    [key: string]: unknown;
+}
+
+interface LoaderCallbacksLike {
+    onSuccess?: (response: LoaderResponseLike, stats: unknown, context: LoaderContextLike, details?: unknown) => void;
+    onError?: (error: unknown, context: LoaderContextLike, details?: unknown, networkDetails?: unknown) => void;
+    onTimeout?: (stats: unknown, context: LoaderContextLike, details?: unknown) => void;
+    [key: string]: unknown;
+}
+
+interface LoaderLike {
+    load(context: LoaderContextLike, config: Record<string, unknown>, callbacks: LoaderCallbacksLike): unknown;
+    /** hls.js' FragmentLoader reads/writes `loader.stats.retry` (hls.mjs). */
+    stats?: Record<string, unknown> | undefined;
+    abort?(): void;
+    destroy?(): void;
 }
 
 interface HlsConstructor {
     new (config?: Record<string, unknown>): HlsInstance;
     isSupported(): boolean;
     Events: { ERROR: string; MANIFEST_PARSED: string; AUDIO_TRACKS_UPDATED: string };
+    DefaultConfig?: { loader?: new (config: Record<string, unknown>) => LoaderLike };
+}
+
+/**
+ * Placeholder segments: the planetary CDN interleaves 72-byte WEBP
+ * images among TS segments (measured 2026-12-21). Fed to the demuxer
+ * they read as fragment errors, and hls.js answers fragment errors by
+ * retrying then down-switching levels — a manual 1080p pick decayed to
+ * 720p within seconds. A few TS null packets (PID 0x1FFF, adaptation
+ * field only) demux to nothing without erroring, so the stream
+ * controller simply moves on to the next, real segment.
+ */
+const TS_NULL_SEGMENT: Uint8Array = (() => {
+    const packets = 3;
+    const bytes = new Uint8Array(packets * 188);
+    for (let p = 0; p < packets; p += 1) {
+        const at = p * 188;
+        bytes[at] = 0x47;
+        bytes[at + 1] = 0x1f;
+        bytes[at + 2] = 0xff;
+        bytes[at + 3] = 0x30 | (p & 0x0f);
+        bytes[at + 4] = 183;
+        bytes.fill(0xff, at + 5, at + 188);
+    }
+    return bytes;
+})();
+
+function isPlaceholderSegment(bytes: Uint8Array): boolean {
+    if (bytes.length === 0 || bytes.length > 4096) return false;
+    const tag = (at: number, text: string) =>
+        at + text.length <= bytes.length && text.split('').every((ch, i) => bytes[at + i] === ch.charCodeAt(0));
+    return (
+        (tag(0, 'RIFF') && tag(8, 'WEBP')) ||
+        (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
+        (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    );
+}
+
+/**
+ * A fragment loader that runs segment bytes through the TS audio filter
+ * (ts-filter.ts) before hls.js demuxes them. Wraps hls.js' own default
+ * loader; when it is not reachable on the module, returns null and the
+ * caller plays unfiltered (the previous behaviour).
+ */
+function makeFilteringLoaderClass(
+    HlsCtor: HlsConstructor,
+    filter: TsAudioFilter,
+): (new (config: Record<string, unknown>) => LoaderLike) | null {
+    const Inner = HlsCtor.DefaultConfig?.loader;
+    if (!Inner) return null;
+    const LoaderClass: new (config: Record<string, unknown>) => LoaderLike = Inner;
+    return class FilteringLoader implements LoaderLike {
+        private readonly inner: LoaderLike;
+        constructor(config: Record<string, unknown>) {
+            this.inner = new LoaderClass(config);
+        }
+        /** FragmentLoader assigns `loader.stats.retry` — delegate to the inner loader's stats object. */
+        get stats(): Record<string, unknown> | undefined {
+            return this.inner.stats;
+        }
+        set stats(value: Record<string, unknown> | undefined) {
+            this.inner.stats = value;
+        }
+        load(context: LoaderContextLike, config: Record<string, unknown>, callbacks: LoaderCallbacksLike): unknown {
+            const wrapped: LoaderCallbacksLike = {
+                ...callbacks,
+                onSuccess: (response, stats, ctx, details) => {
+                    try {
+                        const type = ctx?.type;
+                        if (
+                            (type === 'media-fragment' || type === 'audioTrack') &&
+                            response?.data instanceof ArrayBuffer
+                        ) {
+                            const input = new Uint8Array(response.data);
+                            if (isPlaceholderSegment(input)) {
+                                try {
+                                    if (
+                                        typeof localStorage !== 'undefined' &&
+                                        localStorage.getItem('swift-ts-debug') === '1'
+                                    ) {
+                                        console.log('[ts-filter] placeholder segment -> TS null pad');
+                                    }
+                                } catch {
+                                    // diagnostics only
+                                }
+                                response = {
+                                    ...response,
+                                    data: TS_NULL_SEGMENT.buffer.slice(
+                                        TS_NULL_SEGMENT.byteOffset,
+                                        TS_NULL_SEGMENT.byteOffset + TS_NULL_SEGMENT.byteLength,
+                                    ) as ArrayBuffer,
+                                };
+                                callbacks.onSuccess?.(response, stats, ctx, details);
+                                return;
+                            }
+                            const filtered = filter.filter(input);
+                            if (filtered !== input) {
+                                response = {
+                                    ...response,
+                                    data: filtered.buffer.slice(
+                                        filtered.byteOffset,
+                                        filtered.byteOffset + filtered.byteLength,
+                                    ) as ArrayBuffer,
+                                };
+                            }
+                        }
+                    } catch {
+                        // The filter must never break playback: on any doubt
+                        // the original bytes go to the demuxer untouched.
+                    }
+                    callbacks.onSuccess?.(response, stats, ctx, details);
+                },
+            };
+            return this.inner.load(context, config, wrapped);
+        }
+        abort(): void {
+            this.inner.abort?.();
+        }
+        destroy(): void {
+            this.inner.destroy?.();
+        }
+    };
 }
 
 /** What this browser can do, decided once per page. */
@@ -132,13 +289,95 @@ export async function attachHls(
     const Hls = await hlsJs();
     if (!Hls) return null;
 
-    const hls = new Hls(LOADER_CONFIG);
+    const audioFilter = new TsAudioFilter(handlers.preferredAudioLangs ?? ['en']);
+    const FilteringLoader = makeFilteringLoaderClass(Hls, audioFilter);
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+            console.log(
+                '[ts-filter] attachHls preferred=',
+                handlers.preferredAudioLangs,
+                'loader=',
+                FilteringLoader ? 'filtering' : 'DEFAULT (no DefaultConfig.loader)',
+            );
+        }
+    } catch {
+        // stay silent
+    }
+    const hls = new Hls(FilteringLoader ? { ...LOADER_CONFIG, loader: FilteringLoader } : LOADER_CONFIG);
     let networkRecovered = false;
     let mediaRecovered = false;
     let settled = false;
 
+    // A cap requested before the manifest parses (the common case: the
+    // adapter applies its stored cap the moment attachHls returns, when
+    // hls.levels is still empty) is remembered and applied on parsed —
+    // applying it immediately used to compute best=-1 and silently drop
+    // the user's pick (measured 2026-12-21).
+    let desiredCap: number | null = null;
+    const applyLevelCap = () => {
+        const cap = desiredCap;
+        if (cap === null) {
+            hls.autoLevelCapping = -1;
+            return;
+        }
+        // Highest rendition that fits the cap, independent of the order
+        // hls.js lists levels in (planetary manifests descend 2160→360;
+        // last-match-wins picked the 360p index there).
+        let best = -1;
+        let bestHeight = 0;
+        (hls.levels ?? []).forEach((level, index) => {
+            const height = level.height ?? 0;
+            if (height > bestHeight && height <= cap) {
+                best = index;
+                bestHeight = height;
+            }
+        });
+        hls.autoLevelCapping = best;
+        try {
+            if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+                console.log(
+                    '[level-cap] cap=',
+                    cap,
+                    'levels=',
+                    (hls.levels ?? []).map((level) => level.height ?? 0).join(','),
+                    'best=',
+                    best,
+                    'bestHeight=',
+                    bestHeight,
+                );
+            }
+        } catch {
+            // diagnostics only
+        }
+        if (best >= 0) {
+            // Force the rendition, not just the ceiling: a cap alone lets
+            // the ABR estimator sit on 720p indefinitely through the
+            // tunnel even after the user picked the 1080p source. Both
+            // setters put the level controller in manual mode (immediate
+            // flush + next-fragment switch); setting only one at manifest
+            // time was observed to lose to the already-scheduled auto load.
+            try {
+                hls.currentLevel = best;
+                hls.nextLevel = best;
+            } catch {
+                // Manual level is a hint; the cap above still applies.
+            }
+            try {
+                if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+                    const manual = (
+                        hls as unknown as { levelController?: { manualLevel?: number } }
+                    ).levelController?.manualLevel;
+                    console.log('[level-cap] manual after set=', manual);
+                }
+            } catch {
+                // diagnostics only
+            }
+        }
+    };
+
     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => handlers.onAudioTracks?.());
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        applyLevelCap();
         void video.play().catch(() => {
             // Autoplay may be refused; the caller's play() attempt handles that.
         });
@@ -176,17 +415,10 @@ export async function attachHls(
         },
         // Auto is `-1`; a cap is the highest rendition that fits under it, and
         // capping in Auto would hide the renditions the menu offers (17.11).
+        // The cap is remembered for MANIFEST_PARSED (see applyLevelCap).
         setLevelCap(cap: number | null) {
-            if (cap === null) {
-                hls.autoLevelCapping = -1;
-                return;
-            }
-            let best = -1;
-            (hls.levels ?? []).forEach((level, index) => {
-                const height = level.height ?? 0;
-                if (height > 0 && height <= cap) best = index;
-            });
-            hls.autoLevelCapping = best;
+            desiredCap = cap;
+            applyLevelCap();
         },
         get audioTracks() {
             return (hls.audioTracks ?? []).map((track, index) => ({

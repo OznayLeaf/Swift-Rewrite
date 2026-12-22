@@ -2,13 +2,65 @@
 
 Running log. Decisions are numbered `D<n> | decision | why`; findings record what
 was **measured**, never what was assumed. Sections are appended per phase.
+Decision numbers are historical per era and are **not globally unique** (the
+Phase 8 list in §17 and the §20 expansion reuse numbers from §§2, 9–11); they
+are kept as printed because code and reports already cite them — the section
+context disambiguates.
 
-Status: **Phases 0-4 built and measured** (§4, §7, §9, §10, §11), **Phase 5 Discover**
-(§12) and **Phase 6 Settings** (§13) built and measured, **Phase 7 engine runtime**
-landed (D32). **Phase 8 (player) controls are in** (§17): the shared session,
-both adapters, the controls, the seek bar, the centred menus, captions, lock,
-picture size, speed, Previous, volume, fullscreen and the keyboard. It was run
-on the Pixel_6 emulator; what only the device showed is recorded there.
+**Status, reconciled 2026-12-22** (against the code, `README.md`, `architecture.md`
+§24, `core/providers.allowlist.json` and `docs/release.md`; where an older
+section below disagrees, this block and the later section win):
+
+- Committed HEAD is `f298b86` (2026-12-14). The §20 CinePro expansion
+  (2026-12-16–22) sits **uncommitted** on top of it in the working tree.
+- **Phases 0–7 implemented and measured** (§4 Phase 0 spike, §§7–8 Phase 1,
+  §9 Phase 2 data layer, §10 Phase 3 Home, §11 Phase 4 Detail, §12 Phase 5
+  Discover, §13 Phase 6 Settings, Phase 7 engine runtime at the `D32` heading
+  before §14).
+- **Phase 8 (player, §17) is substantially in but formally still open.** In:
+  shared session, both adapters, controls, seek bar, centred menus, captions,
+  lock, picture size, speed, Previous, volume, fullscreen, keyboard; run on
+  the Pixel_6 emulator and in Chromium (see §17 "Not landed yet" for what
+  only a device showed). Still outstanding against the §24 acceptance list:
+  a real (non-emulator) Android device, Safari on macOS/iOS, the
+  `modules/swift-codecs` probe, Media Session, wake lock, Android system-bar
+  hiding, in-stream text tracks, and early-batch (`onBatch`) start.
+- **Phase 9 (installation and PWA, §19) implemented** in commit `a556080`:
+  `src/install/`, Home `InstallButton`, manifest/icons/`index.html`,
+  hand-written service worker + offline shell. Code/export-verified; the
+  §27.8 real-device matrix (iPhone/iPad, Android browser, Windows
+  Edge/Chrome, published GitHub release with an APK asset) is still pending.
+- §18 is the 2026-12-10 reliability/performance pass. §20 (renumbered from a
+  duplicate "§18") is the post-Phase-9 provider expansion.
+- **Current measured engine state:** bundle = **30 providers** (17 vendored
+  CinePro + 13 `ref-*`), 4 dead adapters recorded separately in the manifest;
+  `npm run core:verify` passes (248 KiB bundle as reported by the verifier).
+  Web gate (`src/player/web-adapters.generated.ts`): `ref-castletv`,
+  `ref-vidrock` only. Android `ok`: `ref-castletv`, `ref-vixsrc`; Android
+  also offers the `partial` set (`src/engine/capability.ts`):
+  `ref-4khdhub`, `ref-dahmermovies`, `ref-onetouchtv`, `ref-streamflix`,
+  `ref-vidlink`, `ref-lookmovie`, `ref-vidgold`, `ref-twoembed`, `ref-videm`,
+  `ref-vidrock`. All 17 vendored CinePro providers still return 0 sources
+  (§4.6, unchanged upstream). Web remains limited to adapters measured
+  playing unseeded in a browser (D24); TwoEmbed/Videm/VixSrc are **not**
+  offered on web any more (see next point).
+- **There is no media proxy or backend.** The `worker/` handler, proxy
+  scripts and `EXPO_PUBLIC_SWIFT_PROXY_URL` plumbing added in D54–D66 were
+  removed in D67 (verified absent in the working tree; `worker/` holds only
+  a leftover `node_modules/`). D54–D66 stay below as the historical record.
+- Quality gates re-run for this reconciliation: **434 tests / 37 suites
+  pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
+- Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
+- **Phases 10–12 not started:** no `expo-updates`, no `src/updates/`
+  (see `docs/release.md` "Over-the-air updates"); CI is verify-only
+  (`.github/workflows/ci.yml`, no deploy/release job); Phase 12 polish is
+  partial (§§15–16, §18) with no final acceptance pass recorded.
+- Known lag in other `.md` files (left as-is; this file is the current
+  record): `README.md` "Project status" stops at Phase 9 and does not
+  mention §20; `CINEPRO_INTEGRATION_REPORT.md` is a 2026-12-16/17 snapshot
+  superseded by §20 D67–D70 (proxy, provider count, test counts);
+  `docs/privacy.md` still says the web build falls back to TMDb's
+  certification limit, which §14.3 removed.
 
 > The `phase*:web` harnesses named in the phase sections below were consolidated
 > into one script, `scripts/regression-ui.mjs`. Those names record what a past run
@@ -605,6 +657,11 @@ the Android bundle, hls.js imported only by web-only modules. `npm run allowlist
 ---
 
 ## 5. Pending work and deliberate omissions
+
+> Phase 0-era list, as written 2026-11-29. Later sections supersede parts of
+> it: items 1–2 are closed, item 3's bundle is now 30 providers (§20), item 4's
+> web gate is now `ref-castletv` + `ref-vidrock` (§20/D67), and items 5–9 are
+> still open under Phases 8/11/12. For current status see the header block.
 
 1. ~~**`SubtleLite` PBKDF2 and HMAC** throw on Hermes (D16).~~ Done — fixed (§4.7) and then
    measured per operation (§4.8). PBKDF2 is far too slow in pure JS, and no enabled,
@@ -1525,7 +1582,11 @@ selection.
 ## 17. Player (Phase 8, started)
 
 Phase 8 is in progress. This section records what landed first and what is
-deliberately still missing.
+deliberately still missing. Status note (2026-12-22): Phase 9 (§19) and the
+§20 provider work landed on top of this section; the Phase 8 acceptance items
+listed under "Not landed yet" below (real device, Safari, codec list, system
+bars, Media Session/wake lock, in-stream tracks, early-batch start) remain
+open as written there.
 
 **One interface, two adapters.** `src/player/adapter.types.ts` is the
 `PlayerAdapter` from 26.1 plus a typed `PlayerEmitter`; `adapter.web.tsx` drives
@@ -1975,3 +2036,301 @@ build hash in `sw.js` and 30 precache entries, all present.
 acceptance (§27.8) still needs an iPhone/iPad, an Android browser and Windows
 Edge/Chrome, and the APK branch needs a published GitHub release; both are
 outside this environment.
+
+---
+
+## 20. CinePro expansion: 24 sources investigated (2026-12-16–22)
+
+> Renumbered from a duplicate "§18" (the first §18 is the 2026-12-10
+> reliability pass). This work is **uncommitted** on top of HEAD `f298b86`
+> (2026-12-14): new adapters live in `core/adapters/` and `scripts/cinepro-live.mjs`
+> / `scripts/probe-adapters.mjs` are untracked. `CINEPRO_INTEGRATION_REPORT.md`
+> is the 2026-12-16/17 snapshot of the first half of this section and is
+> superseded where D67–D70 below differ from it: the media proxy it
+> describes (§4, `worker/`) was removed in D67, TwoEmbed/Videm are no longer
+> offered on web, VidGold (D68) and LookMovie (D70) landed after it, and the
+> counts moved (28 → 30 providers; 432 → 434 tests).
+
+Full evidence in `CINEPRO_INTEGRATION_REPORT.md` (snapshot, see note above). As measured
+2026-12-16/17, three additional sources played on web: **VidRock** directly (new plain-id +
+AES-GCM contract, `ref-vidrock`, played unseeded in Chromium 2/3 probe titles), and
+**TwoEmbed**/**Videm** through the scoped media proxy below (played in
+Chromium through Swift's own player harness) — the proxy route was removed in D67,
+so TwoEmbed/Videm are Android/Node-only in the current tree and the web gate is
+`ref-castletv` + `ref-vidrock`. PrimeSrc + eleven file-host
+extractors landed as adapters/library code; PrimeSrc's link endpoint is
+Turnstile-gated, so it resolves no live sources from fetch clients.
+
+- **D54** | **A single-purpose, allowlisted media proxy for the buzz routes; opt-in and web-only (superseded by D67; kept as the record of why it existed)** |
+  §16.2 option E is superseded for exactly two endpoint families (buzz
+  discovery/playlists and VidRock's Referer-locked CDNs) because browsers
+  cannot set the headers they demand and they send no CORS headers — a
+  measured hard wall, not a preference. `worker/` is one fetch handler with
+  an exact-host allowlist (buzz hosts, planetaryodyssey/*.ngcloud.app,
+  *.1x2.space segment CDN), manual redirect re-validation, fixed upstream
+  UA/Referer, GET-only, and PNG-polyglot TS unwrapping. It is used only
+  when `EXPO_PUBLIC_SWIFT_PROXY_URL` is set at web-export time; Android
+  never uses it, and direct playback is always preferred where it works.
+  The same handler served from Node proved TwoEmbed/Videm/VidRock playback
+  in Chromium (`scripts/playback-proxy.mjs`, `core/out/proxy-playback.json`).
+
+- **D55** | **The validator falls through empty first segments** | One buzz
+  rendition serves a header-only (67-byte PNG) first segment at the origin
+  while its second segment is full media (measured). `validateHls` now
+  probes up to three segments when the probed segment is *empty* only;
+  HTTP/HTML/JSON answers still fail immediately. Covered by
+  `__tests__/validator.test.ts`.
+
+- **D56** | **Buzz media needs a desktop UA, declared as a source header** |
+  `/_stream` answers 403 `{"error":"unavailable"}` to missing/mobile UAs
+  and 200 to a desktop Chrome UA (measured). The buzz adapters declare
+  that UA in `headers`, which the existing §16.5 hand-off already carries
+  to ExoPlayer/hls.js; the embed page additionally refuses referer-less
+  requests, so the adapter sends one and `http.web` now honours an
+  explicit `referrerPolicy` instead of forcing `no-referrer`.
+
+- **D57** | **Web English/720p fix: judge image playlists by bytes, and filter muxed TS audio PIDs in the hls.js loader** |
+  User report (2026-12-17): Spider-Man: Brand New Day and The Odyssey played
+  at 480p with no English on web while Android was fine. Two measured root
+  causes, both web-only: (1) hscow/castletv segments are TS bytes named
+  `.jpg`, and the validator rejected every such playlist by extension before
+  reading a byte — web fell through to 480p. `sniffKind` now detects image
+  magic (JPEG/PNG/GIF/WebP) and the verdict is by segment content; TS-in-.jpg
+  validates. (2) Those TS files mux up to six AAC tracks (PMT descriptors
+  hin…eng, English last); Media3 selects the PID natively, hls.js cannot.
+  `src/player/ts-filter.ts` parses PAT→PMT and drops every audio PID but the
+  preferred one in a wrapping fragment loader (`hls-loader.web.ts`), fed by
+  `PlayerAdapter.setAudioLanguagePreference` from the session's existing
+  preference order. Verified on real segment bytes (only video+eng survive)
+  and in Chromium (both titles now play 720p direct; eng rendition selectable
+  on the VixSrc master via proxy). The loader wrapper must delegate
+  `stats` — hls.js' FragmentLoader writes `loader.stats.retry` (measured
+  internalException without it).
+
+- **D58** | **Proxy egress: Cloudflare Workers IPs are soft-blocked upstream** |
+  A temporary `wrangler deploy` smoke test (2026-12-17) proved the worker
+  bundles and serves, but buzz answers 403, VixSrc discovery fails, and the
+  planetary CDN returns 72-byte placeholder segments from Workers egress —
+  the same handler on a residential connection resolves and plays all three.
+  `scripts/proxy-server.mjs` is therefore the documented deployment for the
+  buzz/VixSrc/1080p routes; a Cloudflare deployment alone is not sufficient.
+  Direct CastleTV/VidRock playback (with D57) needs no proxy at all.
+
+- **D59** | **Two bring-up bugs found by testing the real app, not the harness** |
+  (1) The TS filter matched loader contexts `frag`/`audio`, but hls.js 1.7.4
+  passes `media-fragment`/`audioTrack` — the filter never engaged in the app
+  (harness playback still worked, unfiltered, which hid it). Reproduced via
+  the real UI on the dev server and fixed to the real enum values; the
+  `[ts-filter]` logs (gated on `localStorage['swift-ts-debug']`) now show
+  `chosen= en 262` on both desktop and Android-Chrome-on-LAN.
+  (2) On insecure origins (phone browser at `http://192.168.x.x:8081`) there
+  is no `crypto.subtle`, so `installSubtleLite` took the lite path and its
+  plain `host.crypto = …` assignment threw (getter-only `window.crypto`),
+  killing the bundle at load — "no sources found" for everything on the
+  phone. Installation is now try-assignment → `defineProperty` → expando →
+  module-level fallback in `getSubtle()`, and never throws. Covered by
+  `__tests__/crypto-shims.test.ts`.
+
+- **D60** | **Muxed-TS languages are verified from the PMT and shown in the Audio menu** |
+  Most web sources showed audio `Unknown` (and an empty menu) because the
+  only language claims available were provider labels for one shared file,
+  which runtime dedupe correctly refused to trust. The file itself declares
+  its tracks: the validator now parses PAT→PMT (`src/engine/ts-parse.ts`,
+  shared with the D57 filter) from the probed segment and stamps
+  `audioVerified` + the PMT language list onto the source. The Audio menu
+  renders those as `ts:<code>` rows for the current source; picking one
+  promotes it in the session preference and reloads the source so the TS
+  filter keeps that PID (native players select the PID themselves).
+  Verified in the real app: menu shows Hin/Tam/Tel/Kan/Mal/Eng (was
+  `Unknown`), default playback filters to eng, picking Hin reloads and
+  filters to hi@257 with playback continuing at position.
+
+- **D61** | **The TS filter must also rewrite the PMT, or hls.js plays silence** |
+  Dropping unwanted audio PIDs is not enough: with the original PMT still
+  declaring them, hls.js' transmuxer waits on the first declared audio track
+  (Hindi) that never arrives — decoded audio bytes stay 0 while video plays
+  (measured: Spider-Man/Odyssey/Home Alone silent, Dune 2 unaffected because
+  its first/only kept track aligns). The filter now rebuilds the PMT section
+  with only the kept entries (MPEG CRC-32 recomputed) and swaps it into the
+  first PMT packet of every segment. After the rewrite every tested title
+  decodes audio with the filter on (Chromium `webkitAudioDecodedByteCount`
+  > 0 across castletv/vidrock × 4 titles, filter on/off).
+
+- **D62** | **Proxy URL must be read from `process.env` first; tablet is the reference deployment** |
+  `Constants.expoConfig.extra` is empty in the web dev runtime, so the
+  proxy URL was never picked up locally even with
+  `EXPO_PUBLIC_SWIFT_PROXY_URL` set (env var proven present in the bundle).
+  `readProxyUrl` now tries the inlined `process.env.EXPO_PUBLIC_*` value
+  first, `extra` as fallback. Reference deployment measured working:
+  spare Android tablet (Termux, Node, `scripts/proxy-server.mjs`) on the
+  home LAN — health, VixSrc discovery (eng/ita) and buzz resolution all
+  answer from the tablet, and the web app resolves through it. Permanent
+  form: DHCP reservation + Termux:Boot auto-start + Tailscale Funnel HTTPS
+  (free, no card); Cloudflare-hosted egress stays soft-blocked (D58).
+
+- **D63** | **1080p surface fixes: verify Auto masters first, bound VidRock subs, let LAN http proxies be web-playable** |
+  With the tablet proxy wired, no 1080p source appeared on web. Three
+  measured causes: (1) `computeWebPlayable` rejected every non-https URL, so
+  all proxy-wrapped sources (http LAN by necessity) were filtered before
+  ranking — loopback/RFC1918 http is now allowed (public http still not).
+  (2) Auto-labelled masters (planetary 2160/1080) sat behind labelled 720p
+  sources in the 6-check web verify budget and the 5 s deadline expired
+  before they were fetched; up to two Auto masters are now checked first.
+  (3) VidRock awaited its subtitle fetch sequentially before returning any
+  sources, so one slow subs request blew the 6 s provider timeout and
+  discarded everything; subs now run parallel and time-boxed at 2 s.
+  Fan-out concurrency also rose 12 → 20 so slow proxy-backed providers
+  (buzz races ~11 s) cannot starve later providers out of the global
+  budget. Verified in the real app via LAN origin: planetary master
+  verifies 2160p, ranks first, and plays (3840-wide rendition) through the
+  tablet proxy, with English audio.
+
+- **D64** | **Web proxy discovery via DuckDNS TXT when the upstream router is unreachable** |
+  The home network is double-NAT (`192.168.110.x` behind a router whose WAN
+  is `192.168.1.3` from `192.168.1.1`); the upstream device's admin is
+  HTTPS-only with an unknown password, so the D62/DuckDNS+Caddy port-forward
+  path cannot be completed there (its LAN side is fully verified: cert via
+  DNS-01 under proot, health 200 over the LAN). Tailscale Funnel is not a
+  fallback on the tablet (Termux `tailscaled` crashes; the Android app has
+  no Funnel CLI). Instead the tablet supervisor `scripts/tunnel-daemon.sh`
+  keeps a Cloudflare quick tunnel up and publishes its current hostname to
+  the `swiftproxy.duckdns.org` TXT record; a portless DuckDNS
+  `EXPO_PUBLIC_SWIFT_PROXY_URL` is resolved by `src/engine/proxy-discovery.ts`
+  via DNS-over-HTTPS at playback time (explicit-port and all other origins
+  pass through untouched, Android unaffected). Verified 2026-12-21 in
+  Chromium: with only the DuckDNS name configured, the app discovered the
+  fresh `*.trycloudflare.com` tunnel, resolved buzz/VixSrc/Videm/TwoEmbed
+  through it, and played Spider-Man with working audio-track switching.
+  Tablet reboot verified the same day: the Termux:Boot script auto-started
+  the proxy and supervisor, a fresh tunnel was published to TXT at 13:32,
+  and playback through discovery was unchanged.
+
+- **D65** | **A single WEBP placeholder segment must not condemn a planetary master** |
+  User report: no 1080p servers for Dune 2 / Spider-Man / Home Alone.
+  Measured: VidRock's planetary masters declare 2160/1080/720/360
+  (Spider-Man) and 1080/720/360 (Dune 2, Home Alone), but the CDN
+  interleaves 72-byte WEBP placeholder segments among TS segments —
+  segment 0 is WEBP on all three titles while segment 1 is TS. The
+  validator returned `image playlist` on the first image segment and the
+  whole master was definitively rejected, so no 1080p+ source survived
+  (intermittently masked when a run happened to probe a TS segment
+  first). The segment probe now continues past image/empty segments
+  (up to 3 probed) and only rejects when every probed segment is an
+  image; master-declared heights also survive inconclusive child probes
+  (they are host evidence, unlike provider labels), batch deadlines are
+  per-item so one slow master cannot discard answered siblings, and the
+  verify budget gains +4 s when Auto masters are queued. Re-probed in
+  the real app: Spider-Man verifies 2160p✓, Dune 2 and Home Alone
+  1080p✓, rejected=0, Quality menus show the top tier. Full suite
+  454/454.
+
+- **D66** | **A manual 1080p pick must not be timed out, ABR'd, or errored away** |
+  User report: clicking 1080p loaded ~5 s then fell back to 720p.
+  Measured chain through the tablet tunnel: (1) the 7.5 s first-frame
+  guard expired during the master→child→segment fetch chain (~1 s per
+  tunnel hop) and the session advanced to a direct 720p source —
+  proxy-wrapped sources now get 25 s; (2) Quality-menu source steps
+  loaded the master in Auto, and the ABR estimator (poisoned by
+  tunnel-latency fragment times) settled on 720p — a source pick now
+  also applies its verified tallest height as a cap, and `setLevelCap`
+  remembers the cap until MANIFEST_PARSED (applying it at attach time
+  used to compute best=-1 on empty levels and drop the pick), selects
+  the highest rendition ≤ cap regardless of level order, and forces it
+  via `currentLevel`+`nextLevel` (manual level readback verified);
+  (3) planetary's interleaved 72-byte WEBP placeholder segments (D65)
+  errored fragments into level down-switches — the fragment loader now
+  substitutes TS null packets for tiny image-magic fragments so the
+  demuxer skips them cleanly. Re-probed in Chromium: clicking 2160p
+  plays the 3832-wide rendition on the same source (frame ~6–13 s,
+  position kept) with no source fallback; at 2160p's ~15 Mbps the
+  tunnel eventually stalls and the normal stall guard advances —
+  bandwidth reality, not the pick being discarded. 454/454 tests,
+  typecheck/lint clean.
+
+- **D67** | **Remove the media proxy entirely (supersedes D54/D62/D64/D66-proxy)** |
+  User decision 2026-12-21: 720p direct looks great, but 1080p through
+  the tablet tunnel takes forever and blockifies under motion — the
+  proxy's cost (tunnel latency + tablet transcoding-by-copy) outweighs
+  its coverage gains. Removed every line of the CinePro media-proxy
+  feature: `worker/` (handler + wrangler deps), `scripts/proxy-server.mjs`,
+  `scripts/tunnel-daemon.sh`, `scripts/playback-proxy.mjs`,
+  `src/engine/proxy-discovery.ts`, the `EXPO_PUBLIC_SWIFT_PROXY_URL` /
+  `extra.swiftProxyUrl` / `PROXY_URL` config plumbing (`src/config.ts`,
+  `app.config.ts`), `PROXY_WEB_ADAPTERS` + lazy proxy gate in
+  `capability.ts`, runtime proxy injection + proxy timeout,
+  `FIRST_FRAME_PROXY_MS`, proxy branches in `vixsrc.js` / `lib/buzz.js` /
+  `vidrock.js` / `core/providers/reference.js`, the dead `/v1/proxy`
+  unwrap in `normalize.ts`, harness `proxyUrl` plumbing, proxy tests
+  (`proxy`, `proxy-discovery`, proxy cases in buzz/vidrock/capability),
+  `docs/tablet-proxy.md`, and local `.env.local`. Bundle rebuilt:
+  `buzz/sources` / `vixsrc/sources` / `proxyUrl` occur 0 times in
+  `core/adapters` + `src`. What remains named "proxy" is only the
+  CinePro *framework* shim (`createProxyUrl` in
+  `core/shims/omss-framework.ts`, tested by `shim-proxy.test.ts`), which
+  proxies nothing — it returns URLs untouched and records headers — and
+  vendored CinePro providers that call it. Consequences, measured before
+  removal: TwoEmbed/Videm/VixSrc-direct and VidRock's Referer-locked
+  servers no longer resolve on web (CORS/Referer gates restored; the
+  generated web gate already listed only castletv+vidrock), Android is
+  unchanged (it always ran direct), and the tablet services are no
+  longer needed by Swift at all. Historical D54–D66 entries stay as the
+  record of why the proxy existed and how it behaved.
+
+- **D68** | **VidGold joins as a reference adapter (Android-direct, web-gated)** |
+  Deep search 2026-12-21 for a replacement source (LookMovie=p-stream
+  token flow, CineSrc=encrypted RSA bootstrap, VidFast=CF 403 headless,
+  CNO=master 404 without a client-token gate we will not impersonate,
+  StreamIMDb=dead VaPlayer API, MovySX=seed+cipher shards — all rejected
+  with evidence). VidGold's lane JSON API (`g.vidgold.vip`, lanes
+  s1/s4/s2/s3/s5/s7/s6) is the simple survivor: measured live, the
+  Sovereign lane returns an ngcloud HLS source (TS segment verified) for
+  Dune: Part Two and Home Alone plus merged subtitle sets; all lanes
+  null for Spider-Man: Brand New Day (not in their catalog yet — the
+  adapter returns [] rather than inventing sources). `core/adapters/
+  vidgold.js` fans out over lanes in parallel, emits quality rows (or
+  the lane master bucketed by declared height), carries player
+  Origin/Referer/Sec-Ch-Ua headers, dedupes subtitles by language, and
+  implements no dubbed-audio phase and no invented audio languages in
+  v1. Allowlist: android partial (sources verified in Node, no emulator
+  first-frame yet), web blocked (CDNs CORS-allow only the player
+  origin), node ok. Bundle: 29 providers (17 CinePro + 12 reference),
+  `core:verify` passes; full suite 429/429, typecheck/lint clean.
+
+- **D69** | **Player menus must render inside web fullscreen, not through the Modal portal** |
+  User report: in fullscreen the button windows never appeared (they sat
+  under the video). Measured in Chromium: fullscreen itself was correct
+  (requested on the player root, controls visible), but `Sheet` renders
+  through an RN `Modal`, which portals outside the fullscreen element —
+  the panel existed at full size/opacity with `insideFullscreen: false`
+  and the video's picture layer on top at its centre. `Sheet` now tracks
+  `document.fullscreenElement` (seeded synchronously at mount, so the
+  inline branch is taken from the first frame and the open spring is not
+  stranded at opacity ~0 by a remount) and renders the float window
+  inline — no Modal — while fullscreen is active; exit falls back to the
+  Modal path automatically via `fullscreenchange`. Verified by
+  screenshot + DOM probe: Quality panel inside fullscreen, opacity 1,
+  options hit-testable; non-fullscreen Audio menu regression-checked
+  (Hin pick still switches and keeps playing). Player tests 40/40,
+  typecheck/lint clean.
+
+- **D70** | **LookMovie joins as a reference adapter (second new provider)** |
+  Follow-up deep search (2026-12-22) for one more direct source beyond
+  VidGold. Candidates measured and rejected with evidence: FshareTV
+  (search returns unrelated items for Dune/Spider-Man, watch page 403
+  direct), Catflix+TurboVid (both domains DNS-dead), CineSrc (encrypted
+  RSA bootstrap handshake), VidFast (Cloudflare 403 to headless
+  Chrome), CNO (master 404 "Not on this server" without a client-token
+  gate we will not impersonate), CinemaOS (disabled upstream, embed
+  descriptors only). LookMovie's lmscript.xyz JSON API is the survivor:
+  `/v1/movies?filters[q]=` → match on normalized title + year (refuses
+  to guess between same-title candidates of different years) →
+  `/v1/movies/view?expand=streams,subtitles` (TV via `/v1/shows` +
+  episodes + `/v1/episodes/view`). Measured live: exact matches with
+  TS segments and deduped subtitles on Dune: Part Two, Spider-Man:
+  Brand New Day, Home Alone and Breaking Bad S1E1 (3 quality streams
+  each). Search/view send no CORS headers so the web gate excludes it;
+  the playlist CDN answers ACAO * and play URLs are IP-bound to the
+  fetching device, suiting direct Android playback. Allowlist: android
+  partial, web blocked, node ok. Bundle: 30 providers (17 CinePro + 13
+  reference), `core:verify` passes; full suite 434/434, typecheck/lint
+  clean.

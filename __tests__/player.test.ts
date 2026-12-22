@@ -19,6 +19,7 @@ import {
     audioRows,
     captionRows,
     chooseAudio,
+    muxedAudioRows,
     nextAudioRank,
     preferredAudioOrder,
     qualityScore,
@@ -144,6 +145,26 @@ describe('audioPreferenceScore', () => {
         const korean = source({ audio: ['ko'] });
         const english = source({ audio: ['en'] });
         expect(rankForPlayer([korean, english], preferredAudioOrder('ko', null, ''))[0]).toBe(english);
+    });
+});
+
+describe('muxedAudioRows', () => {
+    it('lists every PMT-verified language of a multi-audio TS source as ts: rows', () => {
+        const rows = muxedAudioRows(source({ audio: ['hi', 'ta', 'en'], audioVerified: true }));
+        expect(rows.map((r) => r.id)).toEqual(['ts:hi', 'ts:ta', 'ts:en']);
+        expect(rows.map((r) => r.language)).toEqual(['hi', 'ta', 'en']);
+    });
+
+    it('is empty for unverified claims and single-audio sources', () => {
+        expect(muxedAudioRows(source({ audio: ['hi', 'en'] }))).toEqual([]);
+        expect(muxedAudioRows(source({ audio: ['en'], audioVerified: true }))).toEqual([]);
+        expect(muxedAudioRows(source({ audio: [], audioVerified: true }))).toEqual([]);
+    });
+
+    it('a PMT-verified multi-audio source outranks a single-language claim of the same height when it carries the preferred audio', () => {
+        const muxed = source({ audio: ['hi', 'en'], audioVerified: true });
+        const hindiOnly = source({ audio: ['hi'] });
+        expect(rankForPlayer([hindiOnly, muxed], ['en'])[0]).toBe(muxed);
     });
 });
 

@@ -58,7 +58,11 @@ const FIRST_BATCH_GRACE_MS = 700;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 /** Keep the resolved-media cache small: one entry per title viewed lately. */
 const CACHE_LIMIT = 24;
-const CONCURRENCY = 12;
+// 20 of 28 providers in flight at once: with 12, slow resolutions (buzz
+// races legitimately take ~11 s) starved the queue so later providers
+// (vidrock) never started inside the global budget — their sources
+// vanished run-to-run (measured 2026-12-19).
+const CONCURRENCY = 20;
 const CIRCUIT_BREAK_AFTER = 3;
 const CIRCUIT_BREAK_MS = 5 * 60 * 1000;
 
@@ -382,6 +386,21 @@ async function resolveWithCore(
             const result = (await Promise.race([call, aborted])) as CoreResult;
             const { sources, subtitles } = normalizeProviderSources(core, provider, result);
             const suitable = sources.filter((source) => isSuitable(source, platform));
+            try {
+                if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+                    console.log(
+                        '[swift-resolve] provider',
+                        provider.id,
+                        'raw=',
+                        sources.length,
+                        'suitable=',
+                        suitable.length,
+                        sources.map((s) => `${s.quality}${s.webPlayable ? '' : '(nw)'}`).join(','),
+                    );
+                }
+            } catch {
+                // diagnostics only
+            }
             allSources.push(...suitable);
             for (const sub of subtitles) {
                 if (seenSubs.has(sub.url)) continue;
@@ -401,9 +420,20 @@ async function resolveWithCore(
                     emitFirstBatch(false);
                 }
             }
-        } catch {
+        } catch (error) {
             // An abort is this caller's decision, not a provider failure.
             if (!signal.aborted) recordFailure(provider.id);
+            try {
+                if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+                    console.log(
+                        '[swift-resolve] provider failed',
+                        provider.id,
+                        String((error as { name?: string })?.name ?? error).slice(0, 80),
+                    );
+                }
+            } catch {
+                // diagnostics only
+            }
         } finally {
             clearTimeout(timeoutTimer);
             signal.removeEventListener('abort', onParentAbort);
@@ -453,8 +483,39 @@ async function resolveWithCore(
     // A label is not a height (P4) and not a language (P3): check what the
     // leading streams really serve, then rank the answers.
     const ordered = [...unique.values()].sort((a, b) => scoreSource(b) - scoreSource(a));
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+            console.log(
+                '[swift-resolve] pre-verify',
+                ordered
+                    .map(
+                        (s) =>
+                            `${s.provider}:${s.quality}@${new URL(s.url).host}${s.webPlayable ? '' : '(not-web-playable)'}`,
+                    )
+                    .join(' | '),
+            );
+        }
+    } catch {
+        // diagnostics only
+    }
     const verified = await verifySources(ordered, { platform });
     const finalSources = verified.sources.sort((a, b) => scoreSource(b) - scoreSource(a));
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
+            console.log(
+                '[swift-resolve]',
+                'rejected=' + verified.rejected,
+                finalSources
+                    .map(
+                        (s) =>
+                            `${s.provider}:${s.quality}${s.qualityVerified ? '✓' : ''}h=${s.heights.join('/')}a=${s.audio.join(',')}`,
+                    )
+                    .join(' | '),
+            );
+        }
+    } catch {
+        // diagnostics only
+    }
     const result: ResolvedMedia = {
         sources: finalSources,
         subtitles: allSubtitles,

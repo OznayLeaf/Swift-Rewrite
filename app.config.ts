@@ -34,6 +34,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     plugins: [
         // Windows only: newer CMake/ninja so arm64 object paths fit (NOTES.md 4.4).
         './plugins/withAndroidCmakeVersion',
+        // Release signing from the gitignored signing.properties (Phase 10, §20.4).
+        './plugins/withAndroidSigning',
         // Player for the Phase 0 playback spike (D17); removed with it.
         'react-native-video',
         // Phase 1: the blurred backdrop (expo-image) and Inter (expo-font).

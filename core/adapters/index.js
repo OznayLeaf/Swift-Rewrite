@@ -18,11 +18,17 @@ import { get4KHDHubStreams } from './4khdhub.js';
 import { getCastletvStreams } from './castletv.js';
 import { getDahmermoviesStreams } from './dahmermovies.js';
 import { getHdghartvStreams } from './hdghartv.js';
+import { getLookmovieStreams } from './lookmovie.js';
 import { getOnetouchtvStreams } from './onetouchtv.js';
+import { getPrimesrcStreams } from './primesrc.js';
 import { getStreamflixStreams } from './streamflix.js';
+import { getTwoembedStreams } from './twoembed.js';
 import { getVaplayerStreams } from './vaplayer.js';
 import { getVideasyStreams } from './videasy.js';
+import { getVidgoldStreams } from './vidgold.js';
 import { getVidlinkStreams } from './vidlink.js';
+import { getVidemStreams } from './videm.js';
+import { getVidrockStreams } from './vidrock.js';
 import { getVixsrcStreams } from './vixsrc.js';
 import { getZxcstreamsStreams } from './zxcstreams.js';
 
@@ -38,8 +44,14 @@ export const ADAPTERS = [
         fn: getHdghartvStreams,
         dead: 'domain closed: /api/search redirects to https://hdghartv.cc/closed (200, HTML) — no JSON is served any more',
     },
+    { id: 'lookmovie', name: 'LookMovie', weight: 6, fn: getLookmovieStreams, dead: null },
     { id: 'onetouchtv', name: 'OneTouchTV', weight: 6, fn: getOnetouchtvStreams, dead: null },
+    { id: 'primesrc', name: 'PrimeSrc', weight: 5, fn: getPrimesrcStreams, dead: null },
     { id: 'streamflix', name: 'StreamFlix', weight: 5, fn: getStreamflixStreams, dead: null },
+    { id: 'twoembed', name: 'TwoEmbed', weight: 7, fn: getTwoembedStreams, dead: null },
+    { id: 'videm', name: 'Videm', weight: 7, fn: getVidemStreams, dead: null },
+    { id: 'vidgold', name: 'VidGold', weight: 6, fn: getVidgoldStreams, dead: null },
+    { id: 'vidrock', name: 'VidRock', weight: 8, fn: getVidrockStreams, dead: null },
     {
         id: 'vaplayer',
         name: 'VaPlayer',

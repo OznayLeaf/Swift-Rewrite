@@ -1,6 +1,6 @@
 import { createDecipheriv, createCipheriv, createHash, createHmac } from 'node:crypto';
 
-import { subtleLite } from '../core/shims/subtle-lite';
+import { getSubtle, installSubtleLite, subtleLite } from '../core/shims/subtle-lite';
 import { createHash as shimHash, createDecipheriv as shimDecipher, webcrypto } from '../core/shims/node-crypto';
 
 /**
@@ -154,6 +154,25 @@ describe('node-crypto shim', () => {
         expect(() => shimHash('md5')).toThrow(/not implemented/);
         const decipher = shimDecipher('des-ede3', Buffer.alloc(8), Buffer.alloc(8));
         expect(() => decipher.final()).toThrow(/not implemented/);
+    });
+
+    it('installSubtleLite never throws on getter-only window.crypto (insecure LAN origins)', async () => {
+        // http://192.168.x.x phone browsers: window.crypto exists but has no
+        // setter and no subtle. The old plain assignment threw at bundle
+        // load and killed every resolve on the phone (measured 2026-12-17).
+        const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+        try {
+            Object.defineProperty(globalThis, 'crypto', {
+                configurable: true,
+                get: () => ({}),
+            });
+            expect(() => installSubtleLite()).not.toThrow();
+            expect(getSubtle()).toBe(subtleLite);
+            const digest = await getSubtle().digest('SHA-256', bytes('abc'));
+            expect(hex(digest)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+        } finally {
+            if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor);
+        }
     });
 
     it('webcrypto.subtle is lazy: it reaches the installed implementation per call', async () => {

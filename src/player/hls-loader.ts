@@ -15,6 +15,8 @@ export interface HlsHandlers {
     onReady?: () => void;
     /** Fatal after the loader's own recovery attempts: the player tries the next source. */
     onFatal?: (reason: string) => void;
+    /** Web only: preferred audio languages for muxed multi-audio TS (ts-filter). */
+    preferredAudioLangs?: readonly string[];
 }
 
 export interface HlsSession {

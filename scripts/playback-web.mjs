@@ -38,8 +38,12 @@ const ADAPTER_API_HOSTS = {
     'ref-castletv': ['api.hlowb.com'],
     'ref-dahmermovies': ['111477.xyz'],
     'ref-onetouchtv': ['devcorp.me'],
+    'ref-primesrc': ['primesrc.me'],
     'ref-streamflix': ['streamflix.app', 'firebasedatabase.app'],
+    'ref-twoembed': ['vidsrc.buzz'],
+    'ref-videm': ['videm.cc', 'videm.buzz'],
     'ref-vidlink': ['vidlink.pro'],
+    'ref-vidrock': ['vidrock.net', 'sub.vdrk.site'],
     'ref-vixsrc': ['vixsrc.to'],
 };
 const OUT = path.join(OUT_DIR, 'browser-playback.json');
@@ -91,10 +95,10 @@ async function buildHarness() {
 
 /**
  * The CORS lab: a second origin (different port) that serves the same media with
- * no `Access-Control-Allow-Origin`. It is a measurement fixture, not a proxy the
- * app uses — nothing in `src/` knows it exists.
+ * no `Access-Control-Allow-Origin`. It is a measurement fixture only —
+ * nothing in `src/` knows it exists.
  */
-function labProxy() {
+function labOriginServer() {
     const rewrite = (text, base) =>
         text
             .split('\n')
@@ -292,7 +296,7 @@ async function runBrowser(pw, name) {
     await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
     const pageOrigin = `http://127.0.0.1:${app.address().port}`;
 
-    const labHandler = labProxy();
+    const labHandler = labOriginServer();
     const lab = createServer((req, res) => void labHandler(req, res));
     await new Promise((resolve) => lab.listen(0, '127.0.0.1', resolve));
     const labBase = `http://127.0.0.1:${lab.address().port}`;

@@ -85,7 +85,10 @@ export async function swiftFetch(
             headers: filtered,
             mode: 'cors',
             credentials: 'omit',
-            referrerPolicy: 'no-referrer',
+            // Default stays no-referrer; a caller may ask for the standard
+            // policy explicitly (the buzz embed page refuses referer-less
+            // requests — core/adapters/lib/buzz.js).
+            referrerPolicy: init.referrerPolicy ?? 'no-referrer',
             signal: merged.signal,
         });
     } catch (error) {

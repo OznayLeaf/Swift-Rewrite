@@ -1,7 +1,7 @@
 import type { StreamSource, SubtitleTrack } from '../../data/models';
 import type { PlayerTracks } from '../../player/adapter.types';
 import { RATE_STEPS, rateLabel } from '../../player/playback';
-import { audioRows, captionRows, sourceAudioRows, type QualityStep } from '../../player/ranking';
+import { audioRows, captionRows, muxedAudioRows, sourceAudioRows, type QualityStep } from '../../player/ranking';
 import { PickerMenu } from '../../ui/PickerMenu';
 import { Sheet } from '../../ui/Sheet';
 import type { Option } from '../../settings/settingsData';
@@ -42,9 +42,14 @@ const TITLES: Record<PlayerMenuKind, string> = {
     speed: 'Playback speed',
 };
 
-function effectiveAudioRows(tracks: PlayerTracks, sources?: readonly StreamSource[]) {
+function effectiveAudioRows(tracks: PlayerTracks, sources?: readonly StreamSource[], rank?: number) {
     const manifest = audioRows(tracks.audio);
     if (manifest.length > 0) return manifest;
+    // Muxed multi-audio TS (PMT-verified languages on the current source):
+    // rows are that file's own tracks, selected via the TS filter preference.
+    const current = rank !== undefined ? sources?.[rank] : undefined;
+    const muxed = current ? muxedAudioRows(current) : [];
+    if (muxed.length > 0) return muxed;
     const rows = sources ? sourceAudioRows(sources) : [];
     // Nothing declares an audio language: say so rather than invent one (P3).
     return rows.length > 0 ? rows : [{ id: 'unknown', label: 'Unknown', language: '' }];
@@ -56,9 +61,11 @@ function buildOptions(
     tracks: PlayerTracks,
     steps: readonly QualityStep[],
     sources?: readonly StreamSource[],
+    rank?: number,
 ): Option[] {
     if (kind === 'quality') return steps.map((step) => ({ value: step.label, label: step.label }));
-    if (kind === 'audio') return effectiveAudioRows(tracks, sources).map((row) => ({ value: row.id, label: row.label }));
+    if (kind === 'audio')
+        return effectiveAudioRows(tracks, sources, rank).map((row) => ({ value: row.id, label: row.label }));
     if (kind === 'speed') return RATE_STEPS.map((step) => ({ value: String(step), label: rateLabel(step) }));
     return captionRows(subtitles).map((row) => ({ value: row.id ?? '', label: row.label }));
 }
@@ -79,7 +86,7 @@ function selectedIndex(
         return found >= 0 ? found : 0;
     }
     if (kind === 'audio') {
-        const found = effectiveAudioRows(tracks, sources).findIndex((row) => row.id === audioId);
+        const found = effectiveAudioRows(tracks, sources, rank).findIndex((row) => row.id === audioId);
         return found >= 0 ? found : 0;
     }
     if (kind === 'speed') {
@@ -110,17 +117,26 @@ export function PlayerMenus({
 }: PlayerMenusProps) {
     if (!kind) return null;
 
-    const options = buildOptions(kind, subtitles, tracks, steps, sources);
+    const options = buildOptions(kind, subtitles, tracks, steps, sources, rank);
     const selected = selectedIndex(kind, subtitles, tracks, steps, rank, rate, captionId, audioId, sources);
 
     const pick = (index: number) => {
         if (kind === 'quality') {
             const step = steps[index];
             if (step?.cap !== null && step?.cap !== undefined) onQuality(step.cap);
-            else if (step?.sourceIndex !== null && step?.sourceIndex !== undefined) onSource(step.sourceIndex);
-            else onQuality(null);
+            else if (step?.sourceIndex !== null && step?.sourceIndex !== undefined) {
+                // A source step is a height pick too: loading the master in
+                // Auto lets the bandwidth estimator settle on 720p through
+                // the tablet tunnel, so the user's 1080p choice never
+                // actually played at 1080p (measured 2026-12-21). Cap the
+                // rendition at the source's verified tallest height; the
+                // stored cap survives the load into the new hls session.
+                const picked = sources?.[step.sourceIndex];
+                onQuality(picked?.heights[0] ? picked.heights[0] : null);
+                onSource(step.sourceIndex);
+            } else onQuality(null);
         } else if (kind === 'audio') {
-            const row = effectiveAudioRows(tracks, sources)[index];
+            const row = effectiveAudioRows(tracks, sources, rank)[index];
             // `Unknown` names no track: picking it must not send an empty id.
             if (row && row.id !== 'unknown') onAudio(row.id);
         } else if (kind === 'speed') {

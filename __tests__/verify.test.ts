@@ -100,6 +100,11 @@ describe('verifySources', () => {
             '/1/index.m3u8': ok(
                 ['#EXTM3U', '#EXT-X-TARGETDURATION:10', '#EXTINF:6,', 's_0.jpg', '#EXTINF:6,', 's_1.jpg'].join('\n'),
             ),
+            // Genuine storyboard frames: JPEG magic bytes under .jpg names.
+            // (TS bytes under .jpg names are real video and now validate —
+            // see validator.test.ts 'accepts TS segments named .jpg'.)
+            '/1/s_0.jpg': ok(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), 'image/jpeg'),
+            '/1/s_1.jpg': ok(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), 'image/jpeg'),
             '/2/index.m3u8': ok(MEDIA),
             '/2/seg0.ts': ok(new Uint8Array([0x47]), 'video/mp2t'),
         });
@@ -215,6 +220,75 @@ describe('verifySources', () => {
         expect(result.rejected).toBe(6);
         expect(result.sources).toHaveLength(1);
         expect(result.sources[0]?.url).toBe(items[6]?.url);
+    });
+
+    it('reserves budget for Auto-labelled masters beyond the labelled crowd (1080p lives there)', async () => {
+        // Six labelled 720p media playlists first (the castletv pattern),
+        // then an Auto master whose manifest actually carries 1080p.
+        const items: StreamSource[] = [];
+        const routes: Record<string, ByteResponse> = {};
+        for (let i = 1; i <= 6; i += 1) {
+            items.push(source({ url: `https://example.test/${i}/index.m3u8`, quality: '720p' }));
+            routes[`/${i}/index.m3u8`] = ok(MEDIA);
+            routes[`/${i}/seg0.ts`] = ok(new Uint8Array([0x47]), 'video/mp2t');
+        }
+        const master = source({ url: 'https://example.test/9/index.m3u8', quality: 'Auto' });
+        items.push(master);
+        routes['/9/index.m3u8'] = ok(MASTER);
+        routes['/9/hd/index.m3u8'] = ok(MEDIA);
+        routes['/9/hd/seg0.ts'] = ok(new Uint8Array([0x47]), 'video/mp2t');
+
+        const { fetchBytes, seen } = fetcher(routes);
+        const result = await verifySources(items, { platform: 'web', fetchBytes });
+
+        expect(seen.some((url) => url.includes('/9/index.m3u8'))).toBe(true);
+        const found = result.sources.find((s) => s.url === master.url);
+        expect(found?.qualityVerified).toBe(true);
+        expect(found?.quality).toBe('1080p');
+    });
+
+    it('keeps master-declared heights when the child probe cannot reach the stream', async () => {
+        // The master manifest declares 1080p, but the child playlist fetch
+        // fails inconclusively (status 0: timeout/CORS-shaped). The height
+        // is host evidence from the manifest and must survive; the source
+        // itself stays playable for the player's own first-frame guard.
+        const master = source({ url: 'https://example.test/1/index.m3u8', quality: 'Auto' });
+        const { fetchBytes } = fetcher({
+            '/1/index.m3u8': ok(MASTER),
+            '/1/hd/index.m3u8': 'network',
+        });
+
+        const result = await verifySources([master], { platform: 'web', fetchBytes });
+
+        expect(result.rejected).toBe(0);
+        expect(result.sources).toHaveLength(1);
+        expect(result.sources[0]?.quality).toBe('1080p');
+        expect(result.sources[0]?.heights).toEqual([1080]);
+        expect(result.sources[0]?.qualityVerified).toBe(true);
+        expect(result.sources[0]?.streamable).not.toBe(false);
+    });
+
+    it('does not discard answered siblings when one probe outruns the budget', async () => {
+        const slow = source({ url: 'https://example.test/1/index.m3u8', quality: 'Auto' });
+        const fast = source({ url: 'https://example.test/2/index.m3u8', quality: '720p' });
+        const fetchBytes: ByteFetch = async (url) => {
+            if (url.includes('/1/')) return new Promise<ByteResponse>(() => {});
+            if (url.endsWith('/2/index.m3u8')) return ok(MEDIA);
+            return ok(new Uint8Array([0x47]), 'video/mp2t');
+        };
+
+        const result = await verifySources([slow, fast], {
+            platform: 'android',
+            fetchBytes,
+            budgetMs: 250,
+        });
+
+        // The fast source's answer was applied (counted as checked) even
+        // though its batch-mate never settled; the slow one is untouched.
+        expect(result.checked).toBe(1);
+        expect(result.sources).toHaveLength(2);
+        expect(result.sources.find((s) => s.url === fast.url)?.streamable).not.toBe(false);
+        expect(result.sources.find((s) => s.url === slow.url)).toEqual(slow);
     });
 
     it('does not spend a request on a progressive file or a checked source', async () => {

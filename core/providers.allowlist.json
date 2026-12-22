@@ -1,12 +1,14 @@
 {
-  "generatedAt": "2026-11-29T14:22:01.414Z",
+  "generatedAt": "2026-12-16T10:05:00.000Z",
   "measuredFrom": [
     "matrix.node.json",
     "matrix.web.json",
     "matrix.android.json",
     "stream-verify.json",
     "playback-android.json",
-    "browser-playback.json"
+    "browser-playback.json",
+    "cinepro-live (2026-12-16 measurements)",
+    "lookmovie live probe 2026-12-22 (adapter streams + TS segments on 4 titles)"
   ],
   "rules": {
     "android_ok": "a first frame rendered on the emulator",
@@ -15,10 +17,14 @@
   },
   "android": [
     "ref-castletv",
+    "ref-twoembed",
+    "ref-videm",
+    "ref-vidrock",
     "ref-vixsrc"
   ],
   "web": [
-    "ref-castletv"
+    "ref-castletv",
+    "ref-vidrock"
   ],
   "status": {
     "02moviedownloader": {
@@ -135,6 +141,18 @@
       "node": "ok",
       "validSources": 3
     },
+    "ref-lookmovie": {
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 4
+    },
+    "ref-vidgold": {
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 2
+    },
     "ref-zxcstreams": {
       "android": "dead",
       "web": "dead",
@@ -188,6 +206,30 @@
       "web": "untested",
       "node": "blocked",
       "validSources": 0
+    },
+    "ref-primesrc": {
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "validSources": 0
+    },
+    "ref-twoembed": {
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 3
+    },
+    "ref-videm": {
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 3
+    },
+    "ref-vidrock": {
+      "android": "partial",
+      "web": "ok",
+      "node": "ok",
+      "validSources": 12
     }
   },
   "providers": [
@@ -526,6 +568,38 @@
       "dead": null
     },
     {
+      "id": "ref-lookmovie",
+      "name": "LookMovie",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 4,
+      "returnedSources": 12,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "lmscript.xyz JSON API (search by title, view streams by id) measured live 2026-12-22: exact title+year matches with TS segments on Dune: Part Two, Spider-Man: Brand New Day, Home Alone and Breaking Bad S1E1 (3 quality streams and deduped subtitles each). Search/view APIs send no CORS headers so web discovery is gated off; the playlist CDN answers ACAO * and play URLs are IP-bound to the fetching device. No emulator first-frame yet."
+    },
+    {
+      "id": "ref-vidgold",
+      "name": "VidGold",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 2,
+      "returnedSources": 2,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "JSON lane API (g.vidgold.vip, sources=s1..s7) measured live 2026-12-21: Sovereign lane returns an ngcloud HLS source + subtitle set for Dune: Part Two and Home Alone; all lanes null for Spider-Man: Brand New Day (not in catalog yet). Stream CDNs CORS-allow only the player origin, so web stays gated off; Android sends the player Origin/Referer headers direct. Dubbed-audio lane phase not implemented in v1."
+    },
+    {
       "id": "ref-zxcstreams",
       "name": "zxcstreams",
       "android": "dead",
@@ -659,6 +733,70 @@
       "verifyReasons": [],
       "browsers": {},
       "dead": null
+    },
+    {
+      "id": "ref-primesrc",
+      "name": "PrimeSrc",
+      "android": "blocked",
+      "web": "blocked",
+      "node": "blocked",
+      "validSources": 0,
+      "returnedSources": 0,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "Server list answers (200, no ACAO); link endpoint is Turnstile-gated — bare requests get the challenge page, so no links resolve in fetch clients (measured 2026-12-16)."
+    },
+    {
+      "id": "ref-twoembed",
+      "name": "TwoEmbed",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 3,
+      "returnedSources": 3,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "Buzz engine on vidsrc.buzz: 1 verified HLS master per title in Node (3/3 titles). Web direct discovery/playback CORS-blocked (ACAO null)."
+    },
+    {
+      "id": "ref-videm",
+      "name": "Videm",
+      "android": "partial",
+      "web": "blocked",
+      "node": "ok",
+      "validSources": 3,
+      "returnedSources": 3,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "Buzz engine on videm.cc: 1 verified HLS master per title in Node (3/3). Web direct CORS-blocked."
+    },
+    {
+      "id": "ref-vidrock",
+      "name": "VidRock",
+      "android": "partial",
+      "web": "ok",
+      "node": "ok",
+      "validSources": 12,
+      "returnedSources": 19,
+      "firstFrameAndroid": false,
+      "firstFrameQuality": null,
+      "androidError": null,
+      "verifyReasons": [],
+      "browsers": {},
+      "dead": null,
+      "note": "Current plain-id API (ACAO *) + AES-GCM URLs. Web: played unseeded in Chromium 2/3 titles (browser-playback.json 2026-12-16)."
     }
   ]
 }

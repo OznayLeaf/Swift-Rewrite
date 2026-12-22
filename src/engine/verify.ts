@@ -29,6 +29,10 @@ const MAX_CHECKS_WEB = 6;
 const BATCH_SIZE = 6;
 const BATCH_SIZE_WEB = 3;
 const BUDGET_MS = 5000;
+/** Extra wall-clock when Auto masters are queued: their 3-hop probe through
+ * the tablet tunnel legitimately outruns the 5 s budget (measured
+ * 2026-12-21 on Dune 2 / Home Alone, where masters were discarded whole). */
+const AUTO_MASTER_BUDGET_BONUS_MS = 4000;
 
 function describe(error: unknown): string {
     const err = error as { name?: string; message?: string } | null;
@@ -85,7 +89,18 @@ function definitive(validation: Validation): boolean {
 
 function applyValidation(source: StreamSource, validation: Validation): StreamSource {
     if (!validation.valid) {
-        if (!definitive(validation)) return source;
+        if (!definitive(validation)) {
+            // The probe could not reach the stream (timeout/CORS), but the
+            // master manifest itself declared variant heights. Those are
+            // host evidence, unlike a provider label: stamp the tallest
+            // and keep the source playable — the player's first-frame
+            // guard, not this probe, decides whether it really plays.
+            const tallest = validation.heights[0];
+            if (tallest) {
+                return { ...source, heights: [tallest], quality: `${tallest}p`, qualityVerified: true };
+            }
+            return source;
+        }
         return {
             ...source,
             streamable: false,
@@ -156,10 +171,7 @@ export interface VerifyResult {
  * run of high claims cannot hide a working source further down. Verification
  * stops as soon as it has a 1080p answer it can use.
  */
-export async function verifySources(
-    sources: readonly StreamSource[],
-    options: VerifyOptions,
-): Promise<VerifyResult> {
+export async function verifySources(sources: readonly StreamSource[], options: VerifyOptions): Promise<VerifyResult> {
     const fetchBytes = options.fetchBytes ?? httpFetchBytes(options.timeoutMs ?? CHECK_TIMEOUT_MS);
     const maxChecks = options.maxChecks ?? (options.platform === 'web' ? MAX_CHECKS_WEB : MAX_CHECKS);
     const batchSize = Math.min(
@@ -173,7 +185,32 @@ export async function verifySources(
     });
     if (candidates.length === 0 || maxChecks <= 0) return { sources: [...sources], checked: 0, rejected: 0 };
 
-    const deadline = Date.now() + (options.budgetMs ?? BUDGET_MS);
+    // Auto-labelled HLS masters carry no height claim, so label-based ranking
+    // buries them below every labelled 720p — yet they are the sources that
+    // actually contain 1080p/2160p renditions, and checking them takes
+    // longer (master→child→segment chains). Measured
+    // 2026-12-19: VidRock's planetary master sat at the back of the queue
+    // and the 5 s budget expired before it was ever fetched, leaving it
+    // unverified "Auto" while labelled 720p sources played. Check up to two
+    // Auto masters FIRST instead: one parallel batch, heights known early,
+    // and the spend is bounded by the same maxChecks.
+    let hasAutoMaster = false;
+    {
+        const isAutoMaster = (index: number): boolean => {
+            const s = sources[index]!;
+            return (s.type === 'hls' || /\.m3u8(\?|#|$)/i.test(s.url)) && !/\d{3,4}/.test(s.quality ?? '');
+        };
+        const masters = candidates.filter(isAutoMaster).slice(0, 2);
+        if (masters.length > 0) {
+            hasAutoMaster = true;
+            const rest = candidates.filter((index) => !masters.includes(index));
+            candidates.length = 0;
+            candidates.push(...masters, ...rest);
+        }
+    }
+
+    const deadline =
+        Date.now() + (options.budgetMs ?? BUDGET_MS + (hasAutoMaster ? AUTO_MASTER_BUDGET_BONUS_MS : 0));
     const byIndex = new Map<number, Validation>();
     let cursor = 0;
 
@@ -183,7 +220,7 @@ export async function verifySources(
         cursor += batch.length;
         if (batch.length === 0) break;
 
-        const work = batch.map(async (index) => {
+        const validateOne = async (index: number) => {
             const source = sources[index] as StreamSource;
             try {
                 const validation = await validateSource(source, fetchBytes, {
@@ -194,10 +231,21 @@ export async function verifySources(
                 // A thrown validation is the probe's failure, not the stream's.
                 return { index, validation: null };
             }
-        });
+        };
 
-        const settled = await withTimeout(Promise.all(work), deadline - Date.now());
-        if (!settled) break;
+        // Per-item deadline, not per-batch: one slow master (three hops
+        // through the tablet tunnel) must not discard siblings in the same
+        // batch that already answered (measured 2026-12-21).
+        const settled = (
+            await Promise.all(
+                batch.map(async (index) => {
+                    const remaining = deadline - Date.now();
+                    if (remaining <= 0) return null;
+                    return withTimeout(validateOne(index), remaining);
+                }),
+            )
+        ).filter((entry): entry is { index: number; validation: Validation | null } => entry !== null);
+        if (settled.length === 0) break;
 
         let facts = 0;
         for (const entry of settled) {

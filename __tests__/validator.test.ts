@@ -200,13 +200,166 @@ describe('validateSource', () => {
         expect(shared.audioAmbiguous).toBe(true);
     });
 
+    it('falls through to the next segment when the first segment is empty (measured buzz quirk)', async () => {
+        const twoSegMedia = `#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXTINF:6.0,
+seg0.ts
+#EXTINF:6.0,
+seg1.ts
+`;
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MASTER, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/index.m3u8`]: response(twoSegMedia, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/seg0.ts`]: response(new Uint8Array([])),
+            [`${host}/high/seg1.ts`]: response(new Uint8Array([0x47, 0x40, 0x11, 0x10])),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(true);
+        expect(validation.steps.filter((step) => step.step === 'segment')).toHaveLength(2);
+    });
+
+    it('still rejects when every probed segment is empty', async () => {
+        const twoSegMedia = `#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXTINF:6.0,
+seg0.ts
+#EXTINF:6.0,
+seg1.ts
+`;
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MASTER, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/index.m3u8`]: response(twoSegMedia, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/seg0.ts`]: response(new Uint8Array([])),
+            [`${host}/high/seg1.ts`]: response(new Uint8Array([])),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(false);
+        expect(validation.reason).toBe('first segment is empty');
+    });
+
     it('rejects an image-only playlist with a named reason', async () => {
         const fetchBytes = fakeFetch({
             [masterUrl]: response(MEDIA.replace('seg0.ts', 'thumb.jpg')),
+            [`${host}/thumb.jpg`]: response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])),
         });
         const validation = await validateSource(source, fetchBytes);
         expect(validation.valid).toBe(false);
         expect(validation.imagesOnly).toBe(true);
+        expect(validation.reason).toBe('image playlist');
+    });
+
+    it('accepts a master whose first segment is a WEBP placeholder but later segments are TS (planetary pattern)', async () => {
+        // Measured 2026-12-21: planetary interleaves 72-byte WEBP segments
+        // among TS segments; segment 0 is WEBP on all three probed titles
+        // while segment 1 is TS. One image must not condemn the master.
+        const twoSegMedia = `#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXTINF:6.0,
+seg0.ts
+#EXTINF:6.0,
+seg1.ts
+`;
+        const webpPlaceholder = new Uint8Array(72);
+        webpPlaceholder.set(bytesOf('RIFF'), 0);
+        webpPlaceholder.set(bytesOf('WEBP'), 8);
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MASTER, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/index.m3u8`]: response(twoSegMedia, 200, 'application/vnd.apple.mpegurl'),
+            [`${host}/high/seg0.ts`]: response(webpPlaceholder, 200, 'image/webp'),
+            [`${host}/high/seg1.ts`]: response(new Uint8Array([0x47, 0x40, 0x11, 0x10]), 200, 'video/mp2t'),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(true);
+        expect(validation.imagesOnly).toBe(false);
+        expect(validation.heights).toEqual([2160, 1080, 360]);
+    });
+
+    it('accepts TS segments named .jpg (hscow serves media under image names)', async () => {
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MEDIA.replace('seg0.ts', '0.jpg')),
+            [`${host}/0.jpg`]: response(new Uint8Array([0x47, 0x40, 0x11, 0x10])),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(true);
+        expect(validation.imagesOnly).toBe(false);
+    });
+
+    it('reads muxed TS audio languages from the segment PMT (hscow multi-audio)', async () => {
+        const packet = (pid: number, payload: Uint8Array, pusi = false): Uint8Array => {
+            const out = new Uint8Array(188).fill(0xff);
+            out[0] = 0x47;
+            out[1] = (pusi ? 0x40 : 0x00) | ((pid >> 8) & 0x1f);
+            out[2] = pid & 0xff;
+            out[3] = 0x10;
+            out.set(payload.subarray(0, 184), 4);
+            return out;
+        };
+        const section = (tableId: number, body: Uint8Array): Uint8Array => {
+            const sectionLength = body.length + 4;
+            const out = new Uint8Array(1 + 3 + body.length + 4);
+            out[0] = 0;
+            out[1] = tableId;
+            out[2] = 0xb0 | ((sectionLength >> 8) & 0x0f);
+            out[3] = sectionLength & 0xff;
+            out.set(body, 4);
+            return out;
+        };
+        const desc = (lang: string) => new Uint8Array([0x0a, 0x03, ...[...lang].map((c) => c.charCodeAt(0))]);
+        const entry = (type: number, pid: number, lang?: string): Uint8Array => {
+            const d = lang ? desc(lang) : new Uint8Array([]);
+            const out = new Uint8Array(5 + d.length);
+            out[0] = type;
+            out[1] = 0xe0 | ((pid >> 8) & 0x1f);
+            out[2] = pid & 0xff;
+            out[3] = 0xf0 | ((d.length >> 8) & 0x0f);
+            out[4] = d.length & 0xff;
+            out.set(d, 5);
+            return out;
+        };
+        const patBody = new Uint8Array([
+            0x00,
+            0x01,
+            0xc1,
+            0x00,
+            0x00,
+            0x00,
+            0x01,
+            0xe0 | ((4096 >> 8) & 0x1f),
+            4096 & 0xff,
+        ]);
+        const pmtEntries = Buffer.concat([
+            Buffer.from(entry(0x1b, 256)),
+            Buffer.from(entry(0x0f, 257, 'hin')),
+            Buffer.from(entry(0x0f, 262, 'eng')),
+        ]);
+        const pmtBody = Buffer.concat([
+            Buffer.from([0x00, 0x01, 0xc1, 0x00, 0x00, 0xe1, 0x00, 0xf0, 0x00]),
+            pmtEntries,
+        ]);
+        const segment = new Uint8Array([
+            ...packet(0, section(0x00, patBody), true),
+            ...packet(4096, section(0x02, new Uint8Array(pmtBody)), true),
+            ...packet(256, new Uint8Array([0x00, 0x00, 0x01])),
+            ...packet(257, new Uint8Array([0x00, 0x00, 0x01])),
+        ]);
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MEDIA),
+            [`${host}/seg0.ts`]: response(segment, 200, 'video/mp2t'),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(true);
+        expect(validation.audioDeclared).toBe(true);
+        expect(validation.audioLanguages).toEqual(['hi', 'en']);
+    });
+
+    it('sniffs image magic bytes regardless of the segment name', async () => {
+        const fetchBytes = fakeFetch({
+            [masterUrl]: response(MEDIA),
+            [`${host}/seg0.ts`]: response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])),
+        });
+        const validation = await validateSource(source, fetchBytes);
+        expect(validation.valid).toBe(false);
         expect(validation.reason).toBe('image playlist');
     });
 

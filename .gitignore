@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# release signing secrets (keystore itself matched by *.jks above)
+signing.properties
+
 # typescript
 *.tsbuildinfo
 

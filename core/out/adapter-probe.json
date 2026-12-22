@@ -1,0 +1,971 @@
+{
+  "generatedAt": "2026-12-15T09:20:25.673Z",
+  "results": [
+    {
+      "adapter": "4khdhub",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 44777,
+      "error": null,
+      "streams": 15,
+      "valid": 1,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2neM9qckkRtnqK5dzOBQdVMiWvlBdToTz830l_9A2shMvA1gLlcfkVQNGKNv-jn1_NMxfurlaH",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/5BVtXL5TmZDA",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "index.jiomedia.workers.dev/cf22172c95afc4f98c411ba32251c2fdee8fa05719a5e58dde9c3778bd822f17d380fc5e4defd95",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2kG8wEQLW3NsvvF0xQgdlxm5Or4JTHv4LFMuzJLwfcav5PmLbMGjWB1ShNjOMPkV8rtwiTaJ7n",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/dJpNfX5l2ZJQ",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "dlhubcloud.laper993604546.workers.dev/4e19b0102cca9b43b58849131879c188ab3e93584b7778b9b89b9b5d9261c7f9180a852134c8253",
+          "headers": [],
+          "valid": true,
+          "reason": null,
+          "rangeIgnored": false
+        },
+        {
+          "quality": "1080p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2myva_icRwpp8wnHPOsvAW6eoc_qectYVGXjqhethUVMdemKBgXd1c6y10GRMNerQ-miSrxu41",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "1080p",
+          "host": "transfer.it/t/AEzhrL410TjB",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "4khdhub",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 45600,
+      "error": null,
+      "streams": 21,
+      "valid": 1,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2krGXeQxQFJJysrdA4bo_3-IJrGvHLkMVEXSxOjYNWtyOHU3ppjHWf_4HrJum7OBbk9Snwj1Vc",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/Bhkvib4D0JiB",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "spring-flower-340b.bajosa9590.workers.dev/07e7378d6f3f6df79b5700610c358c3411548c79b7a0f40f0b5771a7ccff50fed0832b3fa70841b",
+          "headers": [],
+          "valid": true,
+          "reason": null,
+          "rangeIgnored": false
+        },
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2lpEaY1ifMIlaYtuwgSYOzoM7r-dcIgQ_axxGzgYg-fv73_5FLcOTTZ8wn2ESgEVBY9f9qxQUj",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/P56Z7fpTFZrS",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "files.fbxxcdn.workers.dev/eeeb2af15e2901d680e7aa3183ca1902bc3abb237f32ec8f128d7968626f1914d0b364403296a3f",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2nnUsTkbiFFKwHeVinUfumfdhD9l8IxoMI0akIeBsK82l0TBZKLGAUKjurdkcVV5op9Zg1eO5w",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/bBJ9mGpBGBKL",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "4khdhub",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 46128,
+      "error": null,
+      "streams": 22,
+      "valid": 2,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2mJ0jw3XUUM7K7IFAFRTmMuaHvKSg0yOF9TBWHMXUeODCX4xROG487Z7yrwXN7XngSaBJVODxH",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/IO6JbTpHnBLR",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "files.jiomovies.workers.dev/52bdfaf2a5ee2c85c47559162b237bf46de6518351600f6fe6ce7eec7b61092ae1e7fbae7e31126",
+          "headers": [],
+          "valid": true,
+          "reason": null,
+          "rangeIgnored": false
+        },
+        {
+          "quality": "2160p",
+          "host": "dark-wind-9089.gitaj510308837.workers.dev/3d9614bb3ddf8c16a6832c5c0c1aca6bc587d84112baff4c478fa751c1b65a8d3ae58450ce3b9bb",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2lu_hnAOsGVVJRw3d8c_LN5XEU9j8NrrQjk3QDxNm50pnmiWsIxuIQ38J2FMxSqXFFeumOPYo6",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        },
+        {
+          "quality": "2160p",
+          "host": "transfer.it/t/HajbmOp3QDpR",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "2160p",
+          "host": "fileshub.fivay65193.workers.dev/e32f688eeca8e246ad1ea88a577d6be685f42680d9d5796d052063ea99054d61c13fb0e8e8d11a0",
+          "headers": [],
+          "valid": true,
+          "reason": null,
+          "rangeIgnored": false
+        },
+        {
+          "quality": "2160p",
+          "host": "video-downloads.googleusercontent.com/ADGPM2nwHTfecjbL7A8MuCIguX20O71RPClUiw-n0oIoXv1GkBvE_WJ-6hwuuKWd3Rem5a-KG1DLRl-",
+          "headers": [],
+          "valid": false,
+          "reason": "HTTP This operation was aborted"
+        }
+      ]
+    },
+    {
+      "adapter": "castletv",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 2816,
+      "error": null,
+      "streams": 2,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "720p",
+          "host": "img1.hscow.com/hls/78164859/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "480p",
+          "host": "img1.hscow.com/hls_mps/78164859/480/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        }
+      ]
+    },
+    {
+      "adapter": "castletv",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 5805,
+      "error": null,
+      "streams": 6,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "4K",
+          "host": "img1.hscow.com/hls/2ab614e3fd237e215ca7a9eb4f645f78/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "480p",
+          "host": "img1.hscow.com/hls_mps/619903b14a833867d9cd1453e931cf21/480/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "720p",
+          "host": "img1.hscow.com/hls_mps/a67403cd9ac643c54c90244dba9ccede/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "480p",
+          "host": "img1.hscow.com/hls_mps/c451cc2a14a4d0e3edb35a1eaa363573/480/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "720p",
+          "host": "img1.hscow.com/hls_mps/210544560/720/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        },
+        {
+          "quality": "480p",
+          "host": "img1.hscow.com/hls_mps/210544560/480/index_287.m3u8",
+          "headers": [
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection",
+            "Sec-Fetch-Dest",
+            "Sec-Fetch-Mode",
+            "Sec-Fetch-Site",
+            "DNT"
+          ],
+          "valid": false,
+          "reason": "image playlist"
+        }
+      ]
+    },
+    {
+      "adapter": "castletv",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 618,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "dahmermovies",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 1705,
+      "error": null,
+      "streams": 5,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "1080p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "1080p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        }
+      ]
+    },
+    {
+      "adapter": "dahmermovies",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 1215,
+      "error": null,
+      "streams": 5,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        }
+      ]
+    },
+    {
+      "adapter": "dahmermovies",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 2380,
+      "error": null,
+      "streams": 3,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "2160p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        },
+        {
+          "quality": "1080p",
+          "host": "p.111477.xyz/bulk",
+          "headers": [
+            "User-Agent",
+            "Referer",
+            "Accept",
+            "Range"
+          ],
+          "valid": false,
+          "reason": "HTTP 403"
+        }
+      ]
+    },
+    {
+      "adapter": "hdghartv",
+      "dead": "domain closed: /api/search redirects to https://hdghartv.cc/closed (200, HTML) — no JSON is served any more",
+      "title": "movie:550",
+      "ms": 499,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "hdghartv",
+      "dead": "domain closed: /api/search redirects to https://hdghartv.cc/closed (200, HTML) — no JSON is served any more",
+      "title": "movie:27205",
+      "ms": 188,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "hdghartv",
+      "dead": "domain closed: /api/search redirects to https://hdghartv.cc/closed (200, HTML) — no JSON is served any more",
+      "title": "tv:1399:s1e1",
+      "ms": 160,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "onetouchtv",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 277,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "onetouchtv",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 1989,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "onetouchtv",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 219,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "streamflix",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 849,
+      "error": null,
+      "streams": 1,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "Auto",
+          "host": "cf.streamflixserver.site/movies/1999/fightclub.mkv",
+          "headers": [
+            "User-Agent"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "streamflix",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 1,
+      "error": null,
+      "streams": 1,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "Auto",
+          "host": "cf.streamflixserver.site/movies/2010/inception.mkv",
+          "headers": [
+            "User-Agent"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "streamflix",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 830,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "vaplayer",
+      "dead": "API contract changed: streamdata.vaplayer.ru/api.php answers 200 but data has only [title, imdb_id, file_name, backdrop, cast_urls] — stream_urls, the field this adapter reads, is gone; recovering it would mean reverse-engineering the new API",
+      "title": "movie:550",
+      "ms": 246,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "vaplayer",
+      "dead": "API contract changed: streamdata.vaplayer.ru/api.php answers 200 but data has only [title, imdb_id, file_name, backdrop, cast_urls] — stream_urls, the field this adapter reads, is gone; recovering it would mean reverse-engineering the new API",
+      "title": "movie:27205",
+      "ms": 141,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "vaplayer",
+      "dead": "API contract changed: streamdata.vaplayer.ru/api.php answers 200 but data has only [title, imdb_id, file_name, backdrop, cast_urls] — stream_urls, the field this adapter reads, is gone; recovering it would mean reverse-engineering the new API",
+      "title": "tv:1399:s1e1",
+      "ms": 134,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "videasy",
+      "dead": "origin down: api.speedracelight.com answers HTTP 522 (Cloudflare, connection to origin timed out) after ~20 s on both /seed and /cdn/sources-with-title",
+      "title": "movie:550",
+      "ms": 354,
+      "error": "seed HTTP 404",
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "videasy",
+      "dead": "origin down: api.speedracelight.com answers HTTP 522 (Cloudflare, connection to origin timed out) after ~20 s on both /seed and /cdn/sources-with-title",
+      "title": "movie:27205",
+      "ms": 406,
+      "error": "seed HTTP 404",
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "videasy",
+      "dead": "origin down: api.speedracelight.com answers HTTP 522 (Cloudflare, connection to origin timed out) after ~20 s on both /seed and /cdn/sources-with-title",
+      "title": "tv:1399:s1e1",
+      "ms": 152,
+      "error": "seed HTTP 404",
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "vidlink",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 1386,
+      "error": null,
+      "streams": 3,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "720p",
+          "host": "www.fzmovies.net/movie-Fight%20Club--hmp4.htm-h265",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "480p",
+          "host": "www.fzmovies.net/movie-Fight%20Club--hmp4.htm-h265",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "360p",
+          "host": "www.fzmovies.net/movie-Fight%20Club--hmp4.htm-h265",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "vidlink",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 274,
+      "error": null,
+      "streams": 4,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "1080p",
+          "host": "www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "480p",
+          "host": "www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        },
+        {
+          "quality": "360p",
+          "host": "www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP fetch failed"
+        }
+      ]
+    },
+    {
+      "adapter": "vidlink",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 980,
+      "error": null,
+      "streams": 5,
+      "valid": 0,
+      "checks": [
+        {
+          "quality": "2160p",
+          "host": "bcdn.hakunaymatata.com/resource/2359b948c3c709d244b5df25d332bf14.mp4",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP 429"
+        },
+        {
+          "quality": "1080p",
+          "host": "bcdn.hakunaymatata.com/resource/h265/ce8ff8b8d78c6aec54f98cc02ad0869d.mp4",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP 429"
+        },
+        {
+          "quality": "720p",
+          "host": "bcdn.hakunaymatata.com/resource/h265/616f03840344e8d605bf6ab00c8a7fa8.mp4",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP 429"
+        },
+        {
+          "quality": "480p",
+          "host": "bcdn.hakunaymatata.com/resource/h265/e9706b452edfb3b71631e5745ec5bf8a.mp4",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP 429"
+        },
+        {
+          "quality": "360p",
+          "host": "bcdn.hakunaymatata.com/resource/h265/71a6a8a058afb77d877557562814c352.mp4",
+          "headers": [
+            "Referer"
+          ],
+          "valid": false,
+          "reason": "HTTP 429"
+        }
+      ]
+    },
+    {
+      "adapter": "vixsrc",
+      "dead": null,
+      "title": "movie:550",
+      "ms": 3083,
+      "error": null,
+      "streams": 1,
+      "valid": 1,
+      "checks": [
+        {
+          "quality": "720p",
+          "host": "vixsrc.to/playlist/170060",
+          "headers": [
+            "Referer",
+            "User-Agent"
+          ],
+          "valid": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "adapter": "vixsrc",
+      "dead": null,
+      "title": "movie:27205",
+      "ms": 2257,
+      "error": null,
+      "streams": 1,
+      "valid": 1,
+      "checks": [
+        {
+          "quality": "720p",
+          "host": "vixsrc.to/playlist/790935",
+          "headers": [
+            "Referer",
+            "User-Agent"
+          ],
+          "valid": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "adapter": "vixsrc",
+      "dead": null,
+      "title": "tv:1399:s1e1",
+      "ms": 8440,
+      "error": null,
+      "streams": 1,
+      "valid": 1,
+      "checks": [
+        {
+          "quality": "720p",
+          "host": "vixsrc.to/playlist/629736",
+          "headers": [
+            "Referer",
+            "User-Agent"
+          ],
+          "valid": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "adapter": "zxcstreams",
+      "dead": "dead domain: curl could not resolve host for zxcstream.xyz, zxcprime.xyz and r1.zxcstream.xyz (DNS NXDOMAIN)",
+      "title": "movie:550",
+      "ms": 385,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "zxcstreams",
+      "dead": "dead domain: curl could not resolve host for zxcstream.xyz, zxcprime.xyz and r1.zxcstream.xyz (DNS NXDOMAIN)",
+      "title": "movie:27205",
+      "ms": 12,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    },
+    {
+      "adapter": "zxcstreams",
+      "dead": "dead domain: curl could not resolve host for zxcstream.xyz, zxcprime.xyz and r1.zxcstream.xyz (DNS NXDOMAIN)",
+      "title": "tv:1399:s1e1",
+      "ms": 10,
+      "error": null,
+      "streams": 0,
+      "valid": 0,
+      "checks": []
+    }
+  ]
+}

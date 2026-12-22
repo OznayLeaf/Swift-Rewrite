@@ -90,6 +90,8 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
     let buffering = false;
     let started = false;
     let cap: number | null = null;
+    /** Preferred audio languages for muxed multi-audio TS filtering (ts-filter). */
+    let audioPreference: readonly string[] = ['en'];
     /** The previous load's resume seek must not fire on the next source. */
     let startCleanup: (() => void) | null = null;
 
@@ -214,6 +216,7 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
             }
 
             void attachHls(video, source.uri, {
+                preferredAudioLangs: audioPreference,
                 onReady: () => {
                     if (current !== generation) return;
                     reportTracks();
@@ -290,6 +293,9 @@ function createAdapter(video: HTMLVideoElement, emitter: PlayerEmitter): PlayerA
         selectQuality(next: number | null) {
             cap = next;
             if (hls && hls.engine === 'hlsjs') hls.setLevelCap(next);
+        },
+        setAudioLanguagePreference(languages: readonly string[]) {
+            audioPreference = languages.length > 0 ? [...languages] : ['en'];
         },
         destroy() {
             generation += 1;

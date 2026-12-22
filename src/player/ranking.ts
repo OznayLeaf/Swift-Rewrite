@@ -222,6 +222,26 @@ export function sourceAudioRows(ranked: readonly StreamSource[]): AudioRow[] {
 }
 
 /**
+ * Rows for a muxed multi-audio TS source: the file itself carries several
+ * audio PIDs (PMT-verified, `audioVerified` with more than one language).
+ * Selecting a row cannot switch an adapter track (there is none exposed),
+ * so the session reloads the source with that language as the TS filter's
+ * preference. `ts:<code>` ids carry the choice.
+ */
+export function muxedAudioRows(source: StreamSource): AudioRow[] {
+    if (!source.audioVerified || source.audio.length <= 1) return [];
+    const seen = new Set<string>();
+    const rows: AudioRow[] = [];
+    for (const entry of source.audio) {
+        const code = normalize(entry);
+        if (!code || seen.has(code)) continue;
+        seen.add(code);
+        rows.push({ id: `ts:${code}`, label: shortName(code), language: code });
+    }
+    return rows;
+}
+
+/**
  * The Audio menu (17.5): short language names (`Eng`), `Track N` when the
  * container names no language, and a number when two rows share a language.
  */

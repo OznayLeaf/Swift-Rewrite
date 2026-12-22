@@ -358,6 +358,20 @@
       }
     },
     {
+      "id": "ref-lookmovie",
+      "name": "LookMovie",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
       "id": "ref-onetouchtv",
       "name": "OneTouchTV",
       "source": "reference",
@@ -372,8 +386,78 @@
       }
     },
     {
+      "id": "ref-primesrc",
+      "name": "PrimeSrc",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
       "id": "ref-streamflix",
       "name": "StreamFlix",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "ref-twoembed",
+      "name": "TwoEmbed",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "ref-videm",
+      "name": "Videm",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "ref-vidgold",
+      "name": "VidGold",
+      "source": "reference",
+      "baseUrl": null,
+      "supportsMovie": true,
+      "supportsTv": true,
+      "headers": [],
+      "crypto": [],
+      "status": {
+        "android": "untested",
+        "web": "untested"
+      }
+    },
+    {
+      "id": "ref-vidrock",
+      "name": "VidRock",
       "source": "reference",
       "baseUrl": null,
       "supportsMovie": true,

@@ -105,6 +105,23 @@ export function Sheet({
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const [progress] = useState(() => new Animated.Value(0));
     const [mounted, setMounted] = useState(open);
+    // Web fullscreen renders only the fullscreen element's subtree (the
+    // player root). A Modal portals outside it, so a menu opened in
+    // fullscreen ended up under the video (measured 2026-12-22: panel
+    // present, visible, centred — and `insideFullscreen: false`). While
+    // fullscreen is active the float window renders inline instead,
+    // inside the player root that carries the fullscreen request.
+    // Seeded synchronously: flipping into the inline branch after mount
+    // remounts the panel and strands its open animation at opacity ~0.
+    const [webFullscreen, setWebFullscreen] = useState(
+        () => Platform.OS === 'web' && typeof document !== 'undefined' && document.fullscreenElement !== null,
+    );
+    useEffect(() => {
+        if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+        const onChange = () => setWebFullscreen(document.fullscreenElement !== null);
+        document.addEventListener('fullscreenchange', onChange);
+        return () => document.removeEventListener('fullscreenchange', onChange);
+    }, []);
     const [height, setHeight] = useState(0);
     const clearance = bottomClearance ?? 82 + insets.bottom;
     const floats = variant === 'float';
@@ -220,21 +237,30 @@ export function Sheet({
     // page's own scrim stopped at the navigation and left it bright (6.4). The
     // floating card keeps the content area's centre (the title's centre) on a
     // wide window instead of jumping left by half the sidebar.
+    const content = (
+        <View style={StyleSheet.absoluteFill} testID={testID}>
+            {scrim}
+            {floats ? (
+                <View
+                    pointerEvents="box-none"
+                    style={[StyleSheet.absoluteFill, styles.centre, { paddingLeft: space[5] + layout.navWidth }]}
+                >
+                    {panel}
+                </View>
+            ) : (
+                panel
+            )}
+        </View>
+    );
+
+    // In web fullscreen the Modal portal would render outside the
+    // fullscreen subtree and stay invisible; the float window (the
+    // player's menus) must stay inline inside the fullscreen root.
+    if (Platform.OS === 'web' && floats && webFullscreen) return content;
+
     return (
         <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-            <View style={StyleSheet.absoluteFill} testID={testID}>
-                {scrim}
-                {floats ? (
-                    <View
-                        pointerEvents="box-none"
-                        style={[StyleSheet.absoluteFill, styles.centre, { paddingLeft: space[5] + layout.navWidth }]}
-                    >
-                        {panel}
-                    </View>
-                ) : (
-                    panel
-                )}
-            </View>
+            {content}
         </Modal>
     );
 }

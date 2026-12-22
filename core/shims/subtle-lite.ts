@@ -188,21 +188,47 @@ export function hasNativeSubtle(): boolean {
     return typeof host.crypto?.subtle === 'object' && host.crypto.subtle !== null;
 }
 
+let liteFallback: SubtleLike | null = null;
+
 export function installSubtleLite(): 'native' | 'lite' {
     if (hasNativeSubtle()) return 'native';
+    liteFallback = subtleLite;
     const host = globalThis as unknown as { crypto?: Record<string, unknown> };
     const existing = host.crypto ?? {};
-    host.crypto = {
+    const replacement = {
         ...existing,
         subtle: subtleLite,
         getRandomValues: (array: Uint8Array) => randomValues(array),
     };
+    // Insecure origins (http://192.168.x.x from a phone browser) expose
+    // `window.crypto` as getter-only: a plain assignment throws in strict
+    // mode and used to kill the whole bundle at load (measured 2026-12-17).
+    // Try every installation route, never throw, and keep the module-level
+    // fallback so getSubtle() still resolves.
+    try {
+        host.crypto = replacement;
+    } catch {
+        try {
+            Object.defineProperty(globalThis, 'crypto', {
+                value: replacement,
+                configurable: true,
+                writable: true,
+            });
+        } catch {
+            try {
+                const current = host.crypto as Record<string, unknown> | undefined;
+                if (current) current.subtle = subtleLite;
+            } catch {
+                // getSubtle() falls back to liteFallback below.
+            }
+        }
+    }
     return 'lite';
 }
 
 export function getSubtle(): SubtleLike {
     const host = globalThis as unknown as { crypto?: { subtle?: SubtleLike } };
-    const subtle = host.crypto?.subtle;
+    const subtle = host.crypto?.subtle ?? liteFallback;
     if (!subtle) throw new Error('SubtleLite: crypto.subtle is not installed');
     return subtle;
 }

@@ -145,17 +145,6 @@ function isTrackingParam(name: string): boolean {
 export function dedupeKey(url: string): string {
     try {
         const parsed = new URL(url);
-        if (/^\/(v1\/)?proxy/.test(parsed.pathname)) {
-            const payload = parsed.searchParams.get('data');
-            if (payload) {
-                try {
-                    const inner = JSON.parse(payload)?.url;
-                    if (typeof inner === 'string') return dedupeKey(inner);
-                } catch {
-                    // fall through
-                }
-            }
-        }
         const params: [string, string][] = [];
         for (const [name, value] of parsed.searchParams) {
             if (isVolatileParam(name) || isTrackingParam(name)) continue;

@@ -8,10 +8,15 @@
  *
  * The rules come from the failures measured in NOTES §4.7/§4.8:
  *   - a playlist must parse, and its first segment must return media bytes;
- *   - an image-only playlist (`#EXTM3U` with .jpg segments) is not a video;
+ *   - a playlist whose segments are image bytes is not a video (judged by
+ *     segment content, not extension: hscow names TS segments `.jpg`);
  *   - a 403/429/522 body is frequently an HTML page, not an error document;
  *   - a host that ignores `Range` cannot be seeked and, on Android, stalls.
+ *   - muxed TS audio languages come from the segment PMT when the playlist
+ *     declares no renditions (hscow files: hin/tam/tel/kan/mal/eng in one TS).
  */
+
+import { parseTsStreams } from './ts-parse';
 
 /** A source as the core hands it to a player (headers included, §16.5). */
 export interface StreamLike {
@@ -165,15 +170,33 @@ export function declaredAudioLanguages(info: PlaylistInfo): {
     return { languages: [...languages], declared: groups.size > 0, ambiguous };
 }
 
-export type SniffKind = 'playlist' | 'html' | 'json' | 'empty' | 'media';
+export type SniffKind = 'playlist' | 'html' | 'json' | 'empty' | 'image' | 'media';
 
 /**
  * What the bytes are, not what the header claims. VixSrc's CDN labels MPEG-TS
  * segments `text/html`, and several rejected requests answer with an HTML page
- * under a `video/*` content type — both were measured in §4.7.
+ * under a `video/*` content type — both were measured in §4.7. Image magic is
+ * checked too: hscow/castletv serve TS segments named `.jpg`, and judging by
+ * extension rejected real 720p video as an image playlist (measured
+ * 2026-12-17 on Spider-Man/Odyssey: segment bytes are TS, names are .jpg).
  */
 export function sniffKind(bytes: Uint8Array): SniffKind {
     if (bytes.length === 0) return 'empty';
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image';
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image';
+    if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return 'image';
+    if (
+        bytes.length >= 12 &&
+        bytes[0] === 0x52 &&
+        bytes[1] === 0x49 &&
+        bytes[2] === 0x46 &&
+        bytes[3] === 0x46 &&
+        bytes[8] === 0x57 &&
+        bytes[9] === 0x45 &&
+        bytes[10] === 0x42 &&
+        bytes[11] === 0x50
+    )
+        return 'image';
     // A UTF-8 BOM is three latin1 bytes, so it has to be skipped before decoding.
     const start = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
     const head = new TextDecoder('latin1').decode(bytes.subarray(start, start + 64)).trimStart();
@@ -388,6 +411,14 @@ export async function validateSource(
             return { ...emptyValidation('progressive'), steps, rangeSupported, reason: 'HTML instead of media' };
         if (kind === 'json')
             return { ...emptyValidation('progressive'), steps, rangeSupported, reason: 'JSON instead of media' };
+        if (kind === 'image')
+            return {
+                ...emptyValidation('progressive'),
+                steps,
+                rangeSupported,
+                imagesOnly: true,
+                reason: 'image instead of media',
+            };
         if (/^text\//i.test(head.contentType)) {
             return {
                 ...emptyValidation('progressive'),
@@ -443,6 +474,14 @@ async function validateHls(
     let playlistUrl = source.url;
     let playlist = parsed;
 
+    // The master's own RESOLUTION lines are host-declared evidence, kept
+    // even when the child/segment probe below fails (measured 2026-12-21:
+    // Dune 2 / Home Alone Auto masters lost their 1080p+ heights entirely
+    // when a proxied child fetch timed out, leaving a bare "Auto").
+    const declaredHeights = [...new Set(parsed.variants.map((variant) => variant.height).filter((height) => height > 0))].sort(
+        (a, b) => b - a,
+    );
+
     if (parsed.isMaster) {
         const variants = [...parsed.variants].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
         const preferred = variants.find((variant) => variant.height > 0 && variant.height <= 1080) ?? variants[0];
@@ -457,7 +496,7 @@ async function validateHls(
             url: hostPath(playlistUrl),
         });
         if (child.status < 200 || child.status >= 300 || sniffKind(child.bytes) !== 'playlist') {
-            return { ...emptyValidation('hls'), steps, reason: `child playlist HTTP ${child.status}` };
+            return { ...emptyValidation('hls'), heights: declaredHeights, steps, reason: `child playlist HTTP ${child.status}` };
         }
         playlist = parsePlaylist(new TextDecoder('utf-8').decode(child.bytes));
         if (playlist.isMaster) return { ...emptyValidation('hls'), steps, reason: 'child playlist is another master' };
@@ -472,31 +511,67 @@ async function validateHls(
     if (playlist.segments.length === 0) {
         return { ...emptyValidation('hls'), heights, steps, reason: 'playlist without segments' };
     }
-    if (playlist.imagesOnly) {
+    // NOTE: no extension-based image rejection here. hscow serves TS
+    // segments named .jpg; the verdict below is by segment bytes (above).
+
+    // Probe the first segment — and, when it comes back empty or as an
+    // image, the next two (measured: one buzz rendition serves a
+    // header-only first segment at the origin while its second segment is
+    // full media, which is a broken probe target, not a dead stream; the
+    // planetary CDN likewise interleaves 72-byte WEBP placeholder
+    // segments among real TS segments — segment 0 is WEBP on Spider-Man /
+    // Dune 2 / Home Alone while segment 1 is TS, so one image segment
+    // must not condemn the master). HTTP/HTML/JSON answers are facts
+    // about the stream and still fail immediately; only a run of nothing
+    // but images across every probed segment is an image playlist.
+    let segment: ByteResponse | null = null;
+    for (let index = 0; index < Math.min(3, playlist.segments.length); index += 1) {
+        const segmentUrl = new URL(playlist.segments[index] as string, playlistUrl).href;
+        segment = await fetchBytes(segmentUrl, {
+            headers,
+            timeoutMs: context.timeoutMs,
+            range: `bytes=0-${VALIDATE_SEGMENT_BYTES - 1}`,
+        });
+        steps.push({
+            step: 'segment',
+            status: segment.status,
+            contentType: segment.contentType,
+            bytes: segment.bytes.length,
+            url: hostPath(segmentUrl),
+        });
+        if (segment.error) return { ...emptyValidation('hls'), heights, steps, reason: segment.error };
+        if (segment.status < 200 || segment.status >= 300) {
+            return { ...emptyValidation('hls'), heights, steps, reason: `first segment HTTP ${segment.status}` };
+        }
+        const kind = sniffKind(segment.bytes);
+        if (kind === 'html') return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is HTML' };
+        if (kind === 'json') return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is JSON' };
+        if (kind !== 'empty' && kind !== 'image') break;
+    }
+    if (segment && sniffKind(segment.bytes) === 'image') {
         return { ...emptyValidation('hls'), heights, steps, imagesOnly: true, reason: 'image playlist' };
     }
-
-    const segmentUrl = new URL(playlist.segments[0] as string, playlistUrl).href;
-    const segment = await fetchBytes(segmentUrl, {
-        headers,
-        timeoutMs: context.timeoutMs,
-        range: `bytes=0-${VALIDATE_SEGMENT_BYTES - 1}`,
-    });
-    steps.push({
-        step: 'segment',
-        status: segment.status,
-        contentType: segment.contentType,
-        bytes: segment.bytes.length,
-        url: hostPath(segmentUrl),
-    });
-    if (segment.error) return { ...emptyValidation('hls'), heights, steps, reason: segment.error };
-    if (segment.status < 200 || segment.status >= 300) {
-        return { ...emptyValidation('hls'), heights, steps, reason: `first segment HTTP ${segment.status}` };
+    if (!segment || sniffKind(segment.bytes) === 'empty') {
+        return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is empty' };
     }
-    const segmentKind = sniffKind(segment.bytes);
-    if (segmentKind === 'empty') return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is empty' };
-    if (segmentKind === 'html') return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is HTML' };
-    if (segmentKind === 'json') return { ...emptyValidation('hls'), heights, steps, reason: 'first segment is JSON' };
+
+    // Muxed TS declares no renditions in the playlist; its PMT does (and is
+    // the only truthful language list for those files — provider labels for
+    // the same bytes conflict across languages and get dropped as Unknown).
+    let audioLanguages = audio.languages;
+    let audioDeclared = audio.declared;
+    let audioAmbiguous = audio.ambiguous;
+    if (!audioDeclared) {
+        const ts = parseTsStreams(segment.bytes);
+        if (ts && ts.audio.length > 0) {
+            const langs = [...new Set(ts.audio.map((a) => a.lang).filter((l): l is string => l !== null))];
+            if (langs.length > 0) {
+                audioLanguages = langs;
+                audioDeclared = true;
+                audioAmbiguous = false;
+            }
+        }
+    }
 
     return {
         ...emptyValidation('hls'),
@@ -505,9 +580,9 @@ async function validateHls(
         steps,
         encrypted: playlist.encrypted || parsed.encrypted,
         imagesOnly: false,
-        audioLanguages: audio.languages,
-        audioDeclared: audio.declared,
-        audioAmbiguous: audio.ambiguous,
+        audioLanguages,
+        audioDeclared,
+        audioAmbiguous,
     };
 }
 

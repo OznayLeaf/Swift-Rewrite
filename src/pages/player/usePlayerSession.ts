@@ -19,7 +19,15 @@ import {
     startPosition,
     tickIsStale,
 } from '../../player/playback';
-import { NO_CODECS, chooseAudio, nextAudioRank, preferredAudioOrder, rankForPlayer, sourceAudioRows } from '../../player/ranking';
+import {
+    NO_CODECS,
+    chooseAudio,
+    muxedAudioRows,
+    nextAudioRank,
+    preferredAudioOrder,
+    rankForPlayer,
+    sourceAudioRows,
+} from '../../player/ranking';
 import { codeForName, normalize } from '../../settings/languages';
 import { cueAt, parseVtt, type Cue } from '../../player/webvtt';
 
@@ -239,6 +247,9 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             firstFrameTimer.current = setTimeout(() => {
                 advanceRef.current('The source did not start in time.');
             }, FIRST_FRAME_MS);
+            // Web filters muxed multi-audio TS to the preferred language's
+            // PID (hls.js cannot switch TS tracks); native players ignore it.
+            adapter.setAudioLanguagePreference?.(preferredRef.current);
             adapter.load({
                 uri: source.url,
                 type: source.type,
@@ -394,12 +405,20 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
                 }
                 const pick = chooseAudio(tracks.audio, preferred);
                 if (!pick) {
+                    // Muxed multi-audio TS: no rendition tracks exist, but the
+                    // current source's PMT-verified languages do (D60). Adopt
+                    // the preferred-language muxed row (the TS filter plays it).
+                    const current = rankedRef.current[rankRef.current];
+                    const muxed = current ? muxedAudioRows(current) : [];
+                    const muxedRow = muxed.find((entry) => preferred.includes(entry.language));
+                    if (muxedRow) {
+                        patch({ audioId: muxedRow.id });
+                        return;
+                    }
                     // Single-audio master: the selectable rows come from the
                     // ranked sources (sourceAudioRows), so adopt the first
                     // preferred language's source row as the current audio.
-                    const row = sourceAudioRows(rankedRef.current).find((entry) =>
-                        preferred.includes(entry.language),
-                    );
+                    const row = sourceAudioRows(rankedRef.current).find((entry) => preferred.includes(entry.language));
                     if (row) patch({ audioId: row.id });
                     return;
                 }
@@ -497,6 +516,18 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             seekTo(positionRef.current + deltaMs);
         },
         setAudio(id: string) {
+            // Muxed-TS row (`ts:<code>`): no adapter track exists to select,
+            // so promote that language in the preference and reload the
+            // current source — the web TS filter then keeps only its PID
+            // (native players select the PID themselves and ignore this).
+            if (id.startsWith('ts:')) {
+                const lang = id.slice('ts:'.length);
+                preferredRef.current = [lang, ...preferredRef.current.filter((code) => code !== lang)];
+                adapter?.setAudioLanguagePreference?.(preferredRef.current);
+                patch({ audioId: id });
+                start(rankRef.current, clampPosition(positionRef.current, durationRef.current));
+                return;
+            }
             // CastleTV-style sources encode language in the source list, not
             // the manifest: a `source:<rank>` row prepares that ranked source
             // (at the current position) instead of selecting a track.

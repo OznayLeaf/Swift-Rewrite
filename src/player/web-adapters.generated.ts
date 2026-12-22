@@ -6,9 +6,9 @@
  * per-source gate in `src/engine/validator.ts` handles format, and this list
  * handles the adapters whose discovery request a browser cannot make at all.
  *
- * Measured 2026-11-29T14:18:32.969Z in: chromium, firefox, webkit.
+ * Measured 2026-12-17T11:55:57.217Z in: chromium.
  */
-export const WEB_PLAYABLE_ADAPTERS: readonly string[] = ['ref-castletv'];
+export const WEB_PLAYABLE_ADAPTERS: readonly string[] = ['ref-castletv', 'ref-vidrock'];
 
 export function isAdapterWebPlayable(adapterId: string): boolean {
     return WEB_PLAYABLE_ADAPTERS.includes(adapterId);
