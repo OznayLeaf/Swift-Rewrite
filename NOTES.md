@@ -51,13 +51,16 @@ section below disagrees, this block and the later section win):
 - Quality gates re-run for this reconciliation: **434 tests / 37 suites
   pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
 - Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
-- **Phases 10–12 not started:** no `expo-updates`, no `src/updates/`
-  (see `docs/release.md` "Over-the-air updates"); CI is verify-only
-  (`.github/workflows/ci.yml`, no deploy/release job); Phase 12 polish is
-  partial (§§15–16, §18) with no final acceptance pass recorded.
+- **Phase 10 (updates, §21) implemented:** EAS OTA (fingerprint runtime,
+  preview reception measured on the emulator), in-app GitHub APK updater,
+  web SW banner; signed `v1.0.0` arm64 APK published on GitHub Releases.
+  Production OTA publish and on-device APK-update install still pending
+  (see §21). **Phase 11** is partial (CI verify-only in
+  `.github/workflows/ci.yml`, no deploy/release job; `_headers`/`_redirects`
+  exist); **Phase 12** polish is partial (§§15–16, §18) with no final
+  acceptance pass recorded.
 - Known lag in other `.md` files (left as-is; this file is the current
-  record): `README.md` "Project status" stops at Phase 9 and does not
-  mention §20; `CINEPRO_INTEGRATION_REPORT.md` is a 2026-12-16/17 snapshot
+  record): `CINEPRO_INTEGRATION_REPORT.md` is a 2026-12-16/17 snapshot
   superseded by §20 D67–D70 (proxy, provider count, test counts);
   `docs/privacy.md` still says the web build falls back to TMDb's
   certification limit, which §14.3 removed.
@@ -2334,3 +2337,86 @@ Turnstile-gated, so it resolves no live sources from fetch clients.
   partial, web blocked, node ok. Bundle: 30 providers (17 CinePro + 13
   reference), `core:verify` passes; full suite 434/434, typecheck/lint
   clean.
+
+---
+
+## 21. Phase 10 — updates (2026-12-23)
+
+Implemented to §20. Decision numbers continue the §20 sequence.
+
+- **D71** | **Local release signing; EAS Update on the personal Expo account** |
+  The APK is built locally with Gradle and signed with a dedicated keystore
+  generated for this project (`swift-release.jks` at the repo root, passwords
+  in gitignored `signing.properties`; `plugins/withAndroidSigning.js` copies
+  them into the generated `gradle.properties` and points the release build
+  type at them, falling back to debug signing when absent). Certificate
+  SHA-256 `cbbab0d0…e265a2`. **Back this keystore up off-machine: losing it
+  means no future APK can install over a published build.** EAS project
+  `cc570c64-87a9-4f80-bbba-c5af613ac9ce` (account `user654321`) created with
+  `eas init` + `eas update:configure`; the CLI cannot write a dynamic TS
+  config, so `extra.eas.projectId`, `runtimeVersion: fingerprint` and the
+  `updates` block (incl. the channel header) were set in `app.config.ts` by
+  hand and then confirmed with `eas update:configure` and `expo config`.
+- **D72** | **Channel for local builds rides `SWIFT_UPDATE_CHANNEL`** |
+  EAS profiles set the channel for cloud builds; a locally built APK gets
+  `updates.requestHeaders: {"expo-channel-name": …}` from
+  `SWIFT_UPDATE_CHANNEL` at prebuild time (default `production`). Measured:
+  the evaluated channel changes the fingerprint hash (production config →
+  Android runtime `99803a1b…`; `SWIFT_UPDATE_CHANNEL=preview` prebuild +
+  publish → `29e5386f…`), so the publish environment must match the build
+  environment for a test build. The shipped `v1.0.0` APK embeds fingerprint
+  `99803a1b3575170c8b787ea60335a4f9063e33e1` (verified from
+  `assets/fingerprint` inside the APK) and the production channel.
+- **D73** | **One store, three paths** | `src/updates/store.ts` holds OTA,
+  APK and service-worker phases for the Settings row and the Shell banner.
+  Native OTA (`ota.ts`, `expo-updates` guarded by `isEnabled` + `!__DEV__`),
+  GitHub APK (`apk.ts`: shared `latest()` lookup, semver compare with a
+  `versionCode:` body-footer fallback, resumable legacy-FS download,
+  content-URI installer intent, unknown-sources settings fallback), web SW
+  (`swUpdate.web.ts`: waiting-worker banner, `SKIP_WAITING`, hourly
+  `registration.update()`, reload deferred while the player is open so
+  playback is never interrupted). Checks: launch + foreground, throttled
+  6 h (20.3). `expo-file-system/legacy` is used deliberately — SDK 58 still
+  exports `createDownloadResumable`/`getContentUriAsync` there.
+- **D74** | **v1.0.0 is a full release, arm64-v8a only** | `app-release.apk`
+  built `:app:assembleRelease -PreactNativeArchitectures=arm64-v8a`: 30 MB,
+  `versionCode 1` / `versionName 1.0.0`, `native-code: 'arm64-v8a'`,
+  `apksigner` v2 verified against the D71 key, APK SHA-256
+  `F565712C…EDEA`. Published as GitHub Release `v1.0.0` (not a prerelease —
+  `releases/latest` ignores prereleases) with
+  `swift-v1.0.0-arm64-v8a.apk`, which `pickApk` prefers; unauthenticated
+  `releases/latest` verified to return it.
+
+**OTA reception, measured (2026-12-23).** A preview-channel x86_64 test APK
+(same signing key, same `99803a1b…` fingerprint, preview channel header) was
+built and installed on the Pixel_6 emulator (existing debug-signed install
+rejected — signature mismatch is the update-integrity check working). A
+preview update carrying a visible marker footer text was published
+(update ID `01a2a344-…`, runtime `99803a1b…`), then: launch → download on
+load → force-stop → relaunch → Settings footer read
+`Swift · personal build · OTA-TEST-99803A` via uiautomator dump. Marker
+reverted afterwards; the preview channel holds the marker update until the
+next preview publish. Not yet done: a **production** OTA publish (no
+JS-only change pending — first real one ships `eas update --channel
+production`), an arm64-device install/update run, and the in-app APK
+updater's on-device install (code-complete; needs an installed older build
+plus a newer release to exercise end to end).
+
+**Windows build hygiene (measured, this machine).** Local release builds hit
+`ENOTEMPTY`/access-denied on freshly created files and empty directories
+across `node_modules/*/android/build` and `android/` (a stale Metro dev
+server held `android/`; Defender scanning locks fresh `.so` outputs;
+`rmdir /S` and Node `rmdir` fail on empty dirs that `cmd rmdir` accepts).
+Working recipe: stop Gradle/Kotlin daemons, pre-delete every module's
+`intermediates/{merged_native_libs,library_and_local_jars_jni,merged_jni_libs}`
+before `assembleRelease`, and retry. One local-only patch was needed:
+`expo-constants/scripts/getAppConfig.js` gained `mkdirSync(destinationDir,
+{recursive:true})` in `node_modules` — reinstalling dependencies loses it
+(next `npm ci` on this machine fails `:expo-constants:createReleaseExpoConfig`
+with ENOENT until reapplied). Retry-until-success looping alone did not
+converge in 18 attempts; the pre-clean did (2m33s). Admin Defender exclusion
+for this repo would remove the class of failure; it was not available.
+
+**Verified:** 442 tests / 38 suites (8 new in `updates.test.ts`), `tsc`,
+`expo lint`, prettier clean; web export builds with the new modules
+(30 SW precache files); `core:verify` unaffected (30 providers).
