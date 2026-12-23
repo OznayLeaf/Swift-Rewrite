@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { prefetchSources } from '../detail/prefetch';
 
 import { heroVM } from '../data/cards';
 import type { HeroVM, PosterVM, ProgressEntry, Title } from '../data/models';
@@ -80,6 +82,38 @@ export function useHomeData(): HomeData {
         if (showItems.length > 0) rows.push({ heading: HEADING.shows, items: showItems, titles: snapshot.tv });
         return rows;
     }, [recentItems, savedItems, movieItems, showItems, savedEntries, snapshot.movie, snapshot.tv]);
+
+    // 16.7 prefetch triggers that belong to Home: the hero title once Home has
+    // painted it, and the first Continue Watching entry when its row paints.
+    // Each distinct title warms once per mount; the resolves are abortable
+    // through the engine's shared-request lifecycle and silent on failure.
+    const warmed = useRef(new Set<string>());
+    useEffect(() => {
+        const warm = (key: string, target: Parameters<typeof prefetchSources>[0]) => {
+            if (warmed.current.has(key)) return;
+            warmed.current.add(key);
+            prefetchSources(target);
+        };
+        const firstHero = hero[0];
+        if (firstHero) {
+            warm(`hero:${firstHero.kind}:${firstHero.id}`, {
+                kind: firstHero.kind === 1 ? 'tv' : 'movie',
+                id: firstHero.id,
+            });
+        }
+        const firstRecent = recentEntries[0];
+        if (firstRecent) {
+            warm(
+                `continue:${firstRecent.kind}:${firstRecent.id}:${firstRecent.season ?? 0}:${firstRecent.episode ?? 0}`,
+                {
+                    kind: firstRecent.kind,
+                    id: firstRecent.id,
+                    ...(firstRecent.season !== undefined ? { season: firstRecent.season } : {}),
+                    ...(firstRecent.episode !== undefined ? { episode: firstRecent.episode } : {}),
+                },
+            );
+        }
+    }, [hero, recentEntries]);
 
     const retry = useCallback(() => loader.retry(), [loader]);
 

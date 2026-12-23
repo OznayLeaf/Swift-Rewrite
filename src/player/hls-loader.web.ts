@@ -271,6 +271,11 @@ const LOADER_CONFIG = {
     startLevel: -1,
     enableWorker: false,
     lowLatencyMode: false,
+    // Deeper forward/back buffer than the 30 s default: fewer stalls at
+    // 1080p on variable links. Startup is governed by the first fragment,
+    // not by these ceilings.
+    maxBufferLength: 60,
+    backBufferLength: 60,
 };
 
 /**
@@ -364,9 +369,8 @@ export async function attachHls(
             }
             try {
                 if (typeof localStorage !== 'undefined' && localStorage.getItem('swift-ts-debug') === '1') {
-                    const manual = (
-                        hls as unknown as { levelController?: { manualLevel?: number } }
-                    ).levelController?.manualLevel;
+                    const manual = (hls as unknown as { levelController?: { manualLevel?: number } }).levelController
+                        ?.manualLevel;
                     console.log('[level-cap] manual after set=', manual);
                 }
             } catch {

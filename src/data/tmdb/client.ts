@@ -52,6 +52,12 @@ export interface TmdbClient {
     detail(kind: MediaKind, id: number): Promise<Detail>;
     season(tvId: number, season: number): Promise<Episode[]>;
     externalId(kind: MediaKind, id: number): Promise<string | null>;
+    /**
+     * The already-cached IMDb id, synchronously, or null. For provisional
+     * paints that must not await a lookup (2026-12-23): a stale id mapping
+     * is harmless here because ids do not change once issued.
+     */
+    cachedExternalId(kind: MediaKind, id: number): string | null;
 }
 
 export interface TmdbDeps {
@@ -309,6 +315,18 @@ export function createTmdbClient(overrides: Partial<TmdbDeps> = {}): TmdbClient 
             const storeKey = `imdbid:${kind}:${id}`;
             const body = await cachedBody(key, storeKey, EXTERNAL_TTL_MS, () => send(buildUrl(request), 0));
             return parseExternalIds(parseJson(body));
+        },
+
+        cachedExternalId(kind: MediaKind, id: number): string | null {
+            try {
+                const raw = kv.getString(`imdbid:${kind}:${id}`);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw) as { body?: unknown };
+                if (typeof parsed.body !== 'string') return null;
+                return parseExternalIds(parseJson(parsed.body));
+            } catch {
+                return null;
+            }
         },
     };
 }

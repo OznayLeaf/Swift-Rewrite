@@ -177,6 +177,43 @@ describe('runtime empty answers', () => {
 describe('runtime first-batch', () => {
     beforeEach(() => clearEngineCache());
 
+    it('replays the latest non-final batch to a listener that joins late', async () => {
+        // The Detail-prefetch shape: the first caller has no listener, the
+        // player joins after the first batch fired and must still get it.
+        const p2 = mockProviders[1] as { getMovieSources: jest.Mock };
+        p2.getMovieSources.mockImplementationOnce(
+            () =>
+                new Promise((resolveP2) =>
+                    setTimeout(
+                        () =>
+                            resolveP2({
+                                sources: [
+                                    {
+                                        url: 'https://cdn.example.com/v/720p/video.mp4',
+                                        type: 'mp4',
+                                        quality: '720p',
+                                        streamable: true,
+                                    },
+                                ],
+                                subtitles: [],
+                                diagnostics: [],
+                            }),
+                        250,
+                    ),
+                ),
+        );
+        const target = { kind: 'movie', id: 99901 } as const;
+        const prefetch = resolve(target);
+        await new Promise((r) => setTimeout(r, 40));
+        const batches: { count: number; final: boolean }[] = [];
+        const joined = resolve(target, {
+            onBatch: (b) => batches.push({ count: b.sources.length, final: b.final }),
+        });
+        await Promise.all([prefetch, joined]);
+        expect(batches.some((b) => !b.final && b.count > 0)).toBe(true);
+        expect(batches[batches.length - 1]?.final).toBe(true);
+    });
+
     it('emits a first batch before final', async () => {
         const batches: { count: number; final: boolean }[] = [];
         await resolve(

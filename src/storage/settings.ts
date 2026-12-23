@@ -54,7 +54,10 @@ export const DEFAULT_SETTINGS: Settings = {
     captionLanguage: '',
     autoplay: true,
     animations: true,
-    defaultQuality: 0,
+    // Android defaults to a 1080p cap even though it starts slower (asked
+    // 2026-12-23); the web stays Auto. A stored value always wins over this
+    // default, so existing installs keep the choice they already made.
+    defaultQuality: canBlockMature ? 1080 : 0,
     recommendation: { minRating: 7, includeAnime: false, market: 'us_uk', ranking: 'balanced', variety: 'balanced' },
 };
 

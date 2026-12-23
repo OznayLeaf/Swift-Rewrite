@@ -20,10 +20,15 @@
         <!-- External by design: the strict CSP has no 'unsafe-inline' (27.4, 28.2). -->
         <script src="/install-capture.js"></script>
         <style id="expo-reset">
-            /* The react-native-web reset: full-height body, scrolling owned by ScrollView. */
+            /* The react-native-web reset: full-height body, scrolling owned by ScrollView.
+               100svh (the small viewport, URL bar visible) is deliberate: it does
+               not resize when mobile Chrome shows/hides its address bar while
+               scrolling, so the shell — tab bar included — never shifts. The
+               strip the taller layout viewport exposes is body background. */
             html,
             body {
                 height: 100%;
+                height: 100svh;
             }
             body {
                 overflow: hidden;
@@ -35,6 +40,7 @@
             #root {
                 display: flex;
                 height: 100%;
+                height: 100svh;
                 flex: 1;
             }
         </style>

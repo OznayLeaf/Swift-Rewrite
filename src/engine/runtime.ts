@@ -88,6 +88,15 @@ interface SharedRequest {
     controller: AbortController;
     consumers: number;
     promise: Promise<ResolvedMedia>;
+    /** Batch listeners (the player's early start); notified as providers land. */
+    listeners: Set<(batch: SourceBatch) => void>;
+    /**
+     * The latest non-final batch, replayed to listeners that join after it
+     * fired (a Detail prefetch emits before the player mounts; without the
+     * replay the player would wait for the final answer anyway — measured
+     * 2026-12-23: no batch ever reached the session).
+     */
+    lastBatch: SourceBatch | null;
 }
 const inflight = new Map<string, SharedRequest>();
 
@@ -100,6 +109,8 @@ export interface SourceBatch {
     sources: StreamSource[];
     subtitles: SubtitleTrack[];
     final: boolean;
+    /** From the TMDb detail the fan-out already fetched; '' when unknown. */
+    originalLanguage: string;
 }
 
 export interface ResolveOptions {
@@ -199,14 +210,33 @@ function pruneCache(now: number): void {
  * Waits for a shared request without letting this caller's abort stop it.
  * When the last waiter leaves, the shared controller aborts the provider calls.
  */
-function waitFor(shared: SharedRequest, signal?: AbortSignal): Promise<ResolvedMedia> {
+function waitFor(
+    shared: SharedRequest,
+    signal?: AbortSignal,
+    onBatch?: (batch: SourceBatch) => void,
+): Promise<ResolvedMedia> {
     shared.consumers += 1;
+    if (onBatch) {
+        shared.listeners.add(onBatch);
+        const replay = shared.lastBatch;
+        if (replay && !replay.final) {
+            void Promise.resolve().then(() => {
+                if (!shared.listeners.has(onBatch)) return;
+                try {
+                    onBatch(replay);
+                } catch {
+                    // A listener's failure must not fail the shared answer.
+                }
+            });
+        }
+    }
     return new Promise<ResolvedMedia>((resolve, reject) => {
         let settled = false;
         const finish = (): boolean => {
             if (settled) return false;
             settled = true;
             signal?.removeEventListener('abort', onAbort);
+            if (onBatch) shared.listeners.delete(onBatch);
             shared.consumers -= 1;
             return true;
         };
@@ -338,7 +368,12 @@ async function resolveWithCore(
         if (!options.onBatch) return;
         const suitable = allSources.filter((source) => isSuitable(source, platform));
         const ranked = [...suitable].sort((a, b) => scoreSource(b) - scoreSource(a));
-        options.onBatch({ sources: ranked, subtitles: allSubtitles, final });
+        options.onBatch({
+            sources: ranked,
+            subtitles: allSubtitles,
+            final,
+            originalLanguage: detail?.title?.originalLanguage ?? '',
+        });
         firstBatchEmitted = true;
     };
 
@@ -533,7 +568,12 @@ async function resolveWithCore(
     if (!firstBatchEmitted) {
         emitFirstBatch(true);
     } else if (options.onBatch) {
-        options.onBatch({ sources: finalSources, subtitles: allSubtitles, final: true });
+        options.onBatch({
+            sources: finalSources,
+            subtitles: allSubtitles,
+            final: true,
+            originalLanguage: result.originalLanguage,
+        });
     }
 
     return result;
@@ -560,14 +600,33 @@ export function resolve(target: ResolveTarget, options: ResolveOptions = {}): Pr
     const key = cacheKey(target);
     const now = Date.now();
     const cached = cache.get(key);
-    if (cached && now - cached.at < CACHE_TTL_MS) return Promise.resolve(cached.result);
+    if (cached && now - cached.at < CACHE_TTL_MS) {
+        if (options.onBatch) {
+            const onBatch = options.onBatch;
+            const result = cached.result;
+            void Promise.resolve().then(() => {
+                try {
+                    onBatch({
+                        sources: result.sources,
+                        subtitles: result.subtitles,
+                        final: true,
+                        originalLanguage: result.originalLanguage,
+                    });
+                } catch {
+                    // A listener's failure must not fail the cached answer.
+                }
+            });
+        }
+        return Promise.resolve(cached.result);
+    }
 
     pruneCache(now);
 
-    // A caller that needs live batches cannot share the first caller's options,
-    // so it gets its own run; the other callers share one no-batch request.
-    const shared = options.onBatch === undefined ? inflight.get(key) : undefined;
-    if (shared && !shared.controller.signal.aborted) return waitFor(shared, options.signal);
+    // Every caller shares one fan-out now: batch listeners register on the
+    // shared request (2026-12-23), so a Detail prefetch and the player's
+    // early start join the same scrape instead of running it twice.
+    const shared = inflight.get(key);
+    if (shared && !shared.controller.signal.aborted) return waitFor(shared, options.signal, options.onBatch);
     if (shared) inflight.delete(key);
 
     const controller = new AbortController();
@@ -575,13 +634,26 @@ export function resolve(target: ResolveTarget, options: ResolveOptions = {}): Pr
         controller,
         consumers: 0,
         promise: Promise.resolve(undefined as unknown as ResolvedMedia),
+        listeners: new Set(),
+        lastBatch: null,
     };
-    created.promise = runResolve(target, options, controller.signal).finally(() => {
+    if (options.onBatch) created.listeners.add(options.onBatch);
+    const dispatch = (batch: SourceBatch) => {
+        if (!batch.final) created.lastBatch = batch;
+        for (const listener of [...created.listeners]) {
+            try {
+                listener(batch);
+            } catch {
+                // One listener's failure must not stop the fan-out.
+            }
+        }
+    };
+    created.promise = runResolve(target, { ...options, onBatch: dispatch }, controller.signal).finally(() => {
         if (inflight.get(key) === created) inflight.delete(key);
     });
-    if (options.onBatch === undefined) inflight.set(key, created);
+    inflight.set(key, created);
 
-    return waitFor(created, options.signal);
+    return waitFor(created, options.signal, options.onBatch);
 }
 
 export function clearEngineCache(): void {

@@ -9,4 +9,8 @@ export type OrientationApi = {
     lockPortrait(): Promise<void>;
     lockLandscape(): Promise<void>;
     unlock(): Promise<void>;
+    /** Immersive mode for the player: status + navigation bars hidden (7.3). */
+    hideBars(): Promise<void>;
+    /** Restore the bars the player hid. */
+    showBars(): Promise<void>;
 };

@@ -48,14 +48,15 @@ section below disagrees, this block and the later section win):
   scripts and `EXPO_PUBLIC_SWIFT_PROXY_URL` plumbing added in D54–D66 were
   removed in D67 (verified absent in the working tree; `worker/` holds only
   a leftover `node_modules/`). D54–D66 stay below as the historical record.
-- Quality gates re-run for this reconciliation: **434 tests / 37 suites
+- Quality gates re-run for this reconciliation: **443 tests / 38 suites
   pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
 - Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
 - **Phase 10 (updates, §21) implemented:** EAS OTA (fingerprint runtime,
   preview reception measured on the emulator), in-app GitHub APK updater,
   web SW banner; signed `v1.0.0` arm64 APK published on GitHub Releases.
-  Production OTA publish and on-device APK-update install still pending
-  (see §21). **Phase 11** is partial (CI verify-only in
+  §22 follow-up (bars/captions/1080p/viewport + measured load optimisations)
+  shipped by production OTA `01a2a38d…`; on-device APK-update install still
+  pending a newer release. **Phase 11** is partial (CI verify-only in
   `.github/workflows/ci.yml`, no deploy/release job; `_headers`/`_redirects`
   exist); **Phase 12** polish is partial (§§15–16, §18) with no final
   acceptance pass recorded.
@@ -2420,3 +2421,90 @@ for this repo would remove the class of failure; it was not available.
 **Verified:** 442 tests / 38 suites (8 new in `updates.test.ts`), `tsc`,
 `expo lint`, prettier clean; web export builds with the new modules
 (30 SW precache files); `core:verify` unaffected (30 providers).
+
+---
+
+## 22. Player bars, stable captions/viewport, 1080p default, measured load optimisations (2026-12-23)
+
+All timings below were measured before/after with the same scripts
+(Playwright/Chromium on web; uiautomator polling + logcat `[swift-perf]`
+instrumentation on the Pixel_6 x86_64 emulator, Spider-Man: Brand New Day
+Android / Fight Club web). Perf instrumentation was temporary and stripped
+before commit; the shipped code paths are otherwise identical.
+
+**Measured results**
+
+| Path | Before | After |
+|---|---|---|
+| Android Play → first frame (2 runs each) | 12,810 / 13,154 ms (resolve→apply 10,486 / 11,314 ms) | **1,989 / 1,874 ms** (replayed batch at 0–2 ms, start at 3–4 ms) |
+| Web Play → first frame (2 runs each) | 2,645 / 2,357 ms | 2,097 / 1,806 ms |
+| Android cold shelf paint (logcat stages) | 3,124 / 3,377 ms (filter 2,172 / 2,379 ms in two passes) | **467 / 632 ms provisional**, filtered replacement at 2,139 / 2,247 ms |
+| Android cold hero | 843 ms | 407 ms (same run variance; pools-bound) |
+| Web Home shelves / Detail | 638 / 621 ms, ~410 ms | 435 / 428 ms, ~410 ms (Home variance-affected) |
+
+- **D75** | **Early-batch playback start with replay to late joiners** |
+  The session now passes `onBatch` and starts on the first suitable batch
+  (ranked unverified) instead of awaiting the full fan-out + verify pass;
+  the final verified list merges around the playing source by URL
+  (audio-reject ranks remapped by URL). First attempt measured **no batch
+  at all**: the Detail prefetch emitted its first batch before the player
+  mounted and it was never replayed. `SharedRequest` now stores the latest
+  non-final batch and replays it to listeners that join late (unit-tested
+  in `runtime.test.ts`), and every caller shares one fan-out. Start →
+  first-frame stayed ~1.9–2.4 s (the 2 s `bufferForPlaybackMs` floor), so
+  the win is entirely the removed resolve wait: 12.8–13.2 s → 1.9 s.
+- **D76** | **Home shelves paint provisional, then filtered** | Cold
+  stage logs: pools ~0.5–1.6 s, mature filter ~1.6–2.3 s. `loadShelf`
+  gains `paintFirst`: provisional ranking (with cached-known-blocked
+  titles dropped via the new synchronous `cachedExternalId` +
+  `dropKnownBlocked`) paints immediately; the single merged filter pass
+  (pools + trending together, also in Discover browse) replaces it when
+  it lands. Merging alone was measured neutral (2,095/2,301 ms vs
+  2,172/2,379 ms split) — kept for the dedupe, not the speed. Tradeoff:
+  on a first-ever cold launch, a title whose severity is not yet cached
+  can appear provisionally for ~1.7 s before being dropped; repeat
+  launches pre-mask from the parental cache. Discover keeps blocking
+  filter-then-paint (grid reshuffle mid-scroll judged worse than the wait).
+- **D77** | **Buffer depth for comfortable 1080p** | Native ExoPlayer:
+  `minBufferMs` 12 s → 20 s, `maxBufferMs` 50 s → 90 s,
+  `bufferForPlaybackAfterRebufferMs` 4 s → 3 s (start threshold unchanged
+  at 2 s). Web hls.js: `maxBufferLength` 60, `backBufferLength` 60.
+  Honest scope: startup timings above did not isolate a stall reduction
+  (no stall events captured in either harness); the change targets
+  mid-play rebuffering at 1080p bitrates and costs memory only when the
+  network runs ahead.
+- Player system bars: `orientation.hideBars()/showBars()` (immersive,
+  status + navigation) wired into the player mount/unmount (7.3, finally
+  landed — §17 listed it missing). Verified on the emulator: system
+  "Viewing full screen" immersive hint + clean frame with no clock or
+  gesture pill.
+- Captions: `bottom` is now constant (`insets.bottom + 132`) instead of
+  `controls && !locked ? +132 : +24` — captions no longer jump when the
+  controls show/hide or lock engages. Code-verified; no device visual
+  captured (captions default off; no cue was driven in automation).
+- Android default quality is now **1080p** (`DEFAULT_SETTINGS` native
+  branch, web stays Auto). Verified on device from a fresh install:
+  Settings → Video quality reads `1080p`. A stored explicit choice (incl.
+  an old install's persisted Auto) is preserved — defaults only apply
+  where nothing was stored. First-frame at forced 1080 measured within
+  the after-runs above (start→frame ~1.9 s, dominated by the 2 s buffer
+  floor, not the rendition).
+- Mobile viewport: `html/body/#root` now `height: 100svh` (after the
+  `100%` fallback) in `public/index.html`. `svh` is the small-viewport
+  size and does not change when mobile Chrome shows/hides its URL bar,
+  so the shell (tab bar included) no longer shifts while scrolling
+  Discover. Playwright viewport resizes cannot simulate URL-bar dynamics
+  (both builds resize there), so this is verified by spec + shipped CSS,
+  not by the emulation.
+- Home prefetch triggers completed (16.7): first hero slide and first
+  Continue Watching entry warm once per mount via the shared request.
+
+**Release:** production OTA published 2026-12-23 (Android runtime
+`99803a1b…`, update `01a2a38d-3564-77e5-b09e-0c17d1c71fd4`) — all changes
+are JS/CSS over native modules already in v1.0.0, so installed apps receive
+them on next launch. The preview channel's earlier marker-text test update
+(`01a2a344-…`) remains there until the next preview publish overwrites it.
+
+**Verified:** 443 tests / 38 suites, `tsc`, `expo lint`, prettier clean;
+web export + SW build pass; Android x86_64 release builds pass and the
+optimised build was measured above (instrumentation stripped after).

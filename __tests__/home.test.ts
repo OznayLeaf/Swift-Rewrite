@@ -255,7 +255,8 @@ describe('loadShelf', () => {
                 listRequest.path === 'trending/movie/week' ? page([]) : page([title(1, 'movie'), title(2, 'movie')]),
         });
         const outcome = await loadShelf({ client, mature: filter }, 'movie', request({ blockMature: true }));
-        expect(calls).toEqual(['pools', 'trending']);
+        // One merged pass over pools + trending (2026-12-23), not two calls.
+        expect(calls).toEqual(['pools']);
         expect(outcome.titles.map((item) => item.id)).toEqual([1]);
     });
 
@@ -359,9 +360,7 @@ describe('HomeLoader', () => {
         loader.start(request());
 
         movie.resolve(page([title(1, 'movie')]));
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
         const latest = snapshots[snapshots.length - 1];
         expect(latest?.movie.map((item) => item.id)).toEqual([1]);

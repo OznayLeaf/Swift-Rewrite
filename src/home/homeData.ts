@@ -37,6 +37,12 @@ export interface HeroOutcome {
 export interface ShelfOutcome {
     titles: Title[];
     error: string | null;
+    /**
+     * The same shelf after the mature filter answers, when the caller asked
+     * to paint first (2026-12-23). Null when the filter already ran inline
+     * (blocking off) — `titles` is final then.
+     */
+    filtered: Promise<Title[]> | null;
 }
 
 const KINDS = ['movie', 'tv'] as const;
@@ -90,7 +96,12 @@ export async function loadHero(deps: HomeDeps, request: HomeRequest): Promise<He
  * A shelf only reports an error when every list failed **and** nothing is left
  * to show; a partial answer is shown as it is.
  */
-export async function loadShelf(deps: HomeDeps, kind: 'movie' | 'tv', request: HomeRequest): Promise<ShelfOutcome> {
+export async function loadShelf(
+    deps: HomeDeps,
+    kind: 'movie' | 'tv',
+    request: HomeRequest,
+    paintFirst = false,
+): Promise<ShelfOutcome> {
     const calls = request.regions.map((region) =>
         deps.client.list(regionalPopular(kind, region, request.cfg.minRating, request.today), 1),
     );
@@ -110,20 +121,43 @@ export async function loadShelf(deps: HomeDeps, kind: 'movie' | 'tv', request: H
         else pools[index] = result.value.titles;
     });
 
-    if (request.blockMature) {
+    // One filter pass over pools + trending together (2026-12-23): the split
+    // version paid a second external-ids wave and IMDb round trip. Measured
+    // cold on the emulator the single pass still takes ~2.1 s of a ~3.8 s
+    // shelf (pools ~1.5 s), so with `paintFirst` the shelf paints from the
+    // unfiltered ranking now and the filtered ranking replaces it when the
+    // filter lands; blocking callers await the same pass inline.
+    const applyFilter = async (poolsIn: Title[][], hotIn: Title[]): Promise<{ pools: Title[][]; hot: Title[] }> => {
+        if (!request.blockMature) return { pools: poolsIn, hot: hotIn };
         try {
-            pools = await deps.mature.filterPools(deps.client, pools);
-            hot = await deps.mature.filter(deps.client, hot);
+            const judged = await deps.mature.filterPools(deps.client, [...poolsIn, hotIn]);
+            return {
+                pools: judged.slice(0, request.regions.length),
+                hot: judged[request.regions.length] ?? [],
+            };
         } catch {
             // Fail soft (5): a filter that cannot answer keeps every title.
+            return { pools: poolsIn, hot: hotIn };
         }
-    }
+    };
 
     if (pools.every((pool) => pool.length === 0) && hot.length === 0) {
-        return { titles: [], error: firstFailure(settled) };
+        return { titles: [], error: firstFailure(settled), filtered: null };
     }
 
-    return { titles: shelfTitles(pools, hot, request.cfg, request.ctx), error: null };
+    if (request.blockMature && paintFirst) {
+        const filtered = applyFilter(pools, hot).then((done) =>
+            shelfTitles(done.pools, done.hot, request.cfg, request.ctx),
+        );
+        // Provisional paint drops titles the cache already knows are blocked;
+        // the rest are replaced by the filtered ranking when it lands.
+        const knownPools = pools.map((pool) => deps.mature.dropKnownBlocked(deps.client, pool));
+        const knownHot = deps.mature.dropKnownBlocked(deps.client, hot);
+        return { titles: shelfTitles(knownPools, knownHot, request.cfg, request.ctx), error: null, filtered };
+    }
+
+    const done = await applyFilter(pools, hot);
+    return { titles: shelfTitles(done.pools, done.hot, request.cfg, request.ctx), error: null, filtered: null };
 }
 
 /** The cached first paint: the same selection, from bodies already on disk. */

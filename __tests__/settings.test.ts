@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { LANGUAGES, codeForName, displayName, normalize, shortName, stripQualifier } from '../src/settings/languages';
 import {
     AUDIO_OPTIONS,
@@ -95,7 +97,8 @@ describe('settings pickers', () => {
     it('prints the shipped values on an untouched install', () => {
         expect(rowValue(DEFAULT_SETTINGS, 'audio')).toBe('Auto');
         expect(rowValue(DEFAULT_SETTINGS, 'captions')).toBe('Off');
-        expect(rowValue(DEFAULT_SETTINGS, 'quality')).toBe('Auto');
+        // Native defaults to a 1080p cap (2026-12-23); the web stays Auto.
+        expect(rowValue(DEFAULT_SETTINGS, 'quality')).toBe(Platform.OS !== 'web' ? '1080p' : 'Auto');
         expect(rowValue(DEFAULT_SETTINGS, 'rating')).toBe('7.0+');
         expect(rowValue(DEFAULT_SETTINGS, 'market')).toBe('US, then UK');
         expect(rowValue(DEFAULT_SETTINGS, 'ranking')).toBe('Balanced');

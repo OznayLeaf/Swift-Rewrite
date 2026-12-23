@@ -94,8 +94,9 @@ export class HomeLoader {
         let { pools, hot } = cached;
         if (request.blockMature) {
             try {
-                pools = await this.deps.mature.filterPools(this.deps.client, pools);
-                hot = await this.deps.mature.filter(this.deps.client, hot);
+                const judged = await this.deps.mature.filterPools(this.deps.client, [...pools, hot]);
+                pools = judged.slice(0, pools.length);
+                hot = judged[pools.length] ?? [];
             } catch {
                 // Fail soft: keep every cached title rather than paint nothing.
             }
@@ -119,7 +120,10 @@ export class HomeLoader {
 
     private async runShelf(kind: 'movie' | 'tv', generation: number, request: HomeRequest): Promise<void> {
         const started = Date.now();
-        const outcome = await loadShelf(this.deps, kind, request);
+        // Paint first (2026-12-23): the provisional ranking paints as soon as
+        // the pools land; the filtered ranking replaces it when the mature
+        // filter answers (~2 s cold, near-instant from cache when warm).
+        const outcome = await loadShelf(this.deps, kind, request, true);
         if (generation !== this.generation) return;
 
         if (outcome.titles.length > 0) {
@@ -132,6 +136,13 @@ export class HomeLoader {
             console.log(
                 `[home] ${kind} shelf ${outcome.titles.length} titles in ${Date.now() - started} ms${outcome.error ? ' (failed)' : ''}`,
             );
+        }
+        if (outcome.filtered) {
+            void outcome.filtered
+                .then((titles) => {
+                    if (titles.length > 0) this.publish(kind, titles, 2, generation);
+                })
+                .catch(() => undefined);
         }
 
         this.settle(generation);

@@ -312,10 +312,10 @@ async function defaultPage(deps: DiscoverDeps, request: DiscoverRequest, page: n
     let filteredHot = hot;
     if (request.blockMature) {
         try {
-            const judged = await deps.mature.filterPools(deps.client, [...pools, ...tops]);
+            const judged = await deps.mature.filterPools(deps.client, [...pools, ...tops, hot]);
             filteredPools = judged.slice(0, pools.length);
-            filteredTops = judged.slice(pools.length);
-            filteredHot = await deps.mature.filter(deps.client, hot);
+            filteredTops = judged.slice(pools.length, pools.length + tops.length);
+            filteredHot = judged[pools.length + tops.length] ?? hot;
         } catch {
             // Fail soft: keep every title rather than paint nothing.
         }

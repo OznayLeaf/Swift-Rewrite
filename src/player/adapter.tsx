@@ -81,12 +81,14 @@ const INITIAL: SurfaceState = {
 /**
  * The phone waits for a real buffer before it starts (F51): 700 ms played the
  * first few frames, emptied the buffer and stuttered for the rest of the minute.
+ * Start threshold stays at 2 s of media (startup latency); the forward buffer
+ * is deeper so 1080p stretches survive bitrate dips without rebuffering.
  */
 const BUFFER = {
-    minBufferMs: 12000,
-    maxBufferMs: 50000,
+    minBufferMs: 20000,
+    maxBufferMs: 90000,
     bufferForPlaybackMs: 2000,
-    bufferForPlaybackAfterRebufferMs: 4000,
+    bufferForPlaybackAfterRebufferMs: 3000,
 };
 
 function statusOf(currentTime: number, durationMs: number, paused: boolean, buffering: boolean) {

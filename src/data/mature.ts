@@ -80,6 +80,12 @@ export interface MatureFilter {
     keep(client: TmdbClient, titles: readonly Title[]): Promise<boolean[]>;
     filter(client: TmdbClient, titles: readonly Title[]): Promise<Title[]>;
     filterPools(client: TmdbClient, pools: readonly Title[][]): Promise<Title[][]>;
+    /**
+     * Synchronously drop titles whose cached IMDb severity already blocks
+     * them. For provisional paints (2026-12-23): titles with no cached id or
+     * no cached severity are kept — the full filter still decides later.
+     */
+    dropKnownBlocked(client: TmdbClient, titles: readonly Title[]): Title[];
     /** True once a lookup was blocked: every title is kept, nothing is retried. */
     degraded(): boolean;
 }
@@ -196,6 +202,15 @@ export function createMatureFilter(overrides: Partial<MatureFilterDeps> = {}): M
         async filter(client, titles) {
             const mask = await keep(client, titles);
             return titles.filter((_, index) => mask[index] ?? true);
+        },
+
+        dropKnownBlocked(client, titles) {
+            return titles.filter((title) => {
+                const imdbId = client.cachedExternalId?.(title.kind, title.id) ?? null;
+                if (!imdbId) return true;
+                const severity = deps.cache.severity(imdbId);
+                return severity === undefined || !blocks(severity);
+            });
         },
 
         async filterPools(client, pools) {

@@ -306,29 +306,77 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
     useEffect(() => {
         const current = ++epoch.current;
         const controller = new AbortController();
-        const apply = (media: ResolvedMedia) => {
-            if (epoch.current !== current) return;
+        // Rank a batch and publish it. Before playback starts this replaces the
+        // list wholesale (the start effect picks it up); after the start it
+        // merges the verified list around the playing source, whose URL is
+        // kept addressable so fallbacks continue from the right place.
+        const rankAndPatch = (
+            sources: StreamSource[],
+            subtitles: SubtitleTrack[],
+            originalLanguage: string,
+            final: boolean,
+        ): boolean => {
             // Auto means English here (F50): the app is English and every
             // provider used to lead with its Italian/Hindi track.
-            preferredRef.current = preferredAudioOrder(media.originalLanguage, null, settings.audioLanguage);
-            fallbackRef.current = normalize(media.originalLanguage);
-            rankedRef.current = rankForPlayer(media.sources, preferredRef.current, NO_CODECS, {
+            preferredRef.current = preferredAudioOrder(
+                originalLanguage || fallbackRef.current || '',
+                null,
+                settings.audioLanguage,
+            );
+            if (originalLanguage) fallbackRef.current = normalize(originalLanguage);
+            const ranked = rankForPlayer(sources, preferredRef.current, NO_CODECS, {
                 // A phone starts on the adaptive 720/1080 stream instead of a
                 // 4K direct file it decodes in software (F51).
                 adaptiveFirst: true,
                 ...(Platform.OS === 'android' ? { heightCeiling: 1080 } : {}),
             });
-            audioRejects.current.clear();
-            if (rankedRef.current.length === 0) {
+            if (rankRef.current < 0) {
+                if (ranked.length === 0) return false;
+                rankedRef.current = ranked;
+                audioRejects.current.clear();
+                patch({ sources: ranked, subtitles, phase: 'preparing' });
+                return true;
+            }
+            if (final && ranked.length === 0) {
+                patch({ subtitles });
+                return true;
+            }
+            const currentSource = rankedRef.current[rankRef.current];
+            if (!currentSource) return true;
+            const rejectedUrls = new Set(
+                [...audioRejects.current].map((index) => rankedRef.current[index]?.url).filter(Boolean),
+            );
+            const at = ranked.findIndex((source) => source.url === currentSource.url);
+            let merged: StreamSource[];
+            if (at >= 0) {
+                rankRef.current = at;
+                merged = ranked;
+            } else {
+                merged = [
+                    ...ranked.slice(0, rankRef.current),
+                    currentSource,
+                    ...ranked.slice(rankRef.current).filter((source) => source.url !== currentSource.url),
+                ];
+                rankRef.current = Math.min(rankRef.current, merged.length - 1);
+            }
+            audioRejects.current = new Set(
+                merged.flatMap((source, index) => (rejectedUrls.has(source.url) ? [index] : [])),
+            );
+            rankedRef.current = merged;
+            patch({ sources: merged, subtitles });
+            return true;
+        };
+        const apply = (media: ResolvedMedia) => {
+            if (epoch.current !== current) return;
+            const started = rankAndPatch(media.sources, media.subtitles, media.originalLanguage, true);
+            if (!started && rankRef.current < 0) {
                 patch({
                     phase: 'error',
                     error: isOffline()
                         ? "You're offline. Connect to play this title."
                         : 'No sources found for this title.',
                 });
-                return;
             }
-            patch({ sources: rankedRef.current, subtitles: media.subtitles, phase: 'preparing' });
         };
         void resolve(
             {
@@ -338,7 +386,17 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
                 ...(target.episode !== undefined ? { episode: target.episode } : {}),
                 ...(target.title !== undefined ? { title: target.title } : {}),
             },
-            { signal: controller.signal },
+            {
+                signal: controller.signal,
+                // Early start (16.4): play the first suitable batch instead of
+                // waiting for the slowest provider and the verify pass. The
+                // final batch arrives through the promise above and merges
+                // around the playing source.
+                onBatch: (batch) => {
+                    if (epoch.current !== current || batch.final) return;
+                    rankAndPatch(batch.sources, batch.subtitles, batch.originalLanguage, false);
+                },
+            },
         )
             .then(apply)
             .catch((error: unknown) => {

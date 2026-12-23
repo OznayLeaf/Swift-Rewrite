@@ -208,12 +208,15 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
         return () => document.removeEventListener('fullscreenchange', onChange);
     }, []);
 
-    // The phone's player is landscape; leaving it restores portrait (7.3).
+    // The phone's player is landscape with the system bars hidden; leaving it
+    // restores portrait and the bars (7.3).
     useEffect(() => {
         if (Platform.OS === 'web') return undefined;
         void orientation.lockLandscape();
+        void orientation.hideBars();
         return () => {
             void orientation.lockPortrait();
+            void orientation.showBars();
         };
     }, []);
 
@@ -393,7 +396,10 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
                 testID={locked ? 'player-locked' : 'player-picture'}
             />
 
-            <Captions text={view.cue} bottom={controls && !locked ? insets.bottom + 132 : insets.bottom + 24} />
+            {/* Fixed offset (2026-12-23): captions must not jump when the
+                controls show or hide, so the controls-visible gap is used
+                always — locked included. */}
+            <Captions text={view.cue} bottom={insets.bottom + 132} />
 
             {failed ? (
                 <View style={styles.failure} testID="player-failure">

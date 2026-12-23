@@ -9,4 +9,8 @@ export const orientation: OrientationApi = {
     async lockPortrait() {},
     async lockLandscape() {},
     async unlock() {},
+    // The browser's chrome is the user's own; fullscreen is the web player's
+    // equivalent and it is driven from the player page, not here.
+    async hideBars() {},
+    async showBars() {},
 };
