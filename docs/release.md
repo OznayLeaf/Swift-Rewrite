@@ -80,8 +80,23 @@ CI runs the same five commands on every push and pull request. Bump `version` in
 `app.config.ts` for a web release; for Android, `production` bumps the code for
 you.
 
-## Over-the-air updates
+## Over-the-air updates (Phase 10)
 
-`expo-updates` is not a dependency yet (Phase 10), so the `channel` values in
-`eas.json` are configured but unused: today an update means a new APK or a new
-web deploy.
+`expo-updates` is configured (`runtimeVersion: fingerprint`, EAS Update URL in
+`app.config.ts`, project `cc570c64-…`). What shipped:
+
+- JS/asset/core-only change → `eas update --channel production` (test on
+  `preview` first). The in-app Settings row ("App updates") checks, downloads
+  and offers **Restart to apply**; it never reloads over the player.
+- Native change → new signed APK on a GitHub Release (see Android above). The
+  app compares the latest release tag with its own version and offers the
+  download + system installer from the same row. Every APK must be signed
+  with the same key (`swift-release.jks`, outside git — see `NOTES.md` §21).
+- Web change → new deploy; the service worker waits and the app's
+  "Update ready — tap to reload" banner applies it after playback.
+
+Locally built APKs carry the `production` update channel
+(`updates.requestHeaders`); build a preview-channel APK for OTA testing with
+`SWIFT_UPDATE_CHANNEL=preview npx expo prebuild -p android` before
+`assembleRelease`. `eas update` in SDK 58 needs `--environment`:
+`npx eas-cli@latest update --channel preview --environment preview --message "…"`.

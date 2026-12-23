@@ -15,6 +15,8 @@ import { Backdrop } from '../ui/Backdrop';
 import { SideNav } from '../ui/SideNav';
 import { TabBar } from '../ui/TabBar';
 import { Toast } from '../ui/Toast';
+import { UpdateBanner } from '../updates/UpdateBanner';
+import { useUpdateStatus } from '../updates/useUpdateStatus';
 import { useBackdrop } from './backdrop';
 import { startBackdropSeed } from './backdrop-seed';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -68,6 +70,9 @@ export function Shell() {
 
     // Web: URLs and the browser's Back button (7.6). Native: BackHandler (7.1).
     useEffect(() => startNavSync(), []);
+
+    // Phase 10 (20.3/20.5): launch + foreground update checks, once.
+    useUpdateStatus();
 
     // A refreshed Discover or Settings page never ran Home's hero, so the
     // window would open pure black (6.5). This seeds Home's banner once.
@@ -182,6 +187,7 @@ export function Shell() {
             ) : null}
 
             <Toast insetLeft={layout.navWidth} />
+            <UpdateBanner insetLeft={layout.navWidth} compact={layout.isCompact} />
             {player ? (
                 // A window-level page above everything (7.2), not a flex child:
                 // the page inside would otherwise share the height with Home.

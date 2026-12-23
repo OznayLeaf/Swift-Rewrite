@@ -97,8 +97,22 @@ npm run core
 build, signing, versioning and web-export procedure is in
 [`docs/release.md`](./docs/release.md); the release-page copy is in
 [`store/listing.md`](./store/listing.md) and the privacy policy in
-[`docs/privacy.md`](./docs/privacy.md). No signed build is committed: EAS keeps
-the Android keystore, and `.gitignore` excludes every key file.
+[`docs/privacy.md`](./docs/privacy.md). No signed build is committed: the release
+keystore and its passwords live outside git (see [`NOTES.md`](./NOTES.md) §21),
+and `.gitignore` excludes every key file.
+
+Which update for which change (architecture §20.6):
+
+- Android, JS/asset/engine-core change only → `eas update --channel production`
+  (test on `preview` first); the app applies it on the next launch or via
+  Settings → App updates → "Restart to apply".
+- Android native change (plugin, SDK/library bump, permission) → bump
+  `version`/`versionCode`, build the arm64 release APK, and publish a GitHub
+  Release with it; installed apps offer the download + installer in-app.
+- Web change → land it and deploy the static export; the PWA shows
+  "Update ready — tap to reload" when the new service worker is waiting.
+- A change touching both ships both paths in the same sitting; neither waits
+  on the other.
 
 CI (`.github/workflows/ci.yml`) runs `npm run format:check`, `tsc --noEmit`,
 `expo lint`, `jest --coverage` and `npm run export:web` on every push and
@@ -122,7 +136,11 @@ detection, the Home install button, iOS/manual dialogs, the GitHub APK flow,
 the manifest/icons/index template, and the hand-written service worker with its
 offline shell. The install behaviour is verified in code and on the exported
 build; the real-device matrix in architecture §27.8 still needs a release with
-an APK asset. See [`NOTES.md`](./NOTES.md) for phase-by-phase detail.
+an APK asset. Phase 10 (updates) adds EAS OTA for JS/engine changes, the
+in-app GitHub APK updater, and the web service-worker reload banner. Since
+Phase 9 the provider set also expanded (VidRock on web direct; VidGold and
+LookMovie as Android-direct adapters; muxed-TS audio filtering on web) —
+see [`NOTES.md`](./NOTES.md) §20 for measurements.
 
 ## Contributing
 

@@ -23,6 +23,8 @@ import { ActionPill, ChoiceRow, Footer, Group, Hint, SectionLabel, StatusRow, To
 import { PageScroll, PageTitle } from '../ui/Page';
 import { Reveal } from '../ui/Reveal';
 import { useToast } from '../ui/Toast';
+import { updateRowIsActionable, updateRowLabel, useUpdates } from '../updates/store';
+import { pressUpdateRow } from '../updates/useUpdateStatus';
 import type { PageProps } from './HomePage';
 
 /** 25.3: the settings column is centred and never wider than 720. */
@@ -62,6 +64,7 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
     const replace = useSettings((state) => state.replace);
     const toast = useToast((state) => state.show);
     const openLab = useNav((state) => state.openLab);
+    const updates = useUpdates();
 
     const [picker, setPicker] = useState<PickerKind | null>(null);
     const taps = useRef<number[]>([]);
@@ -107,6 +110,7 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
             `Swift ${APP_VERSION}`,
             `platform ${Platform.OS}`,
             `engine ${engineValue()} · ${CORE_DETAIL}`,
+            `updates ota=${updates.otaPhase} apk=${updates.apkPhase} sw=${updates.swWaiting ? 'waiting' : 'current'}`,
             `settings ${JSON.stringify(settings)}`,
         ].join('\n');
         void navigator.clipboard.writeText(lines).then(
@@ -250,7 +254,13 @@ export const SettingsPage = memo(function SettingsPage({ layout, isFocused }: Pa
                                 value={engineValue()}
                                 testID="setting-engine"
                             />
-                            <StatusRow title="App updates" value={`Version ${APP_VERSION}`} testID="setting-updates" />
+                            <StatusRow
+                                title="App updates"
+                                value={updateRowLabel(updates, APP_VERSION)}
+                                tone={updateRowIsActionable(updates) ? 'accent' : 'secondary'}
+                                onPress={() => void pressUpdateRow()}
+                                testID="setting-updates"
+                            />
                         </Group>
                         {Platform.OS === 'web' ? (
                             <>
