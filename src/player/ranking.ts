@@ -296,28 +296,73 @@ export function captionRows(subtitles: readonly SubtitleTrack[]): CaptionRow[] {
     return rows;
 }
 
-export interface QualityStep {
+/**
+ * The height a source can actually serve: the verified tallest rendition,
+ * else its claim, else 0 (unknown — an unlabeled master may still contain
+ * anything; `qualityScore`'s 0.5 placeholder is a ranking device, not a height).
+ */
+export function sourceHeight(source: StreamSource): number {
+    const tallest = source.heights.reduce((best, height) => Math.max(best, height), 0);
+    if (source.qualityVerified === true && tallest > 0) return tallest;
+    const claimed = Number(/(\d{3,4})/.exec(source.quality ?? '')?.[1] ?? 0);
+    return claimed > 0 ? claimed : tallest;
+}
+
+export interface QualityOption {
+    /** Rendition height, or null for Auto. */
+    height: number | null;
     label: string;
-    /** The ranked source this step prepares (17.11), null for a cap step. */
-    sourceIndex: number | null;
-    /** A rendition cap on the current stream, null for a source step. */
-    cap: number | null;
 }
 
 /**
- * The Quality menu (17.11): `Auto`, then one step per ranked source, labelled
- * by its height and numbered (`1080p · S2`) when two advertise the same one.
- * A step is either a different source or a cap; nothing is capped in Auto.
+ * The Quality menu (17.11, revised 2026-12-24): `Auto`, then each distinct
+ * height any ranked source can serve, highest first. Servers are an
+ * implementation detail — picking a height tries every server that offers
+ * it (see `heightQueue`), most promising first.
  */
-export function qualitySteps(ranked: readonly StreamSource[]): QualityStep[] {
-    const steps: QualityStep[] = [{ label: 'Auto', sourceIndex: null, cap: null }];
-    const seen = new Map<string, number>();
+export function qualityOptions(ranked: readonly StreamSource[]): QualityOption[] {
+    const heights = new Set<number>();
+    for (const source of ranked) {
+        const height = sourceHeight(source);
+        if (height > 0) heights.add(height);
+        for (const candidate of source.heights) {
+            if (candidate > 0) heights.add(candidate);
+        }
+    }
+    return [
+        { height: null, label: 'Auto' },
+        ...[...heights].sort((a, b) => b - a).map((height) => ({ height, label: `${height}p` })),
+    ];
+}
+
+/**
+ * The try order for a picked height: every source that can serve it, in
+ * ranked (most-promising-first) order, then lower heights descending, then
+ * the rest. An HLS master whose verified tallest rendition reaches the
+ * height serves it via the adapter cap. Auto (null) is the ranked order.
+ */
+export function heightQueue(ranked: readonly StreamSource[], height: number | null): number[] {
+    if (height === null) return ranked.map((_, index) => index);
+    const serves = (source: StreamSource, wanted: number): boolean =>
+        sourceHeight(source) === wanted || (source.type === 'hls' && (source.heights[0] ?? 0) >= wanted);
+    const order: number[] = [];
+    const taken = new Set<number>();
+    const take = (index: number) => {
+        if (taken.has(index)) return;
+        taken.add(index);
+        order.push(index);
+    };
     ranked.forEach((source, index) => {
-        const tallest = source.heights[0] ?? 0;
-        const label = /^\d{3,4}p$/.test(source.quality) ? source.quality : tallest > 0 ? `${tallest}p` : 'Auto';
-        const count = (seen.get(label) ?? 0) + 1;
-        seen.set(label, count);
-        steps.push({ label: count > 1 ? `${label} · S${count}` : label, sourceIndex: index, cap: null });
+        if (serves(source, height)) take(index);
     });
-    return steps;
+    const lower = [...new Set(ranked.map((source) => sourceHeight(source)).filter((h) => h > 0 && h < height))].sort(
+        (a, b) => b - a,
+    );
+    for (const candidate of lower) {
+        ranked.forEach((source, index) => {
+            if (serves(source, candidate)) take(index);
+        });
+    }
+    ranked.forEach((_, index) => take(index));
+    return order;
 }

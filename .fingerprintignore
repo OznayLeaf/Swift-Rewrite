@@ -1,0 +1,7 @@
+# Web-deploy files are not part of the native runtime: hashing them would
+# strand every installed build on the next web-only change (measured
+# 2026-12-24: adding wrangler.jsonc moved the Android runtime version).
+wrangler.jsonc
+public/_redirects
+.wrangler
+dist

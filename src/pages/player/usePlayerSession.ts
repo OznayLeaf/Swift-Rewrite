@@ -11,6 +11,7 @@ import type { PlayerAdapter, PlayerStatus, PlayerTracks, ResizeMode } from '../.
 import { isOffline } from '../../install/offline';
 import {
     FIRST_FRAME_MS,
+    FIRST_FRAME_RETRY_MS,
     PROGRESS_SAVE_MS,
     REBUFFER_STALL_MS,
     clampPosition,
@@ -22,6 +23,7 @@ import {
 import {
     NO_CODECS,
     chooseAudio,
+    heightQueue,
     muxedAudioRows,
     nextAudioRank,
     preferredAudioOrder,
@@ -69,6 +71,8 @@ export interface PlayerView {
     muted: boolean;
     /** Fit, crop or stretch (F42). */
     resize: ResizeMode;
+    /** The Quality menu's current pick: a height, or null for Auto. */
+    qualityHeight: number | null;
 }
 
 export interface PlayerSessionActions {
@@ -79,8 +83,11 @@ export interface PlayerSessionActions {
     setCaption(url: string | null): void;
     /** Prepare a ranked source (17.8, 17.11). */
     prepare(rank: number): void;
-    /** Cap the picture, or null for Auto (17.11). */
-    setQuality(cap: number | null): void;
+    /**
+     * Play at a height (2026-12-24): try every server that offers it, most
+     * promising first, then descend. Null is Auto (ranked order, settings cap).
+     */
+    playAtHeight(height: number | null): void;
     /** Play the next episode now, when the target has one. */
     next(): void;
     /** Play the previous episode now, when the target has one (26.3). */
@@ -114,6 +121,11 @@ export interface PlayerSessionOptions {
 
 const EMPTY_TRACKS: PlayerTracks = { audio: [], text: [], heights: [] };
 
+/** The rendition cap Auto implies: the user's setting, else Android's 1080 ceiling (F51). */
+function defaultQualityCap(defaultQuality: number): number | null {
+    return defaultQuality > 0 ? defaultQuality : Platform.OS === 'android' ? 1080 : null;
+}
+
 /** The saved position for this exact play, or zero (17.2). */
 function savedStart(target: PlayerTarget): number {
     const entry = progressFor(target.kind, target.id);
@@ -142,6 +154,7 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         volume: 1,
         muted: false,
         resize: 'fit',
+        qualityHeight: defaultQualityCap(settings.defaultQuality),
     }));
 
     const epoch = useRef(0);
@@ -165,6 +178,10 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
      * Tamil-only playlist, so the file is checked once and skipped.
      */
     const audioRejects = useRef(new Set<number>());
+    /** Server URLs still to try for the current quality pick, best first (2026-12-24). */
+    const qualityQueueRef = useRef<string[]>([]);
+    /** A manual caption pick (or Off) stops the settings-language auto-apply. */
+    const captionChosenRef = useRef(false);
 
     const [loaded, setLoaded] = useState<{ url: string | null; cues: Cue[] }>({ url: null, cues: [] });
 
@@ -244,9 +261,15 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             patch({ phase: 'preparing', error: null, rank: index });
             clearTimer(stallTimer);
             clearTimer(firstFrameTimer);
-            firstFrameTimer.current = setTimeout(() => {
-                advanceRef.current('The source did not start in time.');
-            }, FIRST_FRAME_MS);
+            // Walking a quality pick's server queue fails over fast: a dead
+            // server must not spend the full guard before the next is tried.
+            const inQueue = qualityQueueRef.current.length > 0 && qualityQueueRef.current.includes(source.url);
+            firstFrameTimer.current = setTimeout(
+                () => {
+                    advanceRef.current('The source did not start in time.');
+                },
+                inQueue ? FIRST_FRAME_RETRY_MS : FIRST_FRAME_MS,
+            );
             // Web filters muxed multi-audio TS to the preferred language's
             // PID (hls.js cannot switch TS tracks); native players ignore it.
             adapter.setAudioLanguagePreference?.(preferredRef.current);
@@ -265,6 +288,23 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         (reason: string) => {
             clearTimer(firstFrameTimer);
             clearTimer(stallTimer);
+            // While a quality pick's queue is active, fall over to its next
+            // server (by URL, so the final-batch merge cannot misalign it).
+            const queue = qualityQueueRef.current;
+            if (queue.length > 0) {
+                const currentUrl = rankedRef.current[rankRef.current]?.url;
+                const at = currentUrl ? queue.indexOf(currentUrl) : -1;
+                for (let index = at + 1; index < queue.length; index += 1) {
+                    const candidate = queue[index];
+                    const nextIndex = candidate ? rankedRef.current.findIndex((s) => s.url === candidate) : -1;
+                    if (nextIndex >= 0) {
+                        start(nextIndex, clampPosition(positionRef.current, durationRef.current));
+                        return;
+                    }
+                }
+                patch({ phase: 'error', error: `Couldn't start playback. ${reason}`.slice(0, 160) });
+                return;
+            }
             const next = rankRef.current + 1;
             if (next >= rankedRef.current.length) {
                 patch({ phase: 'error', error: `Couldn't start playback. ${reason}`.slice(0, 160) });
@@ -421,9 +461,7 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         if (!adapter) return;
         if (rankRef.current >= 0) return;
         if (rankedRef.current.length === 0) return;
-        adapter.selectQuality(
-            settings.defaultQuality > 0 ? settings.defaultQuality : Platform.OS === 'android' ? 1080 : null,
-        );
+        adapter.selectQuality(defaultQualityCap(settings.defaultQuality));
         start(0, target.startMs ?? savedStart(target));
     }, [adapter, start, target, view.sources.length, settings.defaultQuality]);
 
@@ -520,6 +558,18 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         return () => subscription.remove();
     }, [adapter, patch, persist]);
 
+    // The Settings caption language applies itself once subtitles exist,
+    // unless the user has already picked in the menu this session (F52).
+    useEffect(() => {
+        if (captionChosenRef.current || view.captionId) return;
+        const wanted = normalize(settings.captionLanguage);
+        if (!wanted) return;
+        const track = view.subtitles.find(
+            (candidate) => normalize(candidate.language) === wanted || codeForName(candidate.label) === wanted,
+        );
+        if (track) patch({ captionId: track.url });
+    }, [patch, settings.captionLanguage, view.captionId, view.subtitles]);
+
     // Side-loaded captions: fetch and parse once per chosen track (17.7). A
     // blocked fetch leaves the picture clean instead of failing the player.
     useEffect(() => {
@@ -601,13 +651,25 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             patch({ audioId: id });
         },
         setCaption(url: string | null) {
+            captionChosenRef.current = true;
             patch({ captionId: url });
         },
         prepare(rank: number) {
+            qualityQueueRef.current = [];
             start(rank, clampPosition(positionRef.current, durationRef.current));
         },
-        setQuality(cap: number | null) {
-            adapter?.selectQuality(cap);
+        playAtHeight(height: number | null) {
+            const queue = heightQueue(rankedRef.current, height)
+                .map((index) => rankedRef.current[index]?.url)
+                .filter((url): url is string => typeof url === 'string');
+            qualityQueueRef.current = queue;
+            patch({ qualityHeight: height });
+            adapter?.selectQuality(height ?? defaultQualityCap(settings.defaultQuality));
+            const firstUrl = queue[0];
+            const firstIndex = firstUrl ? rankedRef.current.findIndex((s) => s.url === firstUrl) : -1;
+            if (firstIndex >= 0) {
+                start(firstIndex, clampPosition(positionRef.current, durationRef.current));
+            }
         },
         next() {
             const nextTarget = target.next?.[0];

@@ -50,8 +50,9 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
     const data = useDiscover(submitted, filters);
 
     const [windowOpen, setWindowOpen] = useState(false);
-    /** The filter keeps the reference sheet on a phone; wider windows float. */
-    const variant = layout.isCompact ? 'sheet' : 'float';
+    /** The filter window is the floating card on every window (2026-12-24):
+     * the same centred, spring-scaled window the player's menus use. */
+    const variant = 'float';
 
     const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
     const handledFocusAt = useRef(0);
@@ -238,29 +239,17 @@ export const DiscoverPage = memo(function DiscoverPage({ layout, isFocused }: Pa
                 ) : null}
             </PageScroll>
 
-            <Sheet
-                open={windowOpen}
-                onClose={closeFilters}
-                title="Filters"
-                variant={variant}
-                testID="filter-sheet"
-                // A phone's sheet keeps the reference's height; the floating
-                // card caps itself at 80 % of the window.
-                {...(layout.isCompact ? { maxHeight: layout.height - layout.safe.top - 44 } : {})}
-            >
+            <Sheet open={windowOpen} onClose={closeFilters} title="Filters" variant={variant} testID="filter-sheet">
                 <FilterPanel
                     value={draft}
                     onChange={setDraft}
                     onReset={() => setDraft(DEFAULT_FILTERS)}
                     onApply={applyFilters}
-                    // No height cap of its own on the sheet: the sheet bounds the
-                    // panel and the group list shrinks inside it, so expanding
-                    // every category can never push Reset and Show results off
-                    // the bottom of the window (14.6). The floating card leaves
-                    // the footer its room inside its own cap.
-                    {...(layout.isCompact
-                        ? {}
-                        : { maxGroupsHeight: Math.max(240, Math.min(720, layout.height * 0.8) - 170) })}
+                    // The floating card caps itself at 80 % of the window; the
+                    // group list shrinks inside that cap so expanding every
+                    // category can never push Reset and Show results off the
+                    // card's bottom (14.6).
+                    maxGroupsHeight={Math.max(240, Math.min(720, layout.height * 0.8) - 170)}
                     testID="filter-panel"
                 />
             </Sheet>

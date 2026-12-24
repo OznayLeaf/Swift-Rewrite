@@ -13,11 +13,42 @@ import { applySwUpdate, checkSwForUpdate, initSwUpdates } from './swUpdate';
  * doing the right thing for whichever path has something to apply. Nothing
  * here ever reloads over the player, and every failure lands in the store as
  * an `error` phase instead of an alert.
+ *
+ * Updates apply themselves (2026-12-24): a downloaded OTA reloads as soon as
+ * it is ready and the player is closed; a waiting service worker takes over
+ * the same way. The manual paths (Settings tap, banner) stay as fallbacks,
+ * and the APK installer always needs its own tap + the system's confirm.
  */
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 
 let initialized = false;
+let otaAutoAttempted = false;
+let swAutoAttempted = false;
+
+/** Reload into a downloaded OTA when it is safe: ready, and no player open. */
+async function maybeAutoApplyOta(): Promise<void> {
+    if (otaAutoAttempted) return;
+    if (useUpdates.getState().otaPhase !== 'ready') return;
+    if (useNav.getState().player) return;
+    otaAutoAttempted = true;
+    const applied = await otaClient.reload();
+    if (!applied) otaAutoAttempted = false;
+}
+
+/** Let a waiting service worker take over when it is safe (same rule). */
+function maybeAutoApplySw(): void {
+    if (swAutoAttempted || !useUpdates.getState().swWaiting) return;
+    if (useNav.getState().player) return;
+    swAutoAttempted = true;
+    setTimeout(() => {
+        if (useNav.getState().player) {
+            swAutoAttempted = false;
+            return;
+        }
+        applySwUpdate();
+    }, 800);
+}
 
 /** One full check round across the paths this platform has. Never throws. */
 export async function checkForUpdatesNow(force: boolean): Promise<void> {
@@ -39,6 +70,8 @@ export async function checkForUpdatesNow(force: boolean): Promise<void> {
             apkProgress: 0,
             lastCheckedAt: Date.now(),
         });
+        if (otaPhase !== 'ready') otaAutoAttempted = false;
+        else void maybeAutoApplyOta();
     } catch {
         useUpdates.getState().patch({ otaPhase: 'error', apkPhase: 'error', lastCheckedAt: Date.now() });
     }
@@ -80,8 +113,19 @@ export function initUpdates(): void {
     if (initialized) return;
     initialized = true;
 
+    // Deferred auto-applies fire when the player closes.
+    useNav.subscribe((state, prev) => {
+        if (prev.player && !state.player) {
+            void maybeAutoApplyOta();
+            maybeAutoApplySw();
+        }
+    });
+
     if (Platform.OS === 'web') {
-        initSwUpdates(() => useUpdates.getState().patch({ swWaiting: true }));
+        initSwUpdates(() => {
+            useUpdates.getState().patch({ swWaiting: true });
+            maybeAutoApplySw();
+        });
         if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') checkSwForUpdate();

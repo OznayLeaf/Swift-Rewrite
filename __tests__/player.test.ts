@@ -22,9 +22,10 @@ import {
     muxedAudioRows,
     nextAudioRank,
     preferredAudioOrder,
+    qualityOptions,
     qualityScore,
-    qualitySteps,
     rankForPlayer,
+    heightQueue,
 } from '../src/player/ranking';
 
 let serial = 0;
@@ -286,15 +287,36 @@ describe('caption rows', () => {
     });
 });
 
-describe('quality steps', () => {
-    it('starts with Auto and numbers two sources of one height', () => {
-        const steps = qualitySteps([
-            source({ quality: '1080p' }),
-            source({ quality: '1080p' }),
-            source({ quality: '720p' }),
+describe('quality options and queue', () => {
+    it('starts with Auto and lists each distinct height once, highest first', () => {
+        const options = qualityOptions([
+            source({ quality: '1080p', heights: [1080] }),
+            source({ quality: '1080p', heights: [1080] }),
+            source({ quality: '720p', heights: [720] }),
+            source({ quality: 'Auto', heights: [2160], qualityVerified: true, type: 'hls' }),
         ]);
-        expect(steps.map((step) => step.label)).toEqual(['Auto', '1080p', '1080p · S2', '720p']);
-        expect(steps.map((step) => step.sourceIndex)).toEqual([null, 0, 1, 2]);
+        expect(options.map((option) => option.label)).toEqual(['Auto', '2160p', '1080p', '720p']);
+        expect(options.map((option) => option.height)).toEqual([null, 2160, 1080, 720]);
+    });
+
+    it('queues every server for the picked height before descending', () => {
+        const ranked = [
+            source({ quality: '720p', heights: [720] }),
+            source({ quality: '1080p', heights: [1080], type: 'mp4' }),
+            source({ quality: '1080p', heights: [1080], type: 'mp4' }),
+            source({ quality: '480p', heights: [480] }),
+        ];
+        expect(heightQueue(ranked, 1080)).toEqual([1, 2, 0, 3]);
+        expect(heightQueue(ranked, 720)).toEqual([0, 3, 1, 2]);
+        expect(heightQueue(ranked, null)).toEqual([0, 1, 2, 3]);
+    });
+
+    it('includes a verified master that can be capped down to the height', () => {
+        const ranked = [
+            source({ quality: '720p', heights: [720] }),
+            source({ quality: 'Auto', heights: [2160], qualityVerified: true, type: 'hls' }),
+        ];
+        expect(heightQueue(ranked, 1080)).toEqual([1, 0]);
     });
 });
 

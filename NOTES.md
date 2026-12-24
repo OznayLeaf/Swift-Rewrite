@@ -48,15 +48,15 @@ section below disagrees, this block and the later section win):
   scripts and `EXPO_PUBLIC_SWIFT_PROXY_URL` plumbing added in D54–D66 were
   removed in D67 (verified absent in the working tree; `worker/` holds only
   a leftover `node_modules/`). D54–D66 stay below as the historical record.
-- Quality gates re-run for this reconciliation: **443 tests / 38 suites
+- Quality gates re-run for this reconciliation: **445 tests / 38 suites
   pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
 - Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
 - **Phase 10 (updates, §21) implemented:** EAS OTA (fingerprint runtime,
   preview reception measured on the emulator), in-app GitHub APK updater,
   web SW banner; signed `v1.0.0` arm64 APK published on GitHub Releases.
   §22 follow-up (bars/captions/1080p/viewport + measured load optimisations)
-  shipped by production OTA `01a2a38d…`; on-device APK-update install still
-  pending a newer release. **Phase 11** is partial (CI verify-only in
+  shipped by production OTA `01a2a38d…`, §23 by `01a2a71d…`; on-device
+  APK-update install still pending a newer release. **Phase 11** is partial (CI verify-only in
   `.github/workflows/ci.yml`, no deploy/release job; `_headers`/`_redirects`
   exist); **Phase 12** polish is partial (§§15–16, §18) with no final
   acceptance pass recorded.
@@ -2508,3 +2508,75 @@ them on next launch. The preview channel's earlier marker-text test update
 **Verified:** 443 tests / 38 suites, `tsc`, `expo lint`, prettier clean;
 web export + SW build pass; Android x86_64 release builds pass and the
 optimised build was measured above (instrumentation stripped after).
+
+---
+
+## 23. Quality-by-height, auto-apply updates, captions down, float filter, Cloudflare fix (2026-12-24)
+
+- **D78** | **Quality menu picks a height, not a server** | The menu now
+  lists `Auto` + each distinct height any source can serve
+  (`qualityOptions`). Picking one builds `heightQueue`: every server that
+  can serve that height in ranked (most-promising-first) order, then lower
+  heights descending, then the rest; failures walk the queue by URL
+  (survives the final-batch merge). Queue attempts use a 4 s first-frame
+  guard (`FIRST_FRAME_RETRY_MS`) instead of 7.5 s so a dead 1080p server
+  fails over fast; the rendition cap is set before the load as before.
+  This replaces the per-source `·S2` steps (D34 superseded). The ~2 s
+  goal is bounded by the 2 s `bufferForPlaybackMs` floor plus however
+  fast the first working server errors/answers — measured web
+  Play→first-frame for Fight Club remained ~1.8–2.1 s (§22 method).
+- **D79** | **Updates apply themselves; manual paths remain** | A
+  downloaded OTA reloads automatically when ready and the player is
+  closed (deferred via nav subscription until it closes; once per ready
+  state, failures fall back to the manual tap). A waiting service worker
+  auto-applies the same way (`SKIP_WAITING` after 800 ms idle, deferred
+  over the player) instead of the tap-to-reload banner. Settings →
+  App updates still checks/applies manually. The APK path stays manual:
+  Android requires the user's installer confirmation regardless.
+- **D80** | **Captions sit low and fixed** | Constant
+  `insets.bottom + 64` (was +132 after §22; reported too high). Verified
+  on the web build by screenshot + DOM measurement: caption
+  `bottomGap = 64` with controls visible, text just above the seek bar.
+  Expo Go cannot run this app (Metro log: `Failed to get NitroModules` —
+  MMKV v4 is Nitro-based and absent from Expo Go), and the emulator's
+  streamed install currently fails with an empty reason, so no device
+  caption screenshot exists; the offset logic is shared code and the
+  web measurement covers it. Also wired the previously dead F52 setting:
+  the player's captions auto-select the Settings caption language once
+  subtitles exist, unless the user picked manually this session.
+- **D81** | **Discover filter is the float window everywhere** | The
+  compact bottom-sheet variant is gone from Discover: every window now
+  gets the centred floating card (same spring scale/dim/frost as the
+  player menus, shared `Sheet` float). Verified by web screenshot at
+  390×844: centred card, footer inside, tab bar dimmed below.
+- **D82** | **Cloudflare deploy fix: wrangler.jsonc owns the upload** |
+  The Git-connected deploy failed at `wrangler deploy`:
+  `Invalid _redirects configuration: Line 1: Infinite loop detected
+  (100324)` — Workers Static Assets rejects the `/* /index.html 200`
+  splat. Added `wrangler.jsonc` (`assets.directory: dist/web`,
+  `not_found_handling: single-page-application`, no binding — dry-run
+  caught that assets-only Workers reject one), removed the splat rule
+  from `public/_redirects` (comment left), and documented the dashboard
+  settings in `docs/release.md` (build `npm run export:web`, deploy
+  `npx wrangler deploy`). Validated locally: export builds `dist/web`
+  and `wrangler deploy --dry-run` reads 61 files clean. Note the
+  auto-setup path also exported to bare `dist` with the template
+  `sw.js` (no precache) — the repo config prevents that branch.
+- **D83** | **`.gitignore` is a fingerprint source — do not touch it
+  casually** | Adding the `.wrangler/` ignore lines changed the Android
+  fingerprint (`99803a1b…` → `709358d6…`, bisected locally with
+  `@expo/fingerprint`), which would have stranded every v1.0.0 install
+  from OTA. Reverted (wrangler state now ignored via local
+  `.git/info/exclude`); hash restored and verified before republishing.
+  Two orphan publishes exist on the wrong runtime (production
+  `01a2a71a…`, preview `01a2a71b…`) — harmless, no build carries that
+  runtime. `.fingerprintignore` (wrangler/web-deploy files) added as a
+  guard; it does not cover `.gitignore` itself.
+
+**Release:** production OTA `01a2a71d-f28f-75bf-b253-8187c85d43a4`
+(Android runtime `99803a1b…`, matches v1.0.0) published 2026-12-24.
+Cloudflare redeploys on push via the Git connection.
+
+**Verified:** 445 tests / 38 suites, `tsc`, `expo lint`, prettier clean;
+web export + wrangler dry-run pass; caption position measured in DOM
+(64 px) with controls visible on web.

@@ -64,10 +64,21 @@ npm run export:web
 `dist/web/` is a static site (single-page output); any static host serves it. It
 is gitignored, so a deploy always builds it. The export also runs
 `scripts/make-sw.mjs`, which injects the precache list and build hash into
-`public/sw.js`, so the deployed worker is complete. `architecture.md` 28.1 names
-Cloudflare Pages as the target; the PWA manifest, icons, redirects and headers
-are in `public/`. `npm run export:web && npx serve dist/web -s` previews the PWA,
-including install, over localhost.
+`public/sw.js`, so the deployed worker is complete. `npm run export:web &&
+npx serve dist/web -s` previews the PWA, including install, over localhost.
+
+Cloudflare (the Git-connected project deploys as Workers Static Assets via
+`wrangler.jsonc` in the repo root — that config, not dashboard guesses, decides
+the upload):
+
+- **Build command:** `npm run export:web`
+- **Deploy command:** `npx wrangler deploy`
+- `wrangler.jsonc` uploads `dist/web` with
+  `assets.not_found_handling: "single-page-application"` for deep links.
+  Do not re-add the `/* /index.html 200` splat to `public/_redirects`:
+  Workers rejects it as an infinite loop (100324, seen 2026-12-24). If the
+  project is ever recreated as Cloudflare **Pages** instead, use output
+  directory `dist/web`, no deploy command, and restore that `_redirects` rule.
 
 ## Before any release
 

@@ -10,14 +10,13 @@ import { pressUpdateRow } from './useUpdateStatus';
 /**
  * The small update prompt (architecture.md 20.3/20.5): one pressable pill
  * above the tab bar offering the tap that applies what's ready — restart
- * for a downloaded OTA, reload for a waiting service worker, or the
- * Settings row for a new APK. It never shows over the player, so playback
- * is never interrupted; it reappears when the player closes.
+ * for a downloaded OTA or the Settings row for a new APK. Updates apply
+ * themselves when safe (useUpdateStatus), so this is the manual fallback.
+ * It never shows over the player, so playback is never interrupted.
  */
 export function UpdateBanner({ insetLeft = 0, compact = true }: { insetLeft?: number; compact?: boolean }) {
     const insets = useInsets();
     const player = useNav((state) => state.player);
-    const swWaiting = useUpdates((state) => state.swWaiting);
     const otaPhase = useUpdates((state) => state.otaPhase);
     const apkPhase = useUpdates((state) => state.apkPhase);
     const apkVersion = useUpdates((state) => state.apkVersion);
@@ -25,17 +24,18 @@ export function UpdateBanner({ insetLeft = 0, compact = true }: { insetLeft?: nu
     if (player) return null;
 
     const isApk = apkPhase === 'available';
-    const message = swWaiting
-        ? 'Update ready — tap to reload'
-        : otaPhase === 'ready'
-          ? 'Update downloaded — tap to restart'
-          : isApk
-            ? `New version ${apkVersion ?? ''} available`
-            : null;
+    // The service worker now applies itself (useUpdateStatus), so the banner
+    // is the manual fallback for a downloaded OTA and the APK offer.
+    const message =
+        otaPhase === 'ready'
+            ? 'Update downloaded — tap to restart'
+            : isApk
+              ? `New version ${apkVersion ?? ''} available`
+              : null;
     if (!message) return null;
 
     const onPress = () => {
-        if (isApk && !swWaiting && otaPhase !== 'ready') {
+        if (isApk && otaPhase !== 'ready') {
             // The APK itself downloads from Settings, where its progress lives.
             const nav = useNav.getState();
             if (nav.detail) nav.closeDetail();

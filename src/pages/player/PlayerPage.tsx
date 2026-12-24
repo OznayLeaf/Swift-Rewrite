@@ -16,7 +16,7 @@ import {
     rateLabel,
     stepRate,
 } from '../../player/playback';
-import { qualitySteps } from '../../player/ranking';
+import { qualityOptions } from '../../player/ranking';
 import { orientation } from '../../platform/orientation';
 import { useInsets } from '../../platform/insets';
 import { useLayout } from '../../theme/layout';
@@ -351,7 +351,7 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
 
-    const steps = useMemo(() => qualitySteps(view.sources), [view.sources]);
+    const qualityOpts = useMemo(() => qualityOptions(view.sources), [view.sources]);
     const title = target.episodeName ?? target.title ?? '';
     const failed = view.phase === 'error';
     const loading = view.phase === 'resolving' || view.phase === 'preparing';
@@ -396,10 +396,10 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
                 testID={locked ? 'player-locked' : 'player-picture'}
             />
 
-            {/* Fixed offset (2026-12-23): captions must not jump when the
-                controls show or hide, so the controls-visible gap is used
-                always — locked included. */}
-            <Captions text={view.cue} bottom={insets.bottom + 132} />
+            {/* Fixed offset, low (2026-12-24): captions must not jump when the
+                controls show or hide, and sit near the bottom edge rather
+                than floating over the picture's lower third. */}
+            <Captions text={view.cue} bottom={insets.bottom + 64} />
 
             {failed ? (
                 <View style={styles.failure} testID="player-failure">
@@ -599,15 +599,15 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
                 subtitles={view.subtitles}
                 tracks={view.tracks}
                 sources={view.sources}
-                steps={steps}
+                options={qualityOpts}
                 rank={view.rank}
                 rate={view.rate}
                 captionId={view.captionId}
                 audioId={view.audioId}
+                qualityHeight={view.qualityHeight}
                 onCaption={chooseCaption}
                 onAudio={actions.setAudio}
-                onQuality={actions.setQuality}
-                onSource={actions.prepare}
+                onPlayHeight={actions.playAtHeight}
                 onRate={(rate) => {
                     actions.setRate(rate);
                     wake();

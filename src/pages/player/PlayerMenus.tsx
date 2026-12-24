@@ -1,7 +1,7 @@
 import type { StreamSource, SubtitleTrack } from '../../data/models';
 import type { PlayerTracks } from '../../player/adapter.types';
 import { RATE_STEPS, rateLabel } from '../../player/playback';
-import { audioRows, captionRows, muxedAudioRows, sourceAudioRows, type QualityStep } from '../../player/ranking';
+import { audioRows, captionRows, muxedAudioRows, sourceAudioRows, type QualityOption } from '../../player/ranking';
 import { PickerMenu } from '../../ui/PickerMenu';
 import { Sheet } from '../../ui/Sheet';
 import type { Option } from '../../settings/settingsData';
@@ -21,15 +21,17 @@ export interface PlayerMenusProps {
     tracks: PlayerTracks;
     /** Ranked sources, for providers that encode language per source. */
     sources?: readonly StreamSource[];
-    steps: readonly QualityStep[];
+    options: readonly QualityOption[];
     rank: number;
     rate: number;
     captionId: string | null;
     audioId: string | null;
+    /** The current quality pick: a height, or null for Auto. */
+    qualityHeight: number | null;
     onCaption(url: string | null): void;
     onAudio(id: string): void;
-    onQuality(cap: number | null): void;
-    onSource(rank: number): void;
+    /** Play at a height (every server offering it is tried, best first). */
+    onPlayHeight(height: number | null): void;
     onRate(rate: number): void;
     /** Room for the list under its title, from the window height. */
     listMax: number;
@@ -59,11 +61,11 @@ function buildOptions(
     kind: PlayerMenuKind,
     subtitles: readonly SubtitleTrack[],
     tracks: PlayerTracks,
-    steps: readonly QualityStep[],
+    options: readonly QualityOption[],
     sources?: readonly StreamSource[],
     rank?: number,
 ): Option[] {
-    if (kind === 'quality') return steps.map((step) => ({ value: step.label, label: step.label }));
+    if (kind === 'quality') return options.map((option) => ({ value: option.label, label: option.label }));
     if (kind === 'audio')
         return effectiveAudioRows(tracks, sources, rank).map((row) => ({ value: row.id, label: row.label }));
     if (kind === 'speed') return RATE_STEPS.map((step) => ({ value: String(step), label: rateLabel(step) }));
@@ -74,15 +76,16 @@ function selectedIndex(
     kind: PlayerMenuKind,
     subtitles: readonly SubtitleTrack[],
     tracks: PlayerTracks,
-    steps: readonly QualityStep[],
+    options: readonly QualityOption[],
     rank: number,
     rate: number,
     captionId: string | null,
     audioId: string | null,
+    qualityHeight: number | null,
     sources?: readonly StreamSource[],
 ): number {
     if (kind === 'quality') {
-        const found = steps.findIndex((step) => step.sourceIndex === rank);
+        const found = options.findIndex((option) => option.height === qualityHeight);
         return found >= 0 ? found : 0;
     }
     if (kind === 'audio') {
@@ -103,38 +106,41 @@ export function PlayerMenus({
     subtitles,
     tracks,
     sources,
-    steps,
+    options: qualityOptionsList,
     rank,
     rate,
     captionId,
     audioId,
+    qualityHeight,
     onCaption,
     onAudio,
-    onQuality,
-    onSource,
+    onPlayHeight,
     onRate,
     listMax,
 }: PlayerMenusProps) {
     if (!kind) return null;
 
-    const options = buildOptions(kind, subtitles, tracks, steps, sources, rank);
-    const selected = selectedIndex(kind, subtitles, tracks, steps, rank, rate, captionId, audioId, sources);
+    const options = buildOptions(kind, subtitles, tracks, qualityOptionsList, sources, rank);
+    const selected = selectedIndex(
+        kind,
+        subtitles,
+        tracks,
+        qualityOptionsList,
+        rank,
+        rate,
+        captionId,
+        audioId,
+        qualityHeight,
+        sources,
+    );
 
     const pick = (index: number) => {
         if (kind === 'quality') {
-            const step = steps[index];
-            if (step?.cap !== null && step?.cap !== undefined) onQuality(step.cap);
-            else if (step?.sourceIndex !== null && step?.sourceIndex !== undefined) {
-                // A source step is a height pick too: loading the master in
-                // Auto lets the bandwidth estimator settle on 720p through
-                // the tablet tunnel, so the user's 1080p choice never
-                // actually played at 1080p (measured 2026-12-21). Cap the
-                // rendition at the source's verified tallest height; the
-                // stored cap survives the load into the new hls session.
-                const picked = sources?.[step.sourceIndex];
-                onQuality(picked?.heights[0] ? picked.heights[0] : null);
-                onSource(step.sourceIndex);
-            } else onQuality(null);
+            // A height pick, not a server pick (2026-12-24): the session
+            // tries every server offering this height, most promising
+            // first, and caps the rendition at it (the cap survives the
+            // load into the new hls session).
+            onPlayHeight(qualityOptionsList[index]?.height ?? null);
         } else if (kind === 'audio') {
             const row = effectiveAudioRows(tracks, sources, rank)[index];
             // `Unknown` names no track: picking it must not send an empty id.

@@ -18,6 +18,12 @@ export const PROGRESS_SAVE_MS = 5_000;
 export const CONTROLS_HIDE_MS = 4_000;
 /** No first frame within this time fails the source (17.4, 26.2). */
 export const FIRST_FRAME_MS = 7_500;
+/**
+ * First-frame guard while walking a quality pick's server queue
+ * (2026-12-24): a dead server must fail over fast so the next promising
+ * 1080p server gets its chance inside a ~2 s budget, not after 7.5 s.
+ */
+export const FIRST_FRAME_RETRY_MS = 4_000;
 /** Buffering longer than this fails the source (17.4, 26.2). */
 export const REBUFFER_STALL_MS = 15_000;
 /** A source resumes this far from its end at the latest (17.2). */

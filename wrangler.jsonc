@@ -1,0 +1,14 @@
+{
+  // Swift's web deploy (Workers Static Assets). The build command
+  // (`npm run export:web`) emits dist/web including the generated
+  // service worker; this config is what `wrangler deploy` uploads.
+  // SPA fallback comes from not_found_handling, not a _redirects splat:
+  // Workers rejects `/* /index.html 200` as an infinite loop (100324).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swift",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "dist/web",
+    "not_found_handling": "single-page-application",
+  },
+}
