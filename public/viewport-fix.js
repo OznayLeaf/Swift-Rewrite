@@ -1,26 +1,39 @@
 /*
- * Stable viewport height (Phase 11 follow-up, 2026-12-24).
+ * Stable viewport height (Phase 11 follow-up, revised 2026-12-24).
  *
  * Mobile browsers resize the layout viewport when their URL bar shows or
- * hides while scrolling, which shifted the whole shell (tab bar, player
- * overlay, everything) up and down. CSS 100svh did not hold on the user's
- * Chrome (measured on device), so the height is pinned in JS instead:
- * captured once at load, re-applied only when the WIDTH has stably
- * changed (rotation, desktop resize — confirmed after a 250 ms debounce
- * so transient emulation/scale spikes cannot un-pin it). Height-only
- * changes (URL bar, keyboard) are ignored. Loaded synchronously in
- * <head> before first paint; the stylesheet's 100svh remains the
- * pre-JS fallback.
+ * hides while scrolling, which shifted the shell (tab bar, player
+ * overlay) up and down. CSS 100svh did not hold on the user's Chrome.
+ * The height is therefore pinned in JS:
+ *   - installed PWAs (standalone/fullscreen) are not pinned at all: their
+ *     viewport is already stable, and pinning a transient initial height
+ *     there left a dead black strip below the app.
+ *   - browser tabs pin to the URL-bar-visible (small) height: growth is
+ *     ignored, a shrink of under 140px (the bar appearing after a load
+ *     with it hidden) is adopted once, and width changes are adopted
+ *     only when stable for 250ms and beyond a 20px tolerance (scrollbar
+ *     noise). The on-screen keyboard (a >140px shrink) never re-pins.
+ * The area the grown viewport exposes below the pinned shell is filled
+ * by the fixed Backdrop layer (ui/Backdrop.tsx), so no strip shows.
  */
 (function () {
+    var standalone =
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator && window.navigator.standalone === true);
+    if (standalone) return;
+
     var lastWidth = window.innerWidth;
+    var pinHeight = window.innerHeight;
     var timer = null;
-    function apply() {
-        var h = window.innerHeight + 'px';
+    // First ~2 s the pin may still grow: launch transitions (notably the
+    // installed PWA window sizing itself) can report a transiently small
+    // height, and locking that in would leave a dead strip below the app.
+    var settleUntil = Date.now() + 2000;
+
+    function apply(height) {
+        var h = height + 'px';
         document.documentElement.style.height = h;
-        // #root gets its own pin as well: RN-Web re-sizes it from Dimensions
-        // on resize (measured: html stayed 844px while #root grew to the
-        // new viewport). !important beats RN-Web's inline height.
         var pin = document.getElementById('swift-viewport-pin');
         if (!pin) {
             pin = document.createElement('style');
@@ -29,17 +42,33 @@
         }
         pin.textContent = 'body,#root{height:' + h + ' !important}';
     }
+
     function maybeApply() {
         if (timer !== null) clearTimeout(timer);
         timer = setTimeout(function () {
             timer = null;
-            if (window.innerWidth !== lastWidth) {
-                lastWidth = window.innerWidth;
-                apply();
+            var width = window.innerWidth;
+            var height = window.innerHeight;
+            if (Math.abs(width - lastWidth) > 20) {
+                lastWidth = width;
+                pinHeight = height;
+                apply(pinHeight);
+                return;
+            }
+            if (Date.now() < settleUntil && height > pinHeight) {
+                pinHeight = height;
+                apply(pinHeight);
+                return;
+            }
+            if (height < pinHeight && pinHeight - height < 140) {
+                pinHeight = height;
+                apply(pinHeight);
             }
         }, 250);
     }
-    apply();
+
+    apply(pinHeight);
     window.addEventListener('resize', maybeApply);
     window.addEventListener('orientationchange', maybeApply);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', maybeApply);
 })();

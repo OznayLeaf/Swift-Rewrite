@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -61,10 +61,18 @@ export function Backdrop({ uri, visible = true }: BackdropProps) {
 
     if (!visible) return null;
 
+    // On web the layer is fixed to the viewport (100dvh) rather than the
+    // pinned shell root: when mobile Chrome hides its URL bar the layout
+    // viewport grows beyond the pinned height, and this extension fills
+    // the exposed strip with artwork instead of dead black (2026-12-24).
+    const layerStyle: ViewStyle =
+        Platform.OS === 'web'
+            ? ({ position: 'fixed', top: 0, left: 0, right: 0, height: '100dvh' } as unknown as ViewStyle)
+            : StyleSheet.absoluteFill;
     return (
         <View
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, styles.layer, { backgroundColor: palette.bg }]}
+            style={[layerStyle, styles.layer, { backgroundColor: palette.bg }]}
             testID="backdrop"
         >
             {uri ? (

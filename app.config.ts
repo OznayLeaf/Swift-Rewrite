@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config,
     name: 'Swift',
     slug: 'swift',
-    version: '1.0.2',
+    version: '1.0.3',
     // Portrait is enforced at runtime (7.3); the config stays flexible so the
     // player can rotate into landscape.
     orientation: 'default',
@@ -35,7 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/images/icon.png',
     android: {
         package: 'cc.swift',
-        versionCode: 3,
+        versionCode: 4,
         // Phase 10 (20.4): the in-app APK updater installs a downloaded APK.
         permissions: ['REQUEST_INSTALL_PACKAGES'],
         softwareKeyboardLayoutMode: 'resize',
@@ -44,9 +44,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // scripts/make-pwa-icons.ps1 from this file), so Android and web agree.
         adaptiveIcon: {
             backgroundColor: '#0A0A0C',
-            // Padded transparent foreground (2026-12-24): the full-bleed icon
-            // overflowed the adaptive safe zone and looked zoomed/cropped.
-            foregroundImage: './assets/images/icon-foreground.png',
+            // The same static icon as the browser/PWA (2026-12-24): one
+            // artwork everywhere, no separate adaptive treatment.
+            foregroundImage: './assets/images/icon.png',
         },
     },
     web: {
