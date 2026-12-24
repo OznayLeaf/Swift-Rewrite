@@ -4,3 +4,10 @@
 # fingerprint source — edit it only with a new APK baseline in mind.
 dist
 .wrangler
+# Machine-specific generated state (absolute SDK/signing paths differ per
+# machine; measured 2026-12-24: including these made CI-built APKs carry a
+# different runtime than local builds — 450a8d4d… vs 6422c9ef…).
+android/gradle.properties
+android/local.properties
+android/.gradle
+android/.kotlin

@@ -48,7 +48,7 @@ section below disagrees, this block and the later section win):
   scripts and `EXPO_PUBLIC_SWIFT_PROXY_URL` plumbing added in D54–D66 were
   removed in D67 (verified absent in the working tree; `worker/` holds only
   a leftover `node_modules/`). D54–D66 stay below as the historical record.
-- Quality gates re-run for this reconciliation: **445 tests / 38 suites
+- Quality gates re-run for this reconciliation: **447 tests / 38 suites
   pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
 - Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
 - **Phase 10 (updates, §21) implemented:** EAS OTA (fingerprint runtime,
@@ -56,9 +56,10 @@ section below disagrees, this block and the later section win):
   web SW banner; signed `v1.0.0` arm64 APK published on GitHub Releases.
   §22 follow-up (bars/captions/1080p/viewport + measured load optimisations)
   shipped by production OTA `01a2a38d…`, §23 by `01a2a71d…`; on-device
-  APK-update install still pending a newer release. **Phase 11** is partial (CI verify-only in
-  `.github/workflows/ci.yml`, no deploy/release job; `_headers`/`_redirects`
-  exist); **Phase 12** polish is partial (§§15–16, §18) with no final
+  APK-update install still pending a newer release. **Phase 11 (§24)
+  done:** GitHub Pages live at `safhaat.github.io/Swift-Rewrite/`, CI +
+  Playwright smoke + tag-driven APK release workflows verified;
+  **Phase 12** polish is partial (§§15–16, §18) with no final
   acceptance pass recorded.
 - Known lag in other `.md` files (left as-is; this file is the current
   record): `CINEPRO_INTEGRATION_REPORT.md` is a 2026-12-16/17 snapshot
@@ -2580,3 +2581,57 @@ Cloudflare redeploys on push via the Git connection.
 **Verified:** 445 tests / 38 suites, `tsc`, `expo lint`, prettier clean;
 web export + wrangler dry-run pass; caption position measured in DOM
 (64 px) with controls visible on web.
+
+---
+
+## 24. Phase 11 — GitHub Pages deployment and CI (2026-12-24)
+
+The account was renamed `OznayLeaf` → `safhaat` and, at the user's request,
+`architecture.md` §28 was changed once: web deployment is GitHub Pages
+instead of Cloudflare Pages. Decisions continue the §23 sequence.
+
+- **D84** | **GitHub Pages via Actions, subpath build** | Pages enabled by
+  API (`build_type=workflow`, `https://safhaat.github.io/Swift-Rewrite/`).
+  `experiments.baseUrl: '/Swift-Rewrite'` (env override `SWIFT_BASE_URL=`
+  for root local previews); router strips/prefixes the base by URL
+  detection (unit-tested); service worker scope-relative end to end
+  (registration URL, precache `./…` from `make-sw.mjs`, scope-derived
+  paths in `sw.js`); manifest URLs relative; `index.html` public refs
+  base-prefixed. No `_headers`/`_redirects` on Pages: CSP is a meta tag
+  (frame-ancestors unenforceable — recorded deviation), SPA fallback is
+  the workflow's `404.html` copy. `wrangler.jsonc` and `public/_redirects`
+  deleted. Verified live: root 200, `/movie/550` serves the app shell
+  (404 status, Pages semantics), `sw.js` precache scope-relative;
+  Playwright smoke (home/discover/movie at the subpath) passes locally
+  and in CI.
+- **D85** | **Fingerprint stability across build machines** | The first
+  CI-built APK carried runtime `450a8d4d…` vs local `6422c9ef…` from the
+  same commit: Gradle creates `android/local.properties` (absolute SDK
+  path) during CI builds, and the fingerprint sourcer hashes it.
+  Bisected locally with `@expo/fingerprint`: `.gitignore` is itself a
+  source (§23 incident), `android/gradle.properties` carries the signing
+  path/passwords. Fixes: relative keystore path in `signing.properties`
+  (plugin + workflow) and `.fingerprintignore` entries for
+  `android/{gradle.properties,local.properties,.gradle,.kotlin}`.
+  Rebuilt v1.0.1 asset embeds `6422c9ef…` (verified from
+  `assets/fingerprint`); production OTA `01a2a767…` published for that
+  runtime so local- and CI-built v1.0.1 installs converge. Orphan
+  publishes on dead runtimes (`709358d6…`, `450a8d4d…`) are harmless.
+- **D86** | **Release workflow verified live; CI branch bug fixed** |
+  Tagging `v1.0.1` triggered `.github/workflows/release-apk.yml`
+  end-to-end (prebuild → signed arm64 build → release upload, secrets
+  `SWIFT_KEYSTORE_BASE64`/`SWIFT_STORE_PASSWORD`/`SWIFT_KEY_PASSWORD` set
+  from the local keystore without printing values). Its first asset was
+  replaced by the D85-corrected local build (single asset
+  `swift-1.0.1-arm64-v8a.apk`, 31.4 MB, signer `cbbab0d0…`,
+  SHA-256 `16FAC711…` for the local build — the CI build differs only in
+  packaging). Also found: `ci.yml` triggered on `[main]` while the
+  default branch is `master`, so CI had never run; fixed to `[master]`
+  and the new Playwright e2e step added there.
+
+**Verified:** 447 tests / 38 suites, `tsc`, `expo lint`, prettier clean;
+Pages deploy workflow succeeded on push (`51551358268`); live site +
+deep link checked over HTTPS; release workflow succeeded on the v1.0.1
+tag; `/releases/latest` returns v1.0.1. Phase 11 acceptance met except
+the device matrix (Phase 12): PWA install on real iPhone/Android-browser
+hardware still pending.

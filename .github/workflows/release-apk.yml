@@ -47,7 +47,7 @@ jobs:
       - name: Restore signing keystore from secrets
         run: |
           printf %s "$SWIFT_KEYSTORE_BASE64" | base64 -d > swift-release.jks
-          printf 'SWIFT_RELEASE_STORE_FILE=%s/swift-release.jks\nSWIFT_RELEASE_STORE_PASSWORD=%s\nSWIFT_RELEASE_KEY_ALIAS=swift\nSWIFT_RELEASE_KEY_PASSWORD=%s\n' "$GITHUB_WORKSPACE" "$SWIFT_STORE_PASSWORD" "$SWIFT_KEY_PASSWORD" > signing.properties
+          printf 'SWIFT_RELEASE_STORE_FILE=../../swift-release.jks\nSWIFT_RELEASE_STORE_PASSWORD=%s\nSWIFT_RELEASE_KEY_ALIAS=swift\nSWIFT_RELEASE_KEY_PASSWORD=%s\n' "$SWIFT_STORE_PASSWORD" "$SWIFT_KEY_PASSWORD" > signing.properties
       - name: Generate Android project (CNG)
         run: npx expo prebuild -p android --no-install
       - name: Build signed arm64 release APK
