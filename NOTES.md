@@ -2711,6 +2711,59 @@ Expo Go cannot load NitroModules — §23), real-device PWA install matrix
 
 ---
 
+## 27. Static adaptive icon, animated viewport tracking, updater hardening (2026-12-24)
+
+- **D98** | **Icon: static artwork as the adaptive foreground** | The
+  no-adaptive variant (D89 reversal in §26) still read wrong on the
+  user's launcher, so the final form is the simple one the user asked
+  for: `adaptiveIcon.foregroundImage` is the plain static
+  `assets/images/icon.png` — the same artwork the website/PWA icons are
+  generated from — full-bleed into the launcher mask. The padded
+  transparent foreground is deleted.
+- **D99** | **Viewport: track the visual viewport, animated** | Both
+  predecessors failed on the user's Chrome: `100svh` and the JS pin
+  leave the shell shorter than the grown viewport, so the tab bar and
+  player overlay float up with space below. The shell now fills the
+  dynamic viewport and `viewport-fix.js` eases the pinned
+  `html/body/#root` height after `visualViewport.height` every frame
+  (rAF lerp 0.25, no debounce): movement starts immediately and glides
+  ~250 ms, matching the browser's own toolbar animation. Measured by
+  CDP metrics resize sampling: 844→873→951→960 px across ~200 ms with
+  the tab bar glued to the bottom throughout; settle-grow and
+  width-tolerance logic from §26 kept. The fixed Backdrop extension is
+  removed (the root always fills the viewport now, so no strip exists).
+- **D100** | **Updater cannot offer the installed version** | Three
+  guards, each closing a real false-positive class: an unreadable
+  native version never offers (was falling back to `0.0.0` = always
+  newer); the `versionCode:` footer only counts on an exact marketing
+  tie with a plain-integer native build string (a versionName-shaped
+  string parses to 1 and would fire forever) — extracted to the pure,
+  tested `isNewerBuild`; and returning from the system installer
+  forces an unthrottled recheck instead of serving the stale
+  `available` phase for up to 6 h. The v1.0.3 release body also turned
+  out to have lost its footer during notes generation; the release
+  workflow now appends `versionCode: N` when absent and skips its
+  upload when a manually published asset already exists.
+- **Deleted:** `reference/` (the Rust/Slint submodule) and
+  `CINEPRO_INTEGRATION_REPORT.md` (superseded snapshot, §20), per the
+  user. Historical scripts that read `reference/` no longer run; app,
+  CI and tests never depended on it.
+
+**Release:** v1.0.5 (versionCode 6) published on GitHub Releases
+(asset verified: fingerprint `ea70c500…` embedded = locally computed,
+signer `cbbab0d0…`, SHA-256 `868A6632…60BD`); production OTA
+`01a2a7eb-fe8f-75a6-a31b-39838cbdd7d2` for runtime `ea70c500…` (the
+v1.0.3/v1.0.5 shared runtime, so v1.0.3 installs receive it directly).
+CI-built assets still diverge on fingerprint (D94) — the local build
+remains the release asset of record and the workflow now defers to it.
+
+**Verified:** 450 tests / 38 suites, `tsc`, lint, prettier clean;
+viewport animation sampled under CDP resize (below); web export +
+smoke pass. Still pending: device caption screenshot (§23), real-device
+PWA matrix (Phase 12).
+
+---
+
 ## 26. Static icon, dynamic-viewport shell, updater hardening (2026-12-24)
 
 - **D95** | **Static launcher icon only** | The padded adaptive
