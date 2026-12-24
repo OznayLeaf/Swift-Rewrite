@@ -2764,6 +2764,54 @@ PWA matrix (Phase 12).
 
 ---
 
+## 28. Bottom-anchored shell, shelf fades, quality position keep (2026-12-24)
+
+- **D101** | **The shell is bottom-anchored; the pin and dvh-fill are
+  both gone** | User report after §27: with the animated pin the navbar
+  and player still jumped (app adjusts, Chrome brings the bar back —
+  jarring oscillation). Root cause of the whole saga: a top-anchored
+  fixed-height shell moves *with* the layout viewport's top edge when
+  Chrome hides its bar. `#root` is now `position: fixed; bottom: 0;
+  height: 100svh`: its bottom edge is pinned to the screen bottom, so
+  showing/hiding the address bar cannot move the tab bar or player
+  overlay at all (the exposed strip is at the *top*, over the page
+  background, and the player root fills `100dvh` on web so playback
+  always covers the visible screen). `viewport-fix.js` deleted.
+  Measured under CDP metrics resize in both load directions with the
+  previous build, and re-verified after: root/tab bottom pixel-stable
+  while the viewport grows 844→960.
+- **D102** | **Shelf posters fade at the strip edges** | Partial cards
+  at the strip bounds were hard-clipped by the scroll viewport's edge
+  (user screenshot: a sliced poster with a visible frame line).
+  28 px `LinearGradient` fades (#0A0A0C → transparent) now overlay both
+  strip edges beneath the chevrons; verified by web screenshot
+  (posters dissolve into the page instead of being cut).
+- **D103** | **Quality switching keeps position; current quality is not
+  re-selectable** | Two reported player bugs: (a) the menu let users
+  re-pick the height already playing, restarting the load; (b) switching
+  quality restarted from the beginning on some sources. (a) The menu
+  pick is now a no-op when it equals the current `qualityHeight`. (b)
+  The session records the requested start position per load and, once
+  playback reports a position far from it while unbuffered, issues a
+  corrective `seek` — some sources ignore load-time `startPosition`,
+  which silently reset quality switches and fallbacks to zero. Manual
+  seeks clear the pending correction.
+
+**Release:** v1.0.6 (versionCode 7) published on GitHub Releases
+(local build of record: embedded fingerprint `ea70c500…` verified =
+locally computed — the config is back to the v1.0.3 shape, so v1.0.3
+installs share this runtime; SHA-256 `36018EAA…D4927`); production OTA
+`01a2a7fd-f5b3-7c3d-95a0-b117325f1305` for runtime `ea70c500…`.
+The tag-triggered workflow will skip its upload (manual asset present)
+and only append the versionCode footer if absent.
+
+**Verified:** 450 tests / 38 suites, `tsc`, lint, prettier clean;
+viewport anchoring measured (CDP); shelf fades screenshot-verified on
+web. Still pending: device caption screenshot (§23), real-device PWA
+matrix (Phase 12).
+
+---
+
 ## 26. Static icon, dynamic-viewport shell, updater hardening (2026-12-24)
 
 - **D95** | **Static launcher icon only** | The padded adaptive
