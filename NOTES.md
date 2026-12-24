@@ -2708,3 +2708,54 @@ unchanged, screenshot inspected); icon foreground visually inspected;
 screenshot (emulator streamed installs fail with an empty reason and
 Expo Go cannot load NitroModules — §23), real-device PWA install matrix
 (Phase 12).
+
+---
+
+## 26. Static icon, viewport pin v2, PWA lockdown (2026-12-24)
+
+- **D91** | **One static icon everywhere** | The padded adaptive
+  foreground (D89) still read as oversized on the user's launcher, so
+  the experiment was reverted: `adaptiveIcon.foregroundImage` is the
+  plain `assets/images/icon.png`, identical to the legacy and browser
+  icons; `icon-foreground.png` deleted. (Launcher icon caches can also
+  keep showing the old bitmap after an update — if it persists, a
+  launcher cache clear/reboot is the next suspect, not the asset.)
+- **D92** | **Viewport pin v2: min-tracking, settle window, backdrop
+  extension** | The v1 pin (fixed height, width-change only) still
+  shifted on the user's Chrome and left a dead black strip in the PWA
+  (screenshots 2026-12-24). Rewritten: installed PWAs
+  (standalone/fullscreen) are **not pinned at all** — their viewport is
+  stable, and pinning a transient launch height caused the strip. In
+  browser tabs the pin tracks the URL-bar-visible height: growth is
+  ignored, a shrink under 140 px is adopted once (bar appearing after a
+  hidden-bar load), the first 2 s may grow (launch transients), and
+  width changes need >20 px sustained for 250 ms (scrollbar/transient
+  immunity; keyboard-height shrinks never re-pin). The exposed strip is
+  filled by making `Backdrop` `position: fixed; height: 100dvh` on web.
+  Measured via CDP metrics override both ways (load at 844 → grow 960 →
+  shrink 844; load at 960 → shrink 844 → grow 960): root and tab bar
+  pixel-stable in every leg. The player overlay sits inside the same
+  pinned root, so it inherits the stability.
+- **D93** | **PWA fullscreen/zoom/selection, stated per platform** |
+  Manifest `display: fullscreen` (installed PWA on Android hides system
+  bars; browser tabs cannot hide Chrome's bar from page code, and iOS
+  has no true fullscreen PWA mode — standalone is its ceiling).
+  `maximum-scale=1, user-scalable=no` (honored on Android Chrome;
+  ignored by iOS Safari since iOS 10). `user-select: none` everywhere
+  except text fields, plus `-webkit-touch-callout: none`.
+- **D94** | **CI fingerprint divergence persists; local build is the
+  release of record** | The v1.0.3 CI-built APK embedded `be001d1c…`
+  vs local `ea70c500…` despite the D85/D90 exclusions (`.gitignore`
+  line-endings and `android/` generated state ruled out one by one:
+  excluding the whole `android/` tree did not change the local hash,
+  and no machine paths exist in the autolinking/config contents —
+  remaining suspects are generated-tree contents at CI build time).
+  Shipped pattern unchanged: rebuild locally (embedded fingerprint
+  verified `ea70c500…`, SHA-256 `32BA6431…DBE7BA`), replace the release
+  asset in place, publish production OTA `01a2a7b3…` for that runtime.
+  The release workflow itself is verified working (tag → signed APK →
+  release); its asset is replaced until the divergence is root-caused.
+
+**Verified:** viewport scenarios above (Playwright/CDP, both load
+directions); 447 tests, `tsc`, lint, prettier clean; v1.0.3 release
+asset fingerprint + signer verified after replacement.

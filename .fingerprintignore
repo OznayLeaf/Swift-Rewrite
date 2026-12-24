@@ -6,11 +6,16 @@ dist
 .wrangler
 # Machine-specific generated state (absolute SDK/signing paths differ per
 # machine; measured 2026-12-24: including these made CI-built APKs carry a
-# different runtime than local builds — 450a8d4d… vs 6422c9ef…).
+# different runtime than local builds — 450a8d4d… vs 6422c9ef…). The whole
+# generated android/ tree is excluded for the same reason (CI still
+# differed, be001d1c…, with only the files above ignored): under CNG its
+# inputs — app.config, plugins/*, dependency versions — are already
+# fingerprint sources of their own, so nothing native escapes the hash.
 android/gradle.properties
 android/local.properties
 android/.gradle
 android/.kotlin
+android
 # VCS housekeeping is not runtime code, and its on-disk line endings differ
 # between Windows checkouts (CRLF) and CI (LF): measured 2026-12-24 as the
 # remaining local-vs-CI fingerprint divergence (8520226f vs de6fb409).
