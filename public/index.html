@@ -8,6 +8,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
         />
+        <script src="/Swift-Rewrite/viewport-fix.js"></script>
         <title>%WEB_TITLE%</title>
         <meta name="description" content="Movies and TV, beautifully simple." />
         <meta name="theme-color" content="#0A0A0C" />
@@ -31,13 +32,11 @@
         <script src="/Swift-Rewrite/install-capture.js"></script>
         <style id="expo-reset">
             /* The react-native-web reset: full-height body, scrolling owned by ScrollView.
-               Dynamic viewport height (2026-12-24, replaces the JS pin): the
-               shell always fills the *visible* viewport, so bottom-anchored
-               chrome (tab bar, player overlay) stays glued to the physical
-               bottom when mobile Chrome hides its address bar, instead of
-               floating up with a dead strip below it (measured on device
-               with both 100svh and the JS pin). #root is fixed inset-0 for
-               the same reason. */
+               Dynamic viewport height: the shell fills the *visible*
+               viewport, so bottom-anchored chrome (tab bar, player overlay)
+               stays glued to the physical bottom when mobile Chrome hides
+               its address bar. viewport-fix.js (above the styles) eases the
+               pinned height after it frame-by-frame for a smooth glide. */
             html,
             body {
                 height: 100%;

@@ -121,8 +121,7 @@ pull request.
 ## Architecture
 
 See [`architecture.md`](./architecture.md) for the full specification and
-[`NOTES.md`](./NOTES.md) for decisions and measurements. The `reference/`
-directory holds the original Rust + Slint app as read-only material.
+[`NOTES.md`](./NOTES.md) for decisions and measurements.
 
 ## Project status
 
