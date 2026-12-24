@@ -130,9 +130,7 @@ function isTrackingParam(name: string): boolean {
     const lower = name.toLowerCase();
     return (
         lower.startsWith('utm_') ||
-        ['fbclid', 'gclid', 'dclid', 'msclkid', 'mc_cid', 'mc_eid', 'igshid', 'ref_src', 'ref_url'].includes(
-            lower,
-        )
+        ['fbclid', 'gclid', 'dclid', 'msclkid', 'mc_cid', 'mc_eid', 'igshid', 'ref_src', 'ref_url'].includes(lower)
     );
 }
 

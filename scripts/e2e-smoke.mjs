@@ -41,7 +41,8 @@ if (!fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
 
 const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    const rel = BASE_SEGMENT && url.pathname.startsWith(BASE_SEGMENT) ? url.pathname.slice(BASE_SEGMENT.length) : url.pathname;
+    const rel =
+        BASE_SEGMENT && url.pathname.startsWith(BASE_SEGMENT) ? url.pathname.slice(BASE_SEGMENT.length) : url.pathname;
     let file = path.join(WEB_DIR, rel);
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         file = path.join(WEB_DIR, '404.html');

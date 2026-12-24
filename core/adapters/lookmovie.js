@@ -28,7 +28,21 @@ const BASE_URL = 'https://lmscript.xyz';
 const USER_AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
-const QUALITY_ORDER = ['auto', '1080p', '1080', '720p', '720', '480p', '480', '360p', '360', '240p', '240', '144p', '144'];
+const QUALITY_ORDER = [
+    'auto',
+    '1080p',
+    '1080',
+    '720p',
+    '720',
+    '480p',
+    '480',
+    '360p',
+    '360',
+    '240p',
+    '240',
+    '144p',
+    '144',
+];
 const MAX_SOURCES = 6;
 
 function normalizeTitle(value) {

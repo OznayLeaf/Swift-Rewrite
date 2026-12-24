@@ -20,7 +20,9 @@ function subscribe(listener: () => void): () => void {
     listeners.add(listener);
     // Hermes defines a bare `window` with no event API; subscribe only when
     // the browser really offers addEventListener.
-    const canListen = typeof window !== 'undefined' && typeof (window as { addEventListener?: unknown }).addEventListener === 'function';
+    const canListen =
+        typeof window !== 'undefined' &&
+        typeof (window as { addEventListener?: unknown }).addEventListener === 'function';
     if (!listening && canListen) {
         window.addEventListener('online', emit);
         window.addEventListener('offline', emit);

@@ -104,5 +104,4 @@ describe('vidrock adapter flow (mocked transport)', () => {
         expect(streams[1]?.headers).toEqual({});
         expect(streams[1]?.subtitles).toBeUndefined();
     });
-
 });

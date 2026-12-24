@@ -12,7 +12,7 @@ not published on Google Play, so there is no Play Console listing to fill in.
 | Price          | Free, no ads, no purchases                                          |
 | Requires       | Android 8.0+ (API 26), ~30 MB                                       |
 | Privacy policy | [`docs/privacy.md`](../docs/privacy.md)                             |
-| Source         | <https://github.com/safhaat/Swift-Rewrite>                        |
+| Source         | <https://github.com/safhaat/Swift-Rewrite>                          |
 | Screenshots    | `docs/screenshots/{home,discover,detail,settings}.png` (780 × 1688) |
 
 ## Short description (80 characters max)

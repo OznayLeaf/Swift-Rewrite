@@ -221,9 +221,7 @@ function buildStreams(rawPayload, languageLabel, titleLine, resolution) {
     // says it is (resolutionDescription), falling back to the requested
     // resolution and the height embedded in the URL.
     if (data.videoUrl) {
-        const listed = (data.videos ?? []).find(
-            (video) => Number(video.resolution) === Number(resolution),
-        );
+        const listed = (data.videos ?? []).find((video) => Number(video.resolution) === Number(resolution));
         const quality = streamQuality(
             data.videoUrl,
             listed?.resolutionDescription ?? data.resolutionDescription,

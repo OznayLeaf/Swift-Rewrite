@@ -94,5 +94,4 @@ describe('buzz resolution (mocked transport)', () => {
         expect(streams.length).toBeGreaterThan(0);
         expect(streams[0]?.url).toBe('https://vidsrc.buzz/_stream?id=minted1');
     });
-
 });

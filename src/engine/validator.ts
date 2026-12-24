@@ -478,9 +478,9 @@ async function validateHls(
     // even when the child/segment probe below fails (measured 2026-12-21:
     // Dune 2 / Home Alone Auto masters lost their 1080p+ heights entirely
     // when a proxied child fetch timed out, leaving a bare "Auto").
-    const declaredHeights = [...new Set(parsed.variants.map((variant) => variant.height).filter((height) => height > 0))].sort(
-        (a, b) => b - a,
-    );
+    const declaredHeights = [
+        ...new Set(parsed.variants.map((variant) => variant.height).filter((height) => height > 0)),
+    ].sort((a, b) => b - a);
 
     if (parsed.isMaster) {
         const variants = [...parsed.variants].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
@@ -496,7 +496,12 @@ async function validateHls(
             url: hostPath(playlistUrl),
         });
         if (child.status < 200 || child.status >= 300 || sniffKind(child.bytes) !== 'playlist') {
-            return { ...emptyValidation('hls'), heights: declaredHeights, steps, reason: `child playlist HTTP ${child.status}` };
+            return {
+                ...emptyValidation('hls'),
+                heights: declaredHeights,
+                steps,
+                reason: `child playlist HTTP ${child.status}`,
+            };
         }
         playlist = parsePlaylist(new TextDecoder('utf-8').decode(child.bytes));
         if (playlist.isMaster) return { ...emptyValidation('hls'), steps, reason: 'child playlist is another master' };

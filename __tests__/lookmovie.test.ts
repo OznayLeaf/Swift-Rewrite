@@ -54,7 +54,12 @@ describe('lookmovie (mocked transport)', () => {
             throw new Error(`unexpected fetch ${url}`);
         }) as typeof fetch;
 
-        const streams = await getLookmovieStreams({ type: 'movie', tmdbId: '693134', title: 'Dune: Part Two', releaseYear: '2024' });
+        const streams = await getLookmovieStreams({
+            type: 'movie',
+            tmdbId: '693134',
+            title: 'Dune: Part Two',
+            releaseYear: '2024',
+        });
 
         expect(streams.map((s) => s.quality)).toEqual(['1080p', '720p']);
         expect(streams[0]?.headers?.['User-Agent']).toContain('Chrome/134');
@@ -69,7 +74,10 @@ describe('lookmovie (mocked transport)', () => {
         global.fetch = (async (input: unknown) => {
             const url = String(input);
             if (url.includes('/v1/shows?') && url.includes('filters')) {
-                return mockResponse(url, JSON.stringify({ items: [{ title: 'Breaking Bad', year: '2008', id_show: '1' }] }));
+                return mockResponse(
+                    url,
+                    JSON.stringify({ items: [{ title: 'Breaking Bad', year: '2008', id_show: '1' }] }),
+                );
             }
             if (url.includes('/v1/shows?')) {
                 return mockResponse(

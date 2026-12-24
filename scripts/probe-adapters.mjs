@@ -21,12 +21,18 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const ADAPTERS_DIR = path.join(ROOT, 'core', 'adapters');
 const OUT = path.join(ROOT, 'core', 'out', 'adapter-probe.json');
 
-const UA =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36';
 
 const MEDIA = [
     { key: 'movie:550', type: 'movie', tmdbId: '550', title: 'Fight Club', releaseYear: '1999', imdbId: 'tt0137523' },
-    { key: 'movie:27205', type: 'movie', tmdbId: '27205', title: 'Inception', releaseYear: '2010', imdbId: 'tt1375666' },
+    {
+        key: 'movie:27205',
+        type: 'movie',
+        tmdbId: '27205',
+        title: 'Inception',
+        releaseYear: '2010',
+        imdbId: 'tt1375666',
+    },
     {
         key: 'tv:1399:s1e1',
         type: 'tv',
@@ -133,8 +139,7 @@ async function checkStream(stream) {
     const looksHls = stream.type === 'hls' || /\.m3u8(\?|$)/i.test(url);
     if (looksHls) return checkHls(url, headers);
     const head = await fetchBytes(url, headers, 'bytes=0-262143');
-    if (head.status < 200 || head.status >= 300)
-        return { valid: false, reason: `HTTP ${head.status || head.error}` };
+    if (head.status < 200 || head.status >= 300) return { valid: false, reason: `HTTP ${head.status || head.error}` };
     if (isPlaylist(head)) return checkHls(url, headers);
     if (head.bytes === 0) return { valid: false, reason: 'empty body' };
     if (looksLikeHtml(head)) return { valid: false, reason: 'HTML instead of media' };

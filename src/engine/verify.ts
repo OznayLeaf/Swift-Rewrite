@@ -209,8 +209,7 @@ export async function verifySources(sources: readonly StreamSource[], options: V
         }
     }
 
-    const deadline =
-        Date.now() + (options.budgetMs ?? BUDGET_MS + (hasAutoMaster ? AUTO_MASTER_BUDGET_BONUS_MS : 0));
+    const deadline = Date.now() + (options.budgetMs ?? BUDGET_MS + (hasAutoMaster ? AUTO_MASTER_BUDGET_BONUS_MS : 0));
     const byIndex = new Map<number, Validation>();
     let cursor = 0;
 

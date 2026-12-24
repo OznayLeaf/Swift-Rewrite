@@ -43,9 +43,7 @@ module.exports = function withAndroidSigning(config) {
 
     config = withGradleProperties(config, (gradleProperties) => {
         for (const key of KEYS) {
-            const existing = gradleProperties.modResults.find(
-                (item) => item.type === 'property' && item.key === key,
-            );
+            const existing = gradleProperties.modResults.find((item) => item.type === 'property' && item.key === key);
             if (existing) {
                 existing.value = signing[key];
             } else {

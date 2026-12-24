@@ -148,7 +148,9 @@ export async function getVidgoldStreams(media) {
         const source = data?.source;
         if (!source || typeof source !== 'object') return;
         const labelText = String(source.label ?? '').trim() || LANES[index].label;
-        const rows = Array.isArray(source.qualities) ? source.qualities.filter((q) => q && typeof q.url === 'string' && q.url) : [];
+        const rows = Array.isArray(source.qualities)
+            ? source.qualities.filter((q) => q && typeof q.url === 'string' && q.url)
+            : [];
         if (rows.length > 0) {
             for (const row of rows) {
                 const quality = String(row.quality ?? '').trim();
