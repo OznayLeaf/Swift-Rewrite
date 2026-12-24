@@ -61,24 +61,27 @@ this repo signs a build for you.
 npm run export:web
 ```
 
-`dist/web/` is a static site (single-page output); any static host serves it. It
-is gitignored, so a deploy always builds it. The export also runs
-`scripts/make-sw.mjs`, which injects the precache list and build hash into
-`public/sw.js`, so the deployed worker is complete. `npm run export:web &&
-npx serve dist/web -s` previews the PWA, including install, over localhost.
+`dist/web/` is a static site (single-page output). It is gitignored, so a
+deploy always builds it. The export also runs `scripts/make-sw.mjs`, which
+injects the precache list and build hash into `public/sw.js`, so the deployed
+worker is complete. The export is built for the `/Swift-Rewrite/` base path
+(`experiments.baseUrl` in `app.config.ts`); for a root-served local preview use
+`SWIFT_BASE_URL= npm run export:web && npx serve dist/web -s`.
 
-Cloudflare (the Git-connected project deploys as Workers Static Assets via
-`wrangler.jsonc` in the repo root — that config, not dashboard guesses, decides
-the upload):
+GitHub Pages (repo Settings → Pages → **GitHub Actions**; site at
+`https://safhaat.github.io/Swift-Rewrite/`):
 
-- **Build command:** `npm run export:web`
-- **Deploy command:** `npx wrangler deploy`
-- `wrangler.jsonc` uploads `dist/web` with
-  `assets.not_found_handling: "single-page-application"` for deep links.
-  Do not re-add the `/* /index.html 200` splat to `public/_redirects`:
-  Workers rejects it as an infinite loop (100324, seen 2026-12-24). If the
-  project is ever recreated as Cloudflare **Pages** instead, use output
-  directory `dist/web`, no deploy command, and restore that `_redirects` rule.
+- `.github/workflows/deploy-pages.yml` runs on every push to `master`:
+  `npm run export:web`, copies `index.html` → `404.html` (GitHub Pages has
+  no SPA fallback config; the 404 copy is what boots deep links), uploads
+  `dist/web` as the Pages artifact and deploys it.
+- No `_headers`/`_redirects` support exists there: the CSP lives in a
+  `<meta>` tag in `public/index.html` (frame-ancestors and friends are not
+  enforceable — accepted deviation, see `architecture.md` §28.2), and
+  hashed assets are immutable by filename alone.
+- Troubleshooting a failed deploy: read the Actions run log first; a
+  Workers-era `wrangler.jsonc`/`_redirects` splat must not come back
+  (Workers rejected it as an infinite loop, 100324, 2026-12-24).
 
 ## Before any release
 

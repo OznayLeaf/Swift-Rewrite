@@ -66,4 +66,4 @@ describes; the effective date above changes with it.
 
 ## Contact
 
-Open an issue at <https://github.com/OznayLeaf/Swift-Rewrite/issues>.
+Open an issue at <https://github.com/safhaat/Swift-Rewrite/issues>.

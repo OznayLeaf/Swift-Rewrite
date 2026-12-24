@@ -1,0 +1,65 @@
+name: Release APK
+
+# Phase 11 (architecture.md 28.4): pushing a v*.*.* tag builds the signed
+# arm64 release APK and publishes it as a stable GitHub Release, so the
+# in-app updater's /releases/latest lookup finds it. Required repo secrets:
+# SWIFT_KEYSTORE_BASE64 (the .jks, base64-encoded), SWIFT_STORE_PASSWORD,
+# SWIFT_KEY_PASSWORD. The tag must equal `version` in app.config.ts.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      SWIFT_KEYSTORE_BASE64: ${{ secrets.SWIFT_KEYSTORE_BASE64 }}
+      SWIFT_STORE_PASSWORD: ${{ secrets.SWIFT_STORE_PASSWORD }}
+      SWIFT_KEY_PASSWORD: ${{ secrets.SWIFT_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Install
+        run: npm ci
+      - name: Verify tag matches app version
+        run: |
+          node -e "const fs=require('fs');const src=fs.readFileSync('app.config.ts','utf8');const m=/version:\\s*'([^']+)'/.exec(src);if(!m||'v'+m[1]!==process.env.TAG){console.error('tag '+process.env.TAG+' != app.config version '+(m?m[1]:'?'));process.exit(1)};console.log('version ok:',m[1])"
+      - name: Verify committed core bundle
+        run: npm run core:verify
+      - name: Restore signing keystore from secrets
+        run: |
+          printf %s "$SWIFT_KEYSTORE_BASE64" | base64 -d > swift-release.jks
+          printf 'SWIFT_RELEASE_STORE_FILE=%s/swift-release.jks\nSWIFT_RELEASE_STORE_PASSWORD=%s\nSWIFT_RELEASE_KEY_ALIAS=swift\nSWIFT_RELEASE_KEY_PASSWORD=%s\n' "$GITHUB_WORKSPACE" "$SWIFT_STORE_PASSWORD" "$SWIFT_KEY_PASSWORD" > signing.properties
+      - name: Generate Android project (CNG)
+        run: npx expo prebuild -p android --no-install
+      - name: Build signed arm64 release APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+      - name: Publish GitHub Release
+        run: |
+          VERSION="${TAG#v}"
+          ASSET="swift-${VERSION}-arm64-v8a.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$ASSET"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --title "Swift $TAG" --generate-notes
+          fi

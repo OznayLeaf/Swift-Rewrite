@@ -1,4 +1,0 @@
-# SPA fallback is handled by wrangler.jsonc (`assets.not_found_handling`)
-# for the Workers Static Assets deploy. The old `/* /index.html 200` splat
-# rule is rejected by Workers as an infinite loop (error 100324, 2026-12-24).
-# If this site moves to Cloudflare Pages, restore that rule here instead.

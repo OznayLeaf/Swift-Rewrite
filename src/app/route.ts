@@ -12,6 +12,26 @@ import type { MediaKind, NavRoute } from './nav';
  */
 export const HOME_ROUTE: NavRoute = { tab: 'home', query: '', detail: null, player: null };
 
+/**
+ * Deployment base (Phase 11): GitHub Pages serves this project site under
+ * `/Swift-Rewrite`, while local dev and the Android app live at the root.
+ * Detection is by the actual URL, so both work from one build of the router:
+ * paths under the base parse as if the base were not there, and generated
+ * paths carry it again when the current location has it.
+ */
+export const WEB_BASE = '/Swift-Rewrite';
+
+export function detectBase(pathname: string): string {
+    return pathname === WEB_BASE || pathname.startsWith(`${WEB_BASE}/`) ? WEB_BASE : '';
+}
+
+function stripBase(pathname: string): string {
+    const base = detectBase(pathname);
+    if (!base) return pathname;
+    const rest = pathname.slice(base.length);
+    return rest === '' ? '/' : rest;
+}
+
 function positiveInt(value: string | undefined): number | null {
     if (!value) return null;
     if (!/^\d+$/.test(value)) return null;
@@ -31,7 +51,9 @@ function queryFrom(search: string): string {
 
 /** Unknown paths fall back to Home (7.6). */
 export function parseRoute(pathname: string, search = ''): NavRoute {
-    const segments = pathname.split('/').filter((segment) => segment.length > 0);
+    const segments = stripBase(pathname)
+        .split('/')
+        .filter((segment) => segment.length > 0);
     const [first, second, third, fourth, fifth] = segments;
     const query = queryFrom(search);
 
@@ -77,24 +99,26 @@ export function parseRoute(pathname: string, search = ''): NavRoute {
     return { ...HOME_ROUTE, query };
 }
 
-export function pathForRoute(route: NavRoute): string {
+export function pathForRoute(route: NavRoute, base = ''): string {
+    let path: string;
     if (route.player) {
         const { kind, id, season, episode } = route.player;
-        if (kind === 'tv' && season && episode) return `/watch/tv/${id}/${season}/${episode}`;
-        return `/watch/${kind}/${id}`;
-    }
-    if (route.detail) {
+        if (kind === 'tv' && season && episode) path = `/watch/tv/${id}/${season}/${episode}`;
+        else path = `/watch/${kind}/${id}`;
+    } else if (route.detail) {
         const params = new URLSearchParams();
         if (route.detail.startTab && route.detail.startTab !== 'about') params.set('tab', route.detail.startTab);
         const suffix = params.toString();
-        return `/${route.detail.kind}/${route.detail.id}${suffix ? `?${suffix}` : ''}`;
-    }
-    if (route.tab === 'discover') {
+        path = `/${route.detail.kind}/${route.detail.id}${suffix ? `?${suffix}` : ''}`;
+    } else if (route.tab === 'discover') {
         const trimmed = route.query.trim();
-        return trimmed ? `/discover?q=${encodeURIComponent(trimmed)}` : '/discover';
+        path = trimmed ? `/discover?q=${encodeURIComponent(trimmed)}` : '/discover';
+    } else if (route.tab === 'settings') {
+        path = '/settings';
+    } else {
+        path = '/';
     }
-    if (route.tab === 'settings') return '/settings';
-    return '/';
+    return base ? (path === '/' ? `${base}/` : `${base}${path}`) : path;
 }
 
 /**

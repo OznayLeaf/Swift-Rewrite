@@ -1,4 +1,4 @@
-import { HOME_ROUTE, isTabOnly, parseRoute, pathForRoute, titleFor } from '../src/app/route';
+import { HOME_ROUTE, detectBase, isTabOnly, parseRoute, pathForRoute, titleFor } from '../src/app/route';
 
 describe('parseRoute', () => {
     it('maps the three tabs', () => {
@@ -39,6 +39,19 @@ describe('parseRoute', () => {
     it('ignores a trailing slash', () => {
         expect(parseRoute('/discover/')).toMatchObject({ tab: 'discover' });
     });
+
+    it('strips the GitHub Pages base path before mapping (Phase 11)', () => {
+        expect(detectBase('/Swift-Rewrite/movie/550')).toBe('/Swift-Rewrite');
+        expect(detectBase('/Swift-Rewrite')).toBe('/Swift-Rewrite');
+        expect(detectBase('/movie/550')).toBe('');
+        expect(parseRoute('/Swift-Rewrite/')).toMatchObject({ tab: 'home', detail: null, player: null });
+        expect(parseRoute('/Swift-Rewrite/discover')).toMatchObject({ tab: 'discover' });
+        expect(parseRoute('/Swift-Rewrite/movie/550')).toMatchObject({ detail: { kind: 'movie', id: 550 } });
+        expect(parseRoute('/Swift-Rewrite/watch/tv/1399/2/3')).toMatchObject({
+            player: { kind: 'tv', id: 1399, season: 2, episode: 3 },
+        });
+        expect(parseRoute('/Swift-Rewrite/nope')).toEqual(HOME_ROUTE);
+    });
 });
 
 describe('pathForRoute', () => {
@@ -58,6 +71,20 @@ describe('pathForRoute', () => {
             const route = parseRoute(pathname ?? '/', search ? `?${search}` : '');
             expect(pathForRoute(route)).toBe(url);
         }
+    });
+
+    it('prepends the deployment base when given one', () => {
+        expect(pathForRoute(HOME_ROUTE, '/Swift-Rewrite')).toBe('/Swift-Rewrite/');
+        expect(pathForRoute({ tab: 'discover', query: 'dune', detail: null, player: null }, '/Swift-Rewrite')).toBe(
+            '/Swift-Rewrite/discover?q=dune',
+        );
+        expect(
+            pathForRoute(
+                { tab: 'home', query: '', detail: { kind: 'movie', id: 550 }, player: null },
+                '/Swift-Rewrite',
+            ),
+        ).toBe('/Swift-Rewrite/movie/550');
+        expect(pathForRoute(HOME_ROUTE)).toBe('/');
     });
 
     it('trims the search text and drops an empty query', () => {

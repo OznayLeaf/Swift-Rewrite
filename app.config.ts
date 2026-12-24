@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config,
     name: 'Swift',
     slug: 'swift',
-    version: '1.0.0',
+    version: '1.0.1',
     // Portrait is enforced at runtime (7.3); the config stays flexible so the
     // player can rotate into landscape.
     orientation: 'default',
@@ -35,6 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/images/icon.png',
     android: {
         package: 'cc.swift',
+        versionCode: 2,
         // Phase 10 (20.4): the in-app APK updater installs a downloaded APK.
         permissions: ['REQUEST_INSTALL_PACKAGES'],
         softwareKeyboardLayoutMode: 'resize',
@@ -74,5 +75,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     experiments: {
         reactCompiler: true,
+        // GitHub Pages project site: the web export lives under
+        // /Swift-Rewrite/ (safhaat.github.io/Swift-Rewrite). Local root
+        // previews override with SWIFT_BASE_URL= (empty) at export time.
+        baseUrl: process.env.SWIFT_BASE_URL ?? '/Swift-Rewrite',
     },
 });

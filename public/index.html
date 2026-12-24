@@ -10,15 +10,22 @@
         <meta name="theme-color" content="#0A0A0C" />
         <meta name="color-scheme" content="dark" />
         <meta name="referrer" content="no-referrer" />
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
-        <link rel="icon" href="/icons/favicon.png" />
+        <!-- CSP as a meta tag: GitHub Pages cannot set response headers
+             (Phase 11). frame-ancestors is ignored in meta CSP and is omitted;
+             the rest mirrors the old _headers policy. -->
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'"
+        />
+        <link rel="manifest" href="/Swift-Rewrite/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/Swift-Rewrite/icons/apple-touch-icon-180.png" />
+        <link rel="icon" href="/Swift-Rewrite/icons/favicon.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Swift" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <!-- External by design: the strict CSP has no 'unsafe-inline' (27.4, 28.2). -->
-        <script src="/install-capture.js"></script>
+        <script src="/Swift-Rewrite/install-capture.js"></script>
         <style id="expo-reset">
             /* The react-native-web reset: full-height body, scrolling owned by ScrollView.
                100svh (the small viewport, URL bar visible) is deliberate: it does

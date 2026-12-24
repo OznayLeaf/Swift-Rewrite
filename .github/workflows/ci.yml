@@ -50,3 +50,10 @@ jobs:
       # worker injection, so a broken precache list fails here too.
       - name: Web export
         run: npm run export:web
+
+      # Phase 11: Playwright smoke against the real export (home, deep links).
+      # Playwright lives in a temp dir, never in the app's dependencies (D15).
+      - name: Playwright smoke (e2e)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm i playwright && npx playwright install chromium
+          SWIFT_PLAYWRIGHT="$RUNNER_TEMP/pw" node scripts/e2e-smoke.mjs dist/web

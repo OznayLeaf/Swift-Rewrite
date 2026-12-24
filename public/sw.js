@@ -12,7 +12,12 @@ const BUILD = '__SW_BUILD__';
 const PRECACHE = [];
 const SHELL_CACHE = `swift-shell-${BUILD}`;
 const IMAGE_CACHE = `swift-images-${BUILD}`;
-const OFFLINE_URL = '/offline.html';
+// Scope-relative URLs (Phase 11): the site may live under /Swift-Rewrite/;
+// the registration scope is that prefix plus '/'.
+const SCOPE = self.registration.scope;
+const SCOPE_PATH = new URL(SCOPE).pathname;
+const atScope = (name) => new URL(name, SCOPE).href;
+const OFFLINE_URL = atScope('offline.html');
 const NAV_TIMEOUT_MS = 3000;
 const IMAGE_LIMIT = 300;
 const MEDIA_PATH = /\.(?:m3u8|ts|m4s|mp4|m4v|mov|webm|vtt|aac|mp3|m4a|ogg)$/i;
@@ -78,7 +83,7 @@ async function navigate(request) {
             // The host returns index.html for every route (SPA); keep that copy
             // as the offline shell that the next navigation opens.
             try {
-                await cache.put('/index.html', response.clone());
+                await cache.put(atScope('index.html'), response.clone());
             } catch {
                 // The live response still wins; the old shell stays for offline.
             }
@@ -89,7 +94,7 @@ async function navigate(request) {
     } finally {
         clearTimeout(timer);
     }
-    return (await cache.match('/index.html')) || (await cache.match(OFFLINE_URL)) || Response.error();
+    return (await cache.match(atScope('index.html'))) || (await cache.match(OFFLINE_URL)) || Response.error();
 }
 
 async function trimImages(cache) {
@@ -128,15 +133,18 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     const sameOrigin = url.origin === self.location.origin;
+    // Path relative to the deployment base, so the checks below work at the
+    // root (local preview) and under /Swift-Rewrite/ (GitHub Pages) alike.
+    const path = url.pathname.startsWith(SCOPE_PATH) ? `/${url.pathname.slice(SCOPE_PATH.length)}` : url.pathname;
 
     // Never intercept the player's traffic (27.7).
     if (request.headers.has('range')) return;
     if (request.destination === 'video' || request.destination === 'audio') return;
-    if (MEDIA_PATH.test(url.pathname)) return;
+    if (MEDIA_PATH.test(path)) return;
 
     // Cross-origin JSON (TMDb, IMDb, GitHub, providers) is the app's business.
     if (!sameOrigin && url.hostname !== 'image.tmdb.org') return;
-    if (sameOrigin && url.pathname === '/sw.js') return;
+    if (sameOrigin && path === '/sw.js') return;
 
     if (request.mode === 'navigate') {
         event.respondWith(navigate(request));
@@ -146,7 +154,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(staleImage(request, event));
         return;
     }
-    if (sameOrigin && isStatic(url.pathname)) {
+    if (sameOrigin && isStatic(path)) {
         event.respondWith(cacheFirst(request));
     }
 });

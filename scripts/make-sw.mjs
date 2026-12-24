@@ -70,7 +70,10 @@ for (const relative of files) {
 }
 const version = hash.digest('hex').slice(0, 12);
 
-const precache = files.map((relative) => `/${relative}`);
+// Scope-relative on purpose (Phase 11): the site deploys under /Swift-Rewrite/
+// on GitHub Pages and at the root in local previews; `./x` resolves against
+// the worker's own URL in both.
+const precache = files.map((relative) => `./${relative}`);
 const template = fs.readFileSync(worker, 'utf8');
 if (!template.includes("const BUILD = '__SW_BUILD__';")) fail('sw.js is missing the BUILD placeholder');
 if (!template.includes('const PRECACHE = [];')) fail('sw.js is missing the PRECACHE placeholder');

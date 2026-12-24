@@ -14,8 +14,8 @@ export const APP_VERSION: string = Constants.expoConfig?.version ?? '1.0.0';
  */
 const runtimeOrigin =
     typeof window !== 'undefined' && typeof window.location?.origin === 'string' ? window.location.origin : '';
-export const WEB_ORIGIN = runtimeOrigin || 'https://swift.pages.dev';
-export const GITHUB_REPO = 'OznayLeaf/Swift-Rewrite';
+export const WEB_ORIGIN = runtimeOrigin || 'https://safhaat.github.io/Swift-Rewrite';
+export const GITHUB_REPO = 'safhaat/Swift-Rewrite';
 
 /**
  * 12: the mature filter needs IMDb's parents guide, and that endpoint refuses

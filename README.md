@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/OznayLeaf/Swift-Rewrite">GitHub</a> ·
+  <a href="https://github.com/safhaat/Swift-Rewrite">GitHub</a> ·
   <a href="./architecture.md">Architecture</a> ·
   <a href="./NOTES.md">Notes &amp; decisions</a> ·
-  <a href="https://github.com/OznayLeaf/Swift-Rewrite/issues">Issues</a> ·
-  <a href="https://github.com/OznayLeaf/Swift-Rewrite/releases">Releases</a>
+  <a href="https://github.com/safhaat/Swift-Rewrite/issues">Issues</a> ·
+  <a href="https://github.com/safhaat/Swift-Rewrite/releases">Releases</a>
 </p>
 
 ## Overview
@@ -145,7 +145,7 @@ see [`NOTES.md`](./NOTES.md) §20 for measurements.
 ## Contributing
 
 This is a personal project. Issues and suggestions are welcome via
-[GitHub Issues](https://github.com/OznayLeaf/Swift-Rewrite/issues).
+[GitHub Issues](https://github.com/safhaat/Swift-Rewrite/issues).
 
 ## License
 

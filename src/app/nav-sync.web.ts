@@ -1,5 +1,5 @@
 import { applyRoute, setHistoryBridge, useNav } from './nav';
-import { isTabOnly, parseRoute, pathForRoute, titleFor } from './route';
+import { detectBase, isTabOnly, parseRoute, pathForRoute, titleFor } from './route';
 
 /**
  * The nav store is the source of truth; this mirrors it into the History API
@@ -43,10 +43,11 @@ export function startNavSync(): () => void {
 
     // A deep link becomes state before the first paint; the URL is normalised so
     // `/discover/` and `/` look the same to the code above.
+    const base = detectBase(window.location.pathname);
     const initial = parseRoute(window.location.pathname, window.location.search);
     index = depthOf(window.history.state) ?? 0;
     applyRoute(initial);
-    writeState('replace', pathForRoute(initial));
+    writeState('replace', pathForRoute(initial, base));
     document.title = titleFor(initial);
 
     setHistoryBridge({
@@ -68,7 +69,7 @@ export function startNavSync(): () => void {
     const unsubscribe = useNav.subscribe((state) => {
         if (applying) return;
         const route = { tab: state.tab, query: state.query, detail: state.detail, player: state.player };
-        const path = pathForRoute(route);
+        const path = pathForRoute(route, base);
         if (path === currentUrl()) return;
         if (isTabOnly(route)) {
             writeState('replace', path);

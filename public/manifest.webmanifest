@@ -1,10 +1,10 @@
 {
-    "id": "/",
+    "id": "./",
     "name": "Swift",
     "short_name": "Swift",
     "description": "Movies and TV, beautifully simple.",
-    "start_url": "/?source=pwa",
-    "scope": "/",
+    "start_url": "./?source=pwa",
+    "scope": "./",
     "display": "standalone",
     "display_override": ["standalone", "minimal-ui"],
     "orientation": "any",
@@ -13,24 +13,24 @@
     "categories": ["entertainment", "video"],
     "icons": [
         {
-            "src": "/icons/icon-192.png",
+            "src": "icons/icon-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/icons/icon-512.png",
+            "src": "icons/icon-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/icons/maskable-512.png",
+            "src": "icons/maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
         }
     ],
-    "shortcuts": [{ "name": "Discover", "url": "/discover" }],
+    "shortcuts": [{ "name": "Discover", "url": "./discover" }],
     "prefer_related_applications": false
 }

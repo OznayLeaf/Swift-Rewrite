@@ -567,7 +567,10 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
         const track = view.subtitles.find(
             (candidate) => normalize(candidate.language) === wanted || codeForName(candidate.label) === wanted,
         );
-        if (track) patch({ captionId: track.url });
+        if (track) {
+            const url = track.url;
+            void Promise.resolve().then(() => patch({ captionId: url }));
+        }
     }, [patch, settings.captionLanguage, view.captionId, view.subtitles]);
 
     // Side-loaded captions: fetch and parse once per chosen track (17.7). A

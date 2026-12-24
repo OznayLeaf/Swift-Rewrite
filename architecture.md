@@ -2,7 +2,7 @@
 
 > **Audience:** an AI coding agent (Codebuff or any similar CLI agent). This is a complete rewrite brief for an existing, working app (the *reference app*, written in Rust + Slint, with CinePro Core embedded in Node). Rebuild it **from scratch** as a **TypeScript / React Native / Expo** application that ships as:
 > 1. a **native Android app** (APK), and
-> 2. a **static, responsive web app and installable PWA** (desktop, tablet, Android and iOS browsers, Windows) deployed on Cloudflare Pages,
+> 2. a **static, responsive web app and installable PWA** (desktop, tablet, Android and iOS browsers, Windows) deployed on GitHub Pages,
 > from **one primarily shared codebase** (React Native Web), keeping the reference app's **look, behaviour and features**.
 >
 > **If your context window is small:** read sections 1 to 6 once, then read only the chapter for the phase you are on (section 24 says which). Every chapter is self-contained and states its own constants.
@@ -14,7 +14,7 @@
 > 4. Every number in this file (sizes, durations, thresholds, weights, TTLs) was measured or tuned in the reference app. Keep them unless a device test proves one wrong, then record the change.
 > 5. Quality bar: strict TypeScript, no `any`, no unhandled promise rejections, no console noise in release, error boundaries around every page, a unit test for every pure function in sections 10 to 12 and 16, and a manual checklist at the end of every phase (section 22). "Rock solid" means: the app never crashes on bad network data, never leaves a spinner forever, never plays two things at once, and tells the user plainly when something is not possible on their platform.
 > 6. **Share code by default; split only when a platform forces it.** Platform differences live in small adapters (`*.native.ts` / `*.web.ts`, section 3.1), never in scattered `Platform.OS` checks inside screens.
-> 7. **No backend of any kind.** No server, VPS, serverless function, proxy or database owned by the project. The only network peers are TMDb, IMDb's public GraphQL endpoint, the content providers, GitHub (release metadata) and Cloudflare Pages (static files).
+> 7. **No backend of any kind.** No server, VPS, serverless function, proxy or database owned by the project. The only network peers are TMDb, IMDb's public GraphQL endpoint, the content providers, GitHub (release metadata) and GitHub Pages (static files).
 > 8. **Be honest about platform limits.** Where a requirement cannot be met on a platform (section 16.2 explains the biggest one: browsers versus provider sites), implement the closest reliable behaviour, show the user a clear message, and document the limit in `NOTES.md`. Never hide it, never silently add a proxy.
 > 9. The agent may add small features that clearly fit the product (see 29.3), but must never remove or weaken anything listed here.
 > 10. Keep the project small: no unused dependencies, no committed build output, no large assets.
@@ -37,7 +37,7 @@ Swift is a Netflix-style movie and TV app with a minimal, iOS-18-inspired look: 
 | Platform | Delivered as | Notes |
 |---|---|---|
 | Android phones and tablets | Native APK (Expo prebuild + development builds), published on GitHub Releases | Full feature set. Portrait UI, landscape player. Not a WebView. |
-| Web, desktop and large screens | Static site on Cloudflare Pages (`https://swift.pages.dev`) | Desktop-class layouts, mouse and keyboard, hover states (section 25). |
+| Web, desktop and large screens | Static site on GitHub Pages (`https://safhaat.github.io/Swift-Rewrite/`) | Desktop-class layouts, mouse and keyboard, hover states (section 25). |
 | Web on iPhone / iPad (Safari) | Same site, installable via **Add to Home Screen** | No native iOS app. Custom instructions popup (section 27). |
 | Windows | Same site, installed as a PWA from Edge/Chrome | Standalone window. |
 | Web on Android browsers | Same site | The install button downloads the **latest APK from GitHub Releases** instead of installing the PWA. |
@@ -136,7 +136,7 @@ Use this as the final acceptance checklist. IDs are referenced from the phases.
 - F85 Installable PWA: manifest, icons, theme colours, standalone display, hand-written service worker, offline shell, update toast (27, 20.5).
 - F86 IndexedDB persistence on web with an in-memory write-through copy, data hygiene caps, honest persistence note (9.3).
 - F87 CinePro provider logic running locally on Android and in the browser with capability gating, parallel fan-out, first-source-wins, cancellation, circuit breaker, and the Engine Lab diagnostics screen (16).
-- F88 Static deployment on Cloudflare Pages with security headers and SPA fallback; APK releases through GitHub Releases; web and Android release pipelines independent (28).
+- F88 Static deployment on GitHub Pages (Actions) with meta-tag CSP and 404.html SPA fallback; APK releases through GitHub Releases; web and Android release pipelines independent (28).
 - F89 Clear, honest messaging when a title has no browser-compatible source (16.2).
 
 *Applicability:* F04 (portrait lock) and F49 (pause on background) are Android behaviours; F42 Lock is touch-only; every other numbered feature applies to Android and web (adapted per 25).
@@ -193,7 +193,7 @@ swift/
 ├── reference/                         # the original Rust/Slint repo, read-only (rule 12)
 ├── assets/                            # icon, adaptive icon, splash, fonts
 ├── public/                            # web only, copied verbatim into dist/ by the export
-│   ├── index.html  manifest.webmanifest  sw.js  _redirects  _headers
+│   ├── index.html  manifest.webmanifest  sw.js  (404.html copied from index.html at deploy)
 │   ├── icons/{icon-192.png,icon-512.png,maskable-512.png,apple-touch-icon-180.png,favicon.ico}
 │   └── offline.html
 ├── core/                              # CinePro portable core build pipeline (section 16)
@@ -402,7 +402,7 @@ Bottom to top: `Backdrop` → active tab page → tab-bar fade gradient → `Tab
 4. Never run a stream scrape at launch. Sources are prefetched only for: the hero title once Home paints, the title on an open Detail page, and the first Continue Watching entry (16.7).
 
 ### 7.6 Web navigation: URLs and the browser's Back button (`app/nav-sync.web.ts`)
-The nav store (7.1) is the single source of truth; on the web a small adapter mirrors it into the **History API** (no router library). Routes (SPA, Cloudflare serves `index.html` for every path):
+The nav store (7.1) is the single source of truth; on the web a small adapter mirrors it into the **History API** (no router library). Routes (SPA, GitHub Pages serves `404.html` for unknown paths under the `/Swift-Rewrite` base, which the router strips):
 `/` Home · `/discover` (optional `?q=<text>`) · `/settings` · `/movie/<id>` and `/tv/<id>` (Detail; `?tab=episodes&s=<n>` optional) · `/watch/movie/<id>` · `/watch/tv/<id>/<season>/<episode>` (Player).
 - State change → `history.pushState` (tabs `replaceState` so switching tabs does not stack entries; opening Detail and Player **push**). Browser Back/Forward (`popstate`) → map the URL to nav state and run the same closing animations; an unknown URL → Home.
 - Loading a deep link (`/movie/550`) opens Home underneath and then Detail, so closing Detail has somewhere to land. A deep link to `/watch/...` opens the Player at the saved position when there is one, else 0 (it still needs a user gesture to start audio, 26.2).
@@ -872,7 +872,7 @@ Considered and **not** adopted: a browser extension with host permissions (not a
    - `fetch` → `inject` a `swiftFetch` wrapper that routes through the platform HTTP adapter (16.4).
 5. **Bundle** with esbuild to **ESM**, `target: es2020`, `minify`, `treeShake`, platform-neutral, no `process`, no `dotenv`. Output `core/out/swift-core.js` (expected well under 1 MB) and `core/out/providers.manifest.json`: `[{ id, name, supportsMovie, supportsTv, hosts[], usesHeaders: ['user-agent','referer',…], crypto: ['aes-cbc','pbkdf2',…], status: { android, web } }]` (hosts and headers extracted statically as hints, then overwritten by measured status).
 6. Every patch asserts its anchor matched; a framework or upstream change that breaks one **fails the build** instead of shipping silently broken sources. Commit `core/out/` so a build needs no network.
-7. The bundle is plain JS inside the app bundle: **EAS Update replaces it on Android, a Cloudflare deploy replaces it on the web**, with no extra asset mechanism.
+7. The bundle is plain JS inside the app bundle: **EAS Update replaces it on Android, a GitHub Pages deploy replaces it on the web**, with no extra asset mechanism.
 
 ### 16.4 Runtime glue (`src/engine/`, `src/platform/http.*`, `src/platform/crypto.*`)
 
@@ -1123,10 +1123,10 @@ The APKs live on **GitHub Releases** of `config.GITHUB_REPO` (`'OWNER/swift'`, s
 - Never auto-install. Never block the app on an update. The web build never calls the native updater.
 
 ### 20.5 Web updates (`updates/swUpdate.web.ts`)
-Deploying to Cloudflare Pages ships a new `index.html`, hashed assets and a new `sw.js` (its precache list and version are regenerated by `scripts/make-sw.mjs`). The browser installs the new service worker in the background; when it reaches `waiting`, the app shows a toast **"Update ready. Reload"**; tapping it posts `SKIP_WAITING`, then reloads on `controllerchange`. Never reload during playback; defer the toast until the player closes. Check for a new worker on `visibilitychange` (at most hourly) and on launch. Details in 27.5.
+Deploying to GitHub Pages (push to `master` → Actions) ships a new `index.html`, hashed assets and a new `sw.js` (its precache list and version are regenerated by `scripts/make-sw.mjs`). The browser installs the new service worker in the background; when it reaches `waiting`, the app shows a toast **"Update ready. Reload"**; tapping it posts `SKIP_WAITING`, then reloads on `controllerchange`. Never reload during playback; defer the toast until the player closes. Check for a new worker on `visibilitychange` (at most hourly) and on launch. Details in 27.5.
 
 ### 20.6 Release decision tree (put it in `README.md`)
-Android, JS/asset/core change only → `eas update --channel production`. Android native change (new plugin, SDK/library bump, permission) → bump `version`/`versionCode`, build and **publish a GitHub Release with the APK** (28.4). Web change → push to the deploy branch (Cloudflare Pages builds and publishes). A change that touches both: do the release and the deploy in the same sitting; the web never depends on an Android release and vice versa.
+Android, JS/asset/core change only → `eas update --channel production`. Android native change (new plugin, SDK/library bump, permission) → bump `version`/`versionCode`, build and **publish a GitHub Release with the APK** (28.4). Web change → push to `master` (GitHub Actions builds and publishes to GitHub Pages). A change that touches both: do the release and the deploy in the same sitting; the web never depends on an Android release and vice versa.
 
 ---
 
@@ -1278,7 +1278,7 @@ Scripts: `"web": "expo start --web"`, `"export:web": "expo export --platform web
 
 **Phase 10: Updates (20).** EAS Update on Android with channels, in-app status and apply flow, GitHub APK updater, web SW update toast. *Accept:* an OTA with a visible text change reaches a `preview` build; a provider change shipped as OTA changes behaviour; a newer APK installs over the old one; a new web deploy prompts the reload toast.
 
-**Phase 11: Deployment and CI (28).** Cloudflare Pages project, `_headers`/`_redirects`, CSP verified against the real app, Playwright e2e in CI, release workflow for APKs. *Accept:* `https://swift.pages.dev` (or the real origin) serves the PWA; a tag produces a GitHub Release with APK assets; `/releases/latest` returns it.
+**Phase 11: Deployment and CI (28).** GitHub Pages via Actions (`404.html` SPA fallback, meta-tag CSP), Playwright e2e in CI, release workflow for APKs. *Accept:* `https://safhaat.github.io/Swift-Rewrite/` serves the PWA (deep links boot); a tag produces a GitHub Release with APK assets; `/releases/latest` returns it.
 
 **Phase 12: Polish and hardening.** Visual parity pass at all breakpoints (22.3, 25.7), failure matrix (21.3 and 21.3a), performance budgets (21.1), accessibility (roles, labels, focus management, keyboard, reduced motion), README, final measurements in `NOTES.md`. *Accept:* the full feature inventory (2) is ticked; every budget measured and recorded; every limitation documented honestly.
 
@@ -1448,45 +1448,62 @@ Icon-only **46 round** button, same style as the search button, placed in the Ho
 
 ---
 
-## 28. Web deployment (Cloudflare Pages) and release automation
+## 28. Web deployment (GitHub Pages) and release automation
 
-### 28.1 Cloudflare Pages
-Static hosting only. Project name `swift` → `https://swift.pages.dev` (if the name is taken, Cloudflare appends a suffix; record the real origin in `src/config.ts` as `WEB_ORIGIN` and in `README.md`). Settings: framework preset **None**, build command `npm ci && npm run export:web`, build output directory `dist/web`, `NODE_VERSION` set to a current LTS (22). The core bundle is committed (`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it offline. `npm run export:web` runs `scripts/make-sw.mjs` after the export, so the deployed `sw.js` already has its precache list and build hash. **No `functions/` directory, no Workers, no Pages Functions, no KV/D1**: the site is files only. Every branch/PR gets a preview URL; use previews to test PWA install on real iPhones (HTTPS is required there).
-`app.config.ts`: `web: { bundler: 'metro', output: 'single', favicon, name: 'Swift', shortName: 'Swift', backgroundColor: '#0A0A0C', themeColor: '#0A0A0C' }` (verify keys). The export must not need a Node server at runtime.
+> Changed once (2026-12-24, Phase 11): the target was Cloudflare Pages; the
+> site now deploys to GitHub Pages from this repo. The Cloudflare attempt's
+> failure and the fingerprint incident are recorded in NOTES §23/§24.
 
-### 28.2 `public/_redirects` and `public/_headers`
-```
-/_redirects:   /*  /index.html  200
-/_headers:
-/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
-  X-Frame-Options: DENY
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
-/_expo/static/*
-  Cache-Control: public, max-age=31536000, immutable
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-/sw.js
-  Cache-Control: no-cache
-/index.html
-  Cache-Control: no-cache
-/manifest.webmanifest
-  Cache-Control: no-cache
-  Content-Type: application/manifest+json
-```
-`connect-src` and `media-src` must stay broad (`https:`) because provider and stream hosts are dynamic; verify the CSP with the real app and tighten only what is provably safe (no inline scripts exist: the install-capture script is a file). `Referrer-Policy: no-referrer` also keeps provider and CDN requests free of a Swift referrer.
+### 28.1 GitHub Pages via Actions
+Static hosting only: `https://safhaat.github.io/Swift-Rewrite/`, served from a
+project site under the `/Swift-Rewrite/` base path. Repo Settings → Pages →
+**GitHub Actions** (enabled via API: `build_type=workflow`).
+`.github/workflows/deploy-pages.yml` runs on every push to `master`:
+`npm ci`, `npm run export:web`, copy `dist/web/index.html` → `dist/web/404.html`,
+upload `dist/web` as the Pages artifact, deploy. The core bundle is committed
+(`core/out/`), so a build never rebuilds it; `npm run core:verify` checks it
+offline. `npm run export:web` runs `scripts/make-sw.mjs` after the export, so
+the deployed `sw.js` already has its (scope-relative) precache list and build
+hash. **No server, functions, KV/D1**: the site is files only.
+`app.config.ts`: `experiments.baseUrl: '/Swift-Rewrite'` (override with
+`SWIFT_BASE_URL=` for root-served local previews), `web: { bundler: 'metro',
+output: 'single', favicon }`. The export must not need a Node server at runtime.
+
+### 28.2 SPA fallback, headers and CSP on GitHub Pages
+GitHub Pages has no `_redirects`/`_headers` support and no custom response
+headers. The compensations, all in-repo:
+
+- **SPA fallback = `404.html`.** Pages serves the repo's `404.html` (a copy of
+  `index.html`, made by the deploy workflow) for unknown paths; the app boots
+  and the History router strips the `/Swift-Rewrite` base (`app/route.ts`).
+  Deep links therefore work, at a 404 status the browser does not surface.
+- **CSP = `<meta>` tag** in `public/index.html`:
+  `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.tmdb.org; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'`.
+  `frame-ancestors` (and `X-Frame-Options`, `Permissions-Policy`,
+  `Cache-Control`) cannot be enforced from a meta tag — accepted deviation:
+  hashed assets are immutable by filename, and `index.html`/`sw.js`/
+  `manifest.webmanifest` staying short-cached relies on the service worker's
+  own update lifecycle (27.7), not headers. `connect-src` and `media-src`
+  must stay broad (`https:`) because provider and stream hosts are dynamic;
+  verify the CSP with the real app and tighten only what is provably safe
+  (no inline scripts exist: the install-capture script is a file). The
+  existing `<meta name="referrer" content="no-referrer">` keeps provider and
+  CDN requests free of a Swift referrer.
+- **Service worker scope:** registration and all cached URLs are resolved
+  against the worker's scope (`registerServiceWorker.web.ts` base detection,
+  scope-relative precache from `make-sw.mjs`, scope-relative paths in
+  `public/sw.js`), so the same build works at the root locally and under
+  `/Swift-Rewrite/` deployed.
 
 ### 28.3 Config and secrets
 No server secrets exist. Build-time values (`GITHUB_REPO`, `WEB_ORIGIN`, optional TMDb overrides) come from `app.config.ts` `extra` or `src/config.ts`. Nothing sensitive is committed except what the user asked to include (10.1).
 
 ### 28.4 Android release automation (GitHub Actions, optional but recommended; `.github/workflows/release.yml`)
-Trigger: push of a tag `v*.*.*`. Steps: checkout; `actions/setup-node` (22); `actions/setup-java` (17); `npm ci`; `npm run core:check` (audit and tests); `npx expo prebuild --platform android` (fresh generation in CI; `android/` is **gitignored**, CNG); restore the keystore from secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and pass them to Gradle through a signing **config plugin** that reads environment variables; `./gradlew assembleRelease` (ABI splits: `arm64-v8a` and a `universal` APK); rename to `swift-<version>-arm64-v8a.apk` / `swift-<version>-universal.apk`; `gh release create <tag> --generate-notes <apks>` as a **stable** (non-prerelease) release so `/releases/latest` finds it (use `--prerelease` for betas, which `/releases/latest` ignores). Alternative without CI: `eas build --platform android --profile production`, download the APK, `gh release create` by hand.
+Trigger: push of a tag `v*.*.*`. Steps: checkout; `actions/setup-node` (24); `actions/setup-java` (17); `npm ci`; `npm run core:verify`; `npx expo prebuild -p android --no-install` (fresh generation in CI; `android/` is **gitignored**, CNG); restore the keystore from secrets (`SWIFT_KEYSTORE_BASE64`, `SWIFT_STORE_PASSWORD`, `SWIFT_KEY_PASSWORD`; alias `swift`) into the gitignored `signing.properties` the signing config plugin reads; assert the tag matches `version` in `app.config.ts`; `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (arm64 only — the shipped ABI choice; `pickApk` prefers `arm64-v8a` by name); rename to `swift-<version>-arm64-v8a.apk`; publish as a **stable** (non-prerelease) GitHub Release so `/releases/latest` finds it (use `--prerelease` for betas, which `/releases/latest` ignores). Alternative without CI: build locally with the same keystore and `gh release create` by hand (as v1.0.0/v1.0.1 were).
 **Prebuild discipline:** all native configuration lives in config plugins (`plugins/`) so it survives regeneration; never hand-edit `android/`; do not run `expo prebuild --clean` casually (it discards generated native state, which is fine under CNG as long as every change is in a plugin, but run it only after committing plugin edits and note it in `NOTES.md`).
 
 ### 28.5 Local development
-Android: `npx expo run:android` (development build, hot reload). Web: `npx expo start --web`. Production web preview: `npm run export:web && npx serve dist/web -s` (service worker and install behaviour need `https` or `localhost`). Tests: `npm test`, `npm run e2e` (Playwright). Engine: `npm run core` (rebuild the portable core), `node scripts/provider-matrix.mjs`.
+Android: `npx expo run:android` (development build, hot reload). Web: `npx expo start --web`. Production web preview: `SWIFT_BASE_URL= npm run export:web && npx serve dist/web -s` for a root-served preview (service worker and install behaviour need `https` or `localhost`). Tests: `npm test`, `node scripts/e2e-smoke.mjs` (Playwright smoke, also in CI). Engine: `npm run core` (rebuild the portable core), `node scripts/provider-matrix.mjs`.
 
 ### 28.6 Independence
 The web deploys on every push to the deploy branch with no APK involved. Android ships APKs through GitHub Releases and OTA through EAS Update with no web deploy involved. Neither pipeline is a dependency of the other.

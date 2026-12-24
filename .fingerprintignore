@@ -1,7 +1,6 @@
-# Web-deploy files are not part of the native runtime: hashing them would
-# strand every installed build on the next web-only change (measured
-# 2026-12-24: adding wrangler.jsonc moved the Android runtime version).
-wrangler.jsonc
-public/_redirects
-.wrangler
+# Build outputs are not part of the native runtime (measured 2026-12-24:
+# hashing deploy-adjacent files moved the Android runtime version and
+# would strand every installed build). Note .gitignore itself IS a
+# fingerprint source — edit it only with a new APK baseline in mind.
 dist
+.wrangler

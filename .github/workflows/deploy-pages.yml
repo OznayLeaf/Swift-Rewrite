@@ -1,0 +1,54 @@
+name: Deploy web to GitHub Pages
+
+# Phase 11 (architecture.md 28.1): every push to master rebuilds the static
+# export and publishes it. The 404.html copy is the SPA fallback: GitHub
+# Pages serves it for unknown paths, and the app's router strips the
+# /Swift-Rewrite base and boots the right screen.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build web export
+        run: npm run export:web
+      - name: SPA fallback copy
+        run: cp dist/web/index.html dist/web/404.html
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
