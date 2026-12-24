@@ -56,4 +56,5 @@ jobs:
       - name: Playwright smoke (e2e)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm i playwright && npx playwright install chromium
+          cd "$GITHUB_WORKSPACE"
           SWIFT_PLAYWRIGHT="$RUNNER_TEMP/pw" node scripts/e2e-smoke.mjs dist/web
