@@ -48,7 +48,7 @@ section below disagrees, this block and the later section win):
   scripts and `EXPO_PUBLIC_SWIFT_PROXY_URL` plumbing added in D54–D66 were
   removed in D67 (verified absent in the working tree; `worker/` holds only
   a leftover `node_modules/`). D54–D66 stay below as the historical record.
-- Quality gates re-run for this reconciliation: **447 tests / 38 suites
+- Quality gates re-run for this reconciliation: **450 tests / 38 suites
   pass**, `npx tsc --noEmit` clean, `npx expo lint` clean.
 - Mature filter: Android-only IMDb toggle; the web build has none (§14.3).
 - **Phase 10 (updates, §21) implemented:** EAS OTA (fingerprint runtime,
@@ -2708,6 +2708,53 @@ unchanged, screenshot inspected); icon foreground visually inspected;
 screenshot (emulator streamed installs fail with an empty reason and
 Expo Go cannot load NitroModules — §23), real-device PWA install matrix
 (Phase 12).
+
+---
+
+## 26. Static icon, dynamic-viewport shell, updater hardening (2026-12-24)
+
+- **D95** | **Static launcher icon only** | The padded adaptive
+  foreground (D89) still read oversized on the user's launcher, so the
+  adaptive treatment is gone entirely: no `adaptiveIcon` in
+  `app.config.ts`, Android uses the plain static `icon` — the identical
+  artwork the website/PWA icons are generated from. (Launcher icon
+  caches can keep showing the old bitmap after an update; a cache
+  clear/reboot is the next suspect if it persists, not the asset.)
+- **D96** | **Shell fills the dynamic viewport; the JS pin is deleted** |
+  Both predecessors failed on the user's Chrome: `100svh` and the JS
+  height pin keep the root at the small-viewport height, so when the
+  address bar hides and the layout viewport grows upward, the whole
+  pinned shell (tab bar, player overlay) floats up with dead space
+  below. The shell now uses `100dvh` + `position: fixed; inset: 0` on
+  `#root`: it always fills the visible viewport, so bottom-anchored
+  chrome stays glued to the physical bottom and the player always
+  covers the screen. Measured under CDP metrics resize: root tracks
+  the viewport (844→960) and the tab bar bottom tracks it too
+  (824→940, always 20 px above the edge), screenshot inspected.
+  `viewport-fix.js` and the fixed Backdrop extension are removed.
+- **D97** | **Updater cannot offer the installed version** | Hardened
+  `apk.check()` behind a pure, tested `isNewerBuild`: marketing compare
+  first; the `versionCode:` footer only counts on an exact marketing
+  tie with a plain-integer native build string (a versionName-shaped
+  string parses to 1 and would false-fire forever); an unreadable
+  native version never offers. Returning from the system installer
+  now forces an unthrottled recheck so a just-installed build stops
+  offering itself. Root-cause context: the v1.0.3 release body carried
+  no footer at all (notes generation dropped it), so the release
+  workflow now appends `versionCode: N` when absent and skips its
+  upload when a manually published asset already exists.
+- **Fingerprint:** config/icon changes moved the local runtime to
+  `429ac3a1…`; the CI asset from the tag-triggered workflow is expected
+  to diverge again (D94 unresolved — autolinking/generated-tree
+  contents remain the suspects), so the local build (embedded
+  fingerprint verified `429ac3a1…`, SHA-256 `12DE30B8…CCE29`) is the
+  v1.0.4 release asset of record and production OTA `01a2a7c9…` was
+  published for that runtime.
+
+**Verified:** 450 tests / 38 suites, `tsc`, lint, prettier clean;
+viewport fill measured in both resize directions; web export + smoke
+pass. Still pending: device caption screenshot (§23/§25 notes), real-
+device PWA matrix (Phase 12).
 
 ---
 
