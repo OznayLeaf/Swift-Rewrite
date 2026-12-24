@@ -2635,3 +2635,16 @@ deep link checked over HTTPS; release workflow succeeded on the v1.0.1
 tag; `/releases/latest` returns v1.0.1. Phase 11 acceptance met except
 the device matrix (Phase 12): PWA install on real iPhone/Android-browser
 hardware still pending.
+
+**Correction (same day):** CI's first real run (after the `main`→`master`
+trigger fix) failed `format:check` on 15 files of pre-existing drift —
+CI had literally never run before. Formatting them included
+`plugins/withAndroidSigning.js`, a fingerprint source, which moved the
+runtime again (`6422c9ef…` → `9e2212d8…`). The v1.0.1 asset was rebuilt
+and replaced in place (SHA-256 `ADC85742…E5DA564`, embedded fingerprint
+verified `9e2212d8…`) and production OTA republished as `01a2a76d…` for
+that runtime. Lesson (extends D83): any edit to a fingerprint source —
+`.gitignore`, `plugins/*`, `app.config.ts`, `assets/*`, the generated
+`android/` tree's non-ignored files — needs a new APK baseline, however
+trivial the edit looks. CI is green again after the formatting commit
+(verify step-by-step in the run log).
