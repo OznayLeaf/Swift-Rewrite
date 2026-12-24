@@ -4,7 +4,11 @@
         <meta charset="utf-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <!-- viewport-fit=cover so env(safe-area-inset-*) is real on iOS (25.6); user zoom is not disabled. -->
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
+        />
+        <script src="/Swift-Rewrite/viewport-fix.js"></script>
         <title>%WEB_TITLE%</title>
         <meta name="description" content="Movies and TV, beautifully simple." />
         <meta name="theme-color" content="#0A0A0C" />
@@ -59,6 +63,18 @@
                 -webkit-tap-highlight-color: transparent;
                 touch-action: manipulation;
                 -webkit-text-size-adjust: 100%;
+            }
+            /* App chrome, not a document: no text selection or long-press
+               callout anywhere except real text fields (2026-12-24). */
+            body {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+            }
+            input,
+            textarea {
+                -webkit-user-select: text;
+                user-select: text;
             }
             body {
                 margin: 0;
