@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Pressable } from './Pressable';
@@ -132,6 +133,23 @@ export const Shelf = memo(function Shelf({ heading, items, layout, onOpen, testI
                     ))}
                 </ScrollView>
 
+                {/* Edge fades (2026-12-24): posters leaving the strip dissolve
+                    into the page instead of being sliced by a hard frame. */}
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={['#0A0A0CFF', '#0A0A0C00']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.edgeFade, { height: layout.shelfCardH + LIFT_ROOM, left: 0 }]}
+                />
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={['#0A0A0C00', '#0A0A0CFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.edgeFade, { height: layout.shelfCardH + LIFT_ROOM, right: 0 }]}
+                />
+
                 {controls ? (
                     <>
                         <ChevronButton
@@ -216,6 +234,7 @@ const styles = StyleSheet.create({
         marginBottom: space[3],
     },
     strip: { position: 'relative' },
+    edgeFade: { position: 'absolute', top: -LIFT_ROOM / 2, width: 28, zIndex: 1 },
     content: { alignItems: 'flex-start' },
     side: { position: 'absolute' },
     chevron: {

@@ -32,12 +32,7 @@ function filesUnder(dir) {
 
 function isPrecache(relative) {
     if (relative === 'index.html' || relative === 'offline.html') return true;
-    if (
-        relative === 'install-capture.js' ||
-        relative === 'viewport-fix.js' ||
-        relative === 'manifest.webmanifest' ||
-        relative === 'favicon.ico'
-    ) {
+    if (relative === 'install-capture.js' || relative === 'manifest.webmanifest' || relative === 'favicon.ico') {
         return true;
     }
     if (relative.startsWith('icons/')) return true;
