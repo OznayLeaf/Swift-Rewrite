@@ -133,7 +133,11 @@ export function initUpdates(): void {
         }
     } else {
         AppState.addEventListener('change', (next) => {
-            if (next === 'active') void checkForUpdatesNow(false);
+            if (next !== 'active') return;
+            // Returning from the system installer: recheck unthrottled so a
+            // just-installed build stops offering itself (2026-12-24).
+            const phase = useUpdates.getState().apkPhase;
+            void checkForUpdatesNow(phase === 'installing' || phase === 'available');
         });
     }
     void checkForUpdatesNow(true);

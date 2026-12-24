@@ -8,7 +8,6 @@
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
         />
-        <script src="/Swift-Rewrite/viewport-fix.js"></script>
         <title>%WEB_TITLE%</title>
         <meta name="description" content="Movies and TV, beautifully simple." />
         <meta name="theme-color" content="#0A0A0C" />
@@ -32,14 +31,17 @@
         <script src="/Swift-Rewrite/install-capture.js"></script>
         <style id="expo-reset">
             /* The react-native-web reset: full-height body, scrolling owned by ScrollView.
-               100svh (the small viewport, URL bar visible) is deliberate: it does
-               not resize when mobile Chrome shows/hides its address bar while
-               scrolling, so the shell — tab bar included — never shifts. The
-               strip the taller layout viewport exposes is body background. */
+               Dynamic viewport height (2026-12-24, replaces the JS pin): the
+               shell always fills the *visible* viewport, so bottom-anchored
+               chrome (tab bar, player overlay) stays glued to the physical
+               bottom when mobile Chrome hides its address bar, instead of
+               floating up with a dead strip below it (measured on device
+               with both 100svh and the JS pin). #root is fixed inset-0 for
+               the same reason. */
             html,
             body {
                 height: 100%;
-                height: 100svh;
+                height: 100dvh;
             }
             body {
                 overflow: hidden;
@@ -50,9 +52,11 @@
             }
             #root {
                 display: flex;
-                height: 100%;
-                height: 100svh;
-                flex: 1;
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                left: 0;
             }
         </style>
         <style id="swift-shell">

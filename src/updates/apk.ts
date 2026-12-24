@@ -4,7 +4,7 @@ import * as IntentLauncher from 'expo-intent-launcher';
 
 import { latest } from '../install/apkDownload';
 import type { ApkClient } from './apk.types';
-import { compareVersions, parseVersionCodeFooter } from './versions';
+import { isNewerBuild } from './versions';
 
 /**
  * Native GitHub APK updater (architecture.md 20.4). Discovery reuses the web
@@ -28,17 +28,17 @@ export const apkClient: ApkClient = {
         const unavailable = { available: false, version: null, url: null, name: null };
         try {
             const release = await latest();
-            const current = nativeApplicationVersion ?? '0.0.0';
-            if (compareVersions(release.version, current) > 0) {
-                return { available: true, version: release.version, url: release.url, name: release.name };
+            if (
+                !isNewerBuild(
+                    release.version,
+                    nativeApplicationVersion ?? null,
+                    release.notes,
+                    nativeBuildVersion ?? null,
+                )
+            ) {
+                return { ...unavailable, version: release.version };
             }
-            // Same marketing version but a newer build number in the body footer.
-            const footerCode = parseVersionCodeFooter(release.notes);
-            const build = Number.parseInt(nativeBuildVersion ?? '', 10);
-            if (footerCode !== null && Number.isFinite(build) && footerCode > build) {
-                return { available: true, version: release.version, url: release.url, name: release.name };
-            }
-            return { ...unavailable, version: release.version };
+            return { available: true, version: release.version, url: release.url, name: release.name };
         } catch {
             return unavailable;
         }

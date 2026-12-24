@@ -59,7 +59,22 @@ jobs:
           ASSET="swift-${VERSION}-arm64-v8a.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$ASSET"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ASSET" --clobber
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$ASSET"; then
+              echo "asset already published manually; keeping it"
+            else
+              gh release upload "$TAG" "$ASSET" --clobber
+            fi
           else
             gh release create "$TAG" "$ASSET" --title "Swift $TAG" --generate-notes
           fi
+          # The in-app updater's build-number compare reads this footer
+          # (apk.ts); --generate-notes does not add one, so append it here
+          # when the release body does not already carry one.
+          BODY=$(gh release view "$TAG" --json body --jq .body)
+          case "$BODY" in
+            *"versionCode:"*) echo "footer present" ;;
+            *)
+              CODE=$(node -e "const fs=require('fs');const src=fs.readFileSync('app.config.ts','utf8');const m=/versionCode:\\s*(\\d+)/.exec(src);process.stdout.write(m?m[1]:'')")
+              gh release edit "$TAG" --notes "$(printf '%s\n\nversionCode: %s' "$BODY" "$CODE")"
+              ;;
+          esac

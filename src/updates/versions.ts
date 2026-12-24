@@ -26,6 +26,30 @@ export function compareVersions(a: string, b: string): number {
     return 0;
 }
 
+/**
+ * Is this release actually newer than the installed build? (2026-12-24)
+ * Marketing version decides first. The `versionCode:` footer only counts
+ * when the marketing versions are equal AND the native build string is a
+ * plain integer (Android versionCode): a versionName-shaped build string
+ * ("1.0.3") would parse to 1 and false-fire an update offer on the very
+ * build that is already current. An unreadable current version (null)
+ * never offers — unknown is not "ancient".
+ */
+export function isNewerBuild(
+    releaseVersion: string,
+    currentVersion: string | null,
+    releaseNotes: string,
+    buildVersion: string | null,
+): boolean {
+    if (!currentVersion) return false;
+    const order = compareVersions(releaseVersion, currentVersion);
+    if (order > 0) return true;
+    if (order < 0) return false;
+    if (!buildVersion || !/^\d+$/.test(buildVersion.trim())) return false;
+    const footer = parseVersionCodeFooter(releaseNotes);
+    return footer !== null && footer > Number.parseInt(buildVersion.trim(), 10);
+}
+
 /** The release body's optional footer (`versionCode: 12`, 20.4). */
 export function parseVersionCodeFooter(body: string): number | null {
     const match = /versionCode:\s*(\d+)/i.exec(body);

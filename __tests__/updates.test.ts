@@ -1,5 +1,5 @@
 import { updateRowIsActionable, updateRowLabel, type UpdatesState } from '../src/updates/store';
-import { compareVersions, parseVersionCodeFooter, parseVersionTag } from '../src/updates/versions';
+import { compareVersions, isNewerBuild, parseVersionCodeFooter, parseVersionTag } from '../src/updates/versions';
 
 describe('compareVersions', () => {
     it('orders dotted numeric versions', () => {
@@ -23,6 +23,26 @@ describe('parseVersionTag', () => {
         expect(parseVersionTag('1.4.0')).toBe('1.4.0');
         expect(parseVersionTag('release-1')).toBeNull();
         expect(parseVersionTag('')).toBeNull();
+    });
+});
+
+describe('isNewerBuild', () => {
+    it('offers only a strictly newer marketing version', () => {
+        expect(isNewerBuild('1.0.4', '1.0.3', 'versionCode: 5', '4')).toBe(true);
+        expect(isNewerBuild('1.0.3', '1.0.3', 'versionCode: 4', '4')).toBe(false);
+        expect(isNewerBuild('1.0.2', '1.0.3', 'versionCode: 9', '4')).toBe(false);
+    });
+
+    it('never offers when the current version is unreadable', () => {
+        expect(isNewerBuild('1.0.4', null, 'versionCode: 5', '4')).toBe(false);
+    });
+
+    it('uses the footer code only for equal versions with a plain-integer build', () => {
+        expect(isNewerBuild('1.0.3', '1.0.3', 'notes\nversionCode: 5', '4')).toBe(true);
+        // A versionName-shaped build string must not parse down to 1 and false-fire.
+        expect(isNewerBuild('1.0.3', '1.0.3', 'versionCode: 4', '1.0.3')).toBe(false);
+        expect(isNewerBuild('1.0.3', '1.0.3', 'no footer', '4')).toBe(false);
+        expect(isNewerBuild('1.0.3', '1.0.3', 'versionCode: 4', null)).toBe(false);
     });
 });
 
