@@ -139,10 +139,8 @@ export function PlayerMenus({
             // A height pick, not a server pick (2026-12-24): the session
             // tries every server offering this height, most promising
             // first, and caps the rendition at it (the cap survives the
-            // load into the new hls session). Picking the height already
-            // in use is a no-op — it must not restart the stream.
-            const picked = qualityOptionsList[index]?.height ?? null;
-            if (picked !== qualityHeight) onPlayHeight(picked);
+            // load into the new hls session).
+            onPlayHeight(qualityOptionsList[index]?.height ?? null);
         } else if (kind === 'audio') {
             const row = effectiveAudioRows(tracks, sources, rank)[index];
             // `Unknown` names no track: picking it must not send an empty id.

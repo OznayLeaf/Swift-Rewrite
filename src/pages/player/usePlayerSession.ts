@@ -180,8 +180,6 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
     const audioRejects = useRef(new Set<number>());
     /** Server URLs still to try for the current quality pick, best first (2026-12-24). */
     const qualityQueueRef = useRef<string[]>([]);
-    /** Position the current load was asked to start at; corrected after ready. */
-    const pendingStartRef = useRef(0);
     /** A manual caption pick (or Off) stops the settings-language auto-apply. */
     const captionChosenRef = useRef(false);
 
@@ -275,13 +273,11 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             // Web filters muxed multi-audio TS to the preferred language's
             // PID (hls.js cannot switch TS tracks); native players ignore it.
             adapter.setAudioLanguagePreference?.(preferredRef.current);
-            const startMs = startPosition(atMs, durationRef.current);
-            pendingStartRef.current = startMs;
             adapter.load({
                 uri: source.url,
                 type: source.type,
                 ...(Object.keys(source.headers).length > 0 ? { headers: source.headers } : {}),
-                startMs,
+                startMs: startPosition(atMs, durationRef.current),
             });
         },
         [adapter, patch],
@@ -329,19 +325,6 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             if (tickIsStale(seekTargetRef.current, status.positionMs)) return;
             seekTargetRef.current = null;
             positionRef.current = status.positionMs;
-            // Some sources ignore the load-time start position and begin at
-            // zero (quality switches then restarted the title — reported
-            // 2026-12-24): once actually playing, seek to the requested
-            // start if we are nowhere near it.
-            const pendingStart = pendingStartRef.current;
-            if (pendingStart > 3000) {
-                if (Math.abs(status.positionMs - pendingStart) <= 3000) {
-                    pendingStartRef.current = 0;
-                } else if (status.durationMs > 0 && !status.buffering && !status.paused) {
-                    adapter?.seek(pendingStart);
-                    pendingStartRef.current = 0;
-                }
-            }
             patch({
                 positionMs: status.positionMs,
                 durationMs: durationRef.current,
@@ -356,7 +339,7 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
             }
             if (!finishedRef.current && isWatched(status.positionMs, durationRef.current)) finish();
         },
-        [adapter, finish, patch, persist],
+        [finish, patch, persist],
     );
 
     // Resolve once for this mounted play (the page is keyed by target, D33).
@@ -611,7 +594,6 @@ export function usePlayerSession({ target, adapter, onAutoplayNext, onClose }: P
 
     const seekTo = (ms: number) => {
         if (!adapter) return;
-        pendingStartRef.current = 0;
         const targetMs = clampPosition(ms, durationRef.current);
         seekTargetRef.current = targetMs;
         positionRef.current = targetMs;

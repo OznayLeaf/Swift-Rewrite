@@ -8,6 +8,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover"
         />
+        <script src="/Swift-Rewrite/viewport-fix.js"></script>
         <title>%WEB_TITLE%</title>
         <meta name="description" content="Movies and TV, beautifully simple." />
         <meta name="theme-color" content="#0A0A0C" />
@@ -31,17 +32,15 @@
         <script src="/Swift-Rewrite/install-capture.js"></script>
         <style id="expo-reset">
             /* The react-native-web reset: full-height body, scrolling owned by ScrollView.
-               Bottom-anchored shell (2026-12-24): #root is fixed to the
-               bottom at small-viewport height, so when mobile Chrome hides
-               its address bar and the layout viewport grows upward, the
-               shell does not move on screen at all — tab bar and player
-               overlay stay exactly where they were. (Fixed-height top-
-               anchored shells floated up; 100dvh filled but reflowed.)
-               The player fills the dynamic viewport itself (PlayerPage). */
+               Dynamic viewport height: the shell fills the *visible*
+               viewport, so bottom-anchored chrome (tab bar, player overlay)
+               stays glued to the physical bottom when mobile Chrome hides
+               its address bar. viewport-fix.js (above the styles) eases the
+               pinned height after it frame-by-frame for a smooth glide. */
             html,
             body {
                 height: 100%;
-                height: 100svh;
+                height: 100dvh;
             }
             body {
                 overflow: hidden;
@@ -53,10 +52,10 @@
             #root {
                 display: flex;
                 position: fixed;
-                left: 0;
+                top: 0;
                 right: 0;
                 bottom: 0;
-                height: 100svh;
+                left: 0;
             }
         </style>
         <style id="swift-shell">

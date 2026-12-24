@@ -377,15 +377,7 @@ function PlayerScreen({ target }: { target: PlayerTarget }) {
     return (
         <View
             ref={root}
-            style={[
-                styles.root,
-                cursorStyle,
-                // Web: fill the dynamic viewport itself, so Chrome's address
-                // bar hiding/showing never moves the player (2026-12-24).
-                ...(Platform.OS === 'web'
-                    ? [{ position: 'fixed', top: 0, left: 0, right: 0, height: '100dvh' } as unknown as ViewStyle]
-                    : []),
-            ]}
+            style={[styles.root, cursorStyle]}
             testID="page-player"
             onPointerMove={
                 mouse && !locked

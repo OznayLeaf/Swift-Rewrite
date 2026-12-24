@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config,
     name: 'Swift',
     slug: 'swift',
-    version: '1.0.6',
+    version: '1.0.5',
     // Portrait is enforced at runtime (7.3); the config stays flexible so the
     // player can rotate into landscape.
     orientation: 'default',
@@ -35,7 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/images/icon.png',
     android: {
         package: 'cc.swift',
-        versionCode: 7,
+        versionCode: 6,
         // Phase 10 (20.4): the in-app APK updater installs a downloaded APK.
         permissions: ['REQUEST_INSTALL_PACKAGES'],
         softwareKeyboardLayoutMode: 'resize',
