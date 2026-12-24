@@ -2648,3 +2648,63 @@ that runtime. Lesson (extends D83): any edit to a fingerprint source —
 `android/` tree's non-ignored files — needs a new APK baseline, however
 trivial the edit looks. CI is green again after the formatting commit
 (verify step-by-step in the run log).
+
+---
+
+## 25. Stable mobile viewport, PWA lockdown, adaptive icon (2026-12-24)
+
+- **D87** | **Viewport height is pinned in JS, not CSS** | On the user's
+  phone the `100svh` shell still shifted when Chrome hid its URL bar
+  (screenshots: tab bar and content both moved). `public/viewport-fix.js`
+  (sync, in `<head>`, precached) pins `html`/`body`/`#root` height at
+  load and re-applies only on a *stable* width change (250 ms debounce):
+  height-only changes (URL bar, keyboard) never resize the shell, so the
+  tab bar and the player overlay cannot be pushed around. Measured with
+  CDP device-metrics resize (390×844 → 390×960): root and tab-bar bottom
+  unchanged (844 / 824), after two false starts — RN-Web re-sizes `#root`
+  itself on resize, hence the `!important` pin rule. Playwright's plain
+  viewport resize cannot simulate URL-bar dynamics (it redefines `svh`);
+  the CDP metrics override can, and the pin holds there.
+- **D88** | **PWA fullscreen, no zoom, no selection — with platform
+  limits stated** | Manifest `display: fullscreen` (fallback standalone):
+  an *installed* PWA on Android then runs without system bars; iOS Safari
+  has no true fullscreen PWA mode (standalone + `black-translucent`
+  status bar is the ceiling there), and a browser *tab* can never hide
+  Chrome's own bar from page code (only the Fullscreen API on a gesture,
+  which the player button already uses). Viewport meta now carries
+  `maximum-scale=1, user-scalable=no` (honored on Android Chrome; iOS
+  Safari ignores `user-scalable=no` since iOS 10 — accessibility limits
+  are the platform's, documented not hidden). Text selection is off
+  globally except in real text fields (`user-select:none` +
+  `-webkit-touch-callout:none` on body).
+- **D89** | **Adaptive icon foreground with safe-zone padding** | The
+  launcher icon used the full-bleed artwork as its adaptive foreground,
+  so the triangle overflowed the 66% safe zone and looked zoomed and
+  off-centre. Generated `assets/images/icon-foreground.png`: the
+  triangle cut out by luminance alpha, scaled to 600 px and centred on
+  a 1024 transparent canvas (visually verified), over the existing
+  `#0A0A0C` adaptive background. Legacy `icon.png` unchanged.
+- **D90** | **Fingerprint: `.gitignore` line endings diverged local vs
+  CI** | The first CI-built v1.0.2 APK embedded `de6fb409…` vs local
+  `8520226f…`. Bisected with `@expo/fingerprint`: after excluding
+  `android/gradle.properties` + `local.properties` (machine paths), the
+  remaining divergence was `.gitignore` itself — CRLF in the Windows
+  working tree (`git ls-files --eol`: `w/crlf`), LF in CI. `.gitignore`
+  is now in `.fingerprintignore` (housekeeping, not runtime code), the
+  signing store path is relative in both local properties and the
+  workflow, and the common runtime is `4003d214…`: rebuilt asset
+  verified to embed it, replaced in the v1.0.2 release (SHA-256
+  `2C531AE4…39D7`), production OTA `01a2a787…` published for it. Next
+  tag's CI asset should embed the same value — confirmation pending
+  that natural next release, by construction of the exclusions.
+
+**Release:** v1.0.2 (versionCode 3) published on GitHub Releases;
+production OTA `01a2a787-a48a-7f68-abf7-ffeadd1fdb42` for runtime
+`4003d214…`. Web changes deploy via the normal Pages push.
+
+**Verified:** viewport stability under CDP metrics resize (root/tab
+unchanged, screenshot inspected); icon foreground visually inspected;
+447 tests, `tsc`, lint, prettier clean. Still pending: device caption
+screenshot (emulator streamed installs fail with an empty reason and
+Expo Go cannot load NitroModules — §23), real-device PWA install matrix
+(Phase 12).

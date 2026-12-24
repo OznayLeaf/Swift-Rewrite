@@ -11,3 +11,7 @@ android/gradle.properties
 android/local.properties
 android/.gradle
 android/.kotlin
+# VCS housekeeping is not runtime code, and its on-disk line endings differ
+# between Windows checkouts (CRLF) and CI (LF): measured 2026-12-24 as the
+# remaining local-vs-CI fingerprint divergence (8520226f vs de6fb409).
+.gitignore
